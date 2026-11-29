@@ -2,24 +2,34 @@
 import { SlidingKernelWidget, PadStrideWidget, EquivarianceWidget, KernelDesignLab } from './Widgets';
 import { questions } from './quiz';
 
-Take a single standard ImageNet photograph (`224 × 224 × 3` = `150,528` numbers) and feed it into a plain dense layer (from <ModuleRef id="architecture" short />) that outputs a `224 × 224 × 32` representation. How many weights does that *one* layer need?
+In 1959, neurophysiologists David Hubel and Torsten Wiesel recorded electrical spikes from single neurons in a cat's visual cortex while projecting bars of light onto a screen. <Src href="https://en.wikipedia.org/wiki/Neocognitron" /> They discovered something startling: early visual neurons do not look at the entire visual field at once. Each neuron watches only a tiny local patch, and fires only when an edge at a specific angle crosses that patch.
 
-`150,528 × 1,605,632 + 1,605,632` = **241,694,179,328 parameters** — nearly a quarter of a *trillion* weights for a single layer!
+It took engineers decades to appreciate why nature wired vision that way. Try ignoring it and wiring a plain dense layer (from <ModuleRef id="architecture" short />) to a single standard ImageNet photo (`224 × 224 × 3` = `150,528` numbers). If that layer outputs a `224 × 224 × 32` feature volume, how many weights does it need?
 
-Why is a dense layer so absurdly wasteful on images? Because it treats pixel `(0, 0)` and pixel `(223, 223)` as if they need a dedicated private wire, AND if it learns to spot a cat’s ear in the top-left corner, it has to re-learn the exact same ear detector from scratch at every other pixel on the screen.
+`150,528 × 1,605,632 + 1,605,632` = **241,694,179,328 parameters** — nearly a quarter of a trillion weights for a single layer.
 
-Images obey two deep symmetries:
+A dense layer is that wasteful because it gives pixel `(0, 0)` and pixel `(223, 223)` their own private wires. Worse, if it learns to spot a cat's ear in the top-left corner, it has to re-learn the same ear detector from scratch at every other pixel on the screen.
 
-1. **Locality:** an edge, corner, or texture lives inside a tiny neighbouring patch (say `3 × 3` pixels), not across opposite corners of the photo.
+Images obey two physical symmetries:
+
+1. **Locality:** an edge, corner, or texture lives inside a tiny neighbourhood (say `3 × 3` pixels), not across opposite corners of the photo.
 2. **<Term id="translation-equivariance">Translation equivariance</Term>:** a vertical edge detector that works in the top-left corner works identically in the bottom-right corner.
 
-**2D <Term id="convolution">convolution</Term>** bakes both symmetries straight into the maths: take one tiny `3 × 3` table of weights (a **<Term id="kernel">kernel</Term>** or filter), slide it across every neighbourhood of the image, and compute a dot product at each stop. That single `3 × 3` layer from `3` channels to `32` channels uses **896 parameters** instead of **241.7 billion** — a **270-million-times** discount!
+<Analogy title="One sliding stencil instead of a million private inspectors">
 
----
+Imagine checking a huge blueprint for right-angle corners. A dense layer hires a separate inspector for every single square millimetre of paper, and forbids them from comparing notes.
 
-## 1. The sliding dot product
+**2D <Term id="convolution">convolution</Term>** cuts one small `3 × 3` stencil — a **<Term id="kernel">kernel</Term>** or filter — and slides that exact same stencil across every stop on the blueprint. At each stop it measures how closely the ink underneath matches the stencil, and writes down one score.
 
-At every output coordinate $(r, c)$, place your $K \times K$ kernel $\cb{W}$ with its top-left corner at $(r\cdot S - P,\, c\cdot S - P)$ in the input image $\ca{I}$ (which centres the kernel right on $(r, c)$ whenever $S = 1$ and $P = \lfloor K/2 \rfloor$), multiply the overlapping numbers element by element, and add them up:
+</Analogy>
+
+When an input image has multiple channels — say `3` channels (Red, Green, Blue) — each filter is actually a small **3D brick** of shape `K × K × C_in`, not a flat 2D square. For a `3 × 3` filter on an RGB image, one filter holds `3 × 3 × 3 = 27` weights plus `1` bias (`28` parameters total). It lays its three `3 × 3` slices across Red, Green, and Blue simultaneously, adds all 27 products plus the bias, and writes one number into its output map.
+
+Stack `32` different filters to detect 32 different patterns, and the entire layer uses `32 × 28` = **896 parameters** instead of **241.7 billion** — a **270-million-times** reduction in weights.
+
+## The sliding dot product
+
+Start with a single-channel image so every number stays visible. At output coordinate $(r, c)$, place the $K \times K$ kernel $\cb{W}$ with its top-left corner at $(r\cdot S - P,\, c\cdot S - P)$ in the input image $\ca{I}$. Whenever stride $S = 1$ and padding $P = \lfloor K/2 \rfloor$, that centres the kernel directly on $(r, c)$. Multiply the overlapping numbers element by element and sum them:
 
 <Eq
   words="\cc{\text{feature map pixel}} = \text{sum over the } K \times K \text{ window of } (\ca{\text{input patch}} \times \cb{\text{kernel weight}})"
@@ -27,30 +37,28 @@ At every output coordinate $(r, c)$, place your $K \times K$ kernel $\cb{W}$ wit
 >
   - $\cc{Y}[r, c]$ — output **feature map** value at row $r$, column $c$
   - $\ca{I}$ — input image (treated as `0` outside its borders when zero-padding $P \gt 0$)
-  - $\cb{W}$ — the $K \times K$ **kernel** (filter) weights — shared across every $(r, c)$!
+  - $\cb{W}$ — the $K \times K$ **kernel** (filter) weights, shared across every stop $(r, c)$
   - $S, P$ — **stride** (step size between stops) and **padding** (zero-border thickness)
 </Eq>
 
 <Deeper title="Cross-correlation vs mathematical convolution">
-  Strictly speaking, signal-processing *convolution* flips the kernel horizontally and vertically before sliding, whereas the formula above without flipping is **cross-correlation**. Deep-learning libraries (`torch.nn.Conv2d`) all compute cross-correlation and call it convolution — because when $\cb{W}$ is learned by gradient descent, flipping a learned weight table changes nothing at all.
+  Strictly speaking, signal-processing *convolution* flips the kernel horizontally and vertically before sliding, whereas the formula above without flipping is **cross-correlation**. Deep-learning libraries (`torch.nn.Conv2d`) all compute cross-correlation and call it convolution — because when $\cb{W}$ is learned by gradient descent, flipping a learned weight table changes nothing.
 </Deeper>
 
-Click around the feature map below to inspect every single `3×3` patch and dot product, try the classic kernels, and click the 9 kernel cells to edit the filter live.
+Click around the feature map below to inspect each `3×3` patch and dot product, try the classic kernels, and edit the 9 kernel cells live.
 
 <SlidingKernelWidget />
 
-Notice a universal pattern in those classic kernels:
+Notice a clean rule hiding inside those classic kernels:
 
-- **Smoothing / sharpening kernels** (`Box Blur`, `Sharpen`, `Identity`) have weights that **sum to `1`**, preserving the overall brightness of flat regions.
-- **Edge / derivative kernels** (`Sobel Gx`, `Sobel Gy`, `Laplacian`) have weights that **sum to `0`**, so any constant flat patch outputs `0` and *only* spatial changes light up! On our `6×6` vertical step edge (`0,0,0,1,1,1`), Sobel `Gx` produces `[0, 4, 4, 0]` — dead silent on the flat halves, blazing `+4` right along the seam.
+- **Smoothing and sharpening kernels** (`Box Blur`, `Sharpen`, `Identity`) have weights that **sum to `1`**, preserving the average brightness of flat areas.
+- **Edge and derivative kernels** (`Sobel Gx`, `Sobel Gy`, `Laplacian`) have weights that **sum to `0`**. Any constant flat patch outputs `0`, so only spatial jumps light up. On our `6×6` vertical step edge (`0,0,0,1,1,1`), Sobel `Gx` produces `[0, 4, 4, 0]` — silent on both flat halves, `+4` right down the seam.
 
----
+## Padding, stride, and the exact output shape
 
-## 2. Padding, stride, and the exact output shape
+Without padding ($P = 0$, called **valid** convolution), a `3×3` kernel cannot centre itself on the outermost 1-pixel border. Every layer shaves `2` pixels off both height and width. Stack just **5** valid `3×3` layers on a `12×12` image and it shrinks to **`2×2`** — discarding **97.2%** of its spatial grid.
 
-Without padding ($P = 0$, called **valid** convolution), a `3×3` kernel cannot centre itself on the outermost 1-pixel rim of the image, so every layer shaves `2` pixels off both height and width. Stack just **5** valid `3×3` layers on a `12×12` image and it collapses to **`2×2`** — throwing away **97.2%** of its spatial pixels!
-
-Wrapping the image in $P$ layers of zeros (**<Term id="padding-stride">padding</Term>**) lets the kernel visit border pixels cleanly (`P = (K − 1)/2` keeps size unchanged when `S = 1`, called **same** padding). Jumping the window by $S$ pixels at a time (**stride**) shrinks the feature map deliberately:
+Wrapping the image in $P$ rings of zeros (**<Term id="padding-stride">padding</Term>**) lets the kernel visit border pixels cleanly. Setting `P = (K − 1)/2` with `S = 1` keeps the spatial size unchanged (**same** padding). Stepping the window by $S$ pixels at a time (**stride**) shrinks the feature map on purpose:
 
 <Eq
   words="\cc{\text{output size}} = \left\lfloor \frac{\ca{\text{input}} + 2 \times \cp{\text{padding}} - \cb{\text{kernel}}}{\cv{\text{stride}}} \right\rfloor + 1"
@@ -72,52 +80,52 @@ Wrapping the image in $P$ layers of zeros (**<Term id="padding-stride">padding</
   ]}
   answer={1}
 >
-  `(8 + 2×1 − 3) = 7`. Dividing by stride `2` gives `floor(7/2) + 1 = 4` stops — with **remainder 1**, meaning the rightmost and bottommost padded border pixel is silently ignored! An odd input (`9×9` or `17×17`) divides cleanly with zero dropped pixels.
+  `(8 + 2×1 − 3) = 7`. Dividing by stride `2` gives `floor(7/2) + 1 = 4` stops with **remainder 1**, so the rightmost and bottommost padded pixel is quietly ignored. An odd input (`9×9` or `17×17`) divides cleanly with zero dropped pixels.
 </Predict>
 
 Test different combinations of `H`, `K`, `P`, and `S` below.
 
 <PadStrideWidget />
 
----
+## Translation equivariance in action
 
-## 3. Translation equivariance in action
-
-Because the exact same `3×3` kernel visits every coordinate, convolution is **translation equivariant**: if you shift an object in the input image by $(\Delta r, \Delta c)$, its activation peak in the feature map shifts by the exact same $(\Delta r, \Delta c)$ with the exact same height (`+5`). Move the cross around below and watch the feature-map peak track it pixel for pixel.
+Because the exact same `3×3` kernel visits every coordinate, convolution is **translation equivariant**: shift an object in the input image by $(\Delta r, \Delta c)$, and its activation peak in the feature map shifts by the exact same $(\Delta r, \Delta c)$ with the exact same height (`+5`). Move the cross below and watch the peak track it pixel for pixel.
 
 <EquivarianceWidget />
 
-<Insight title="Equivariance vs invariance">
-  Convolution is **equivariant** (shift the input → the output shifts with it), *not* invariant (shift the input → the output stays unchanged). To turn shifted feature maps into a shift-**invariant** class prediction (“there is a cat *somewhere* in this photo”), CNNs add pooling layers — the subject of <LessonLink to="cnns">the CNNs lesson</LessonLink>!
-</Insight>
+<Misconception title="Convolution is equivariant, not invariant">
 
----
+People often say "convolutions are shift-invariant", as if moving a cat across a photo leaves a convolutional layer's output unchanged. It doesn't — and you wouldn't want it to. If the cat moves 20 pixels right, the "cat ear" activation moves 20 pixels right too (**translation equivariance**). That preserves *where* parts sit relative to each other so deeper layers can tell whether two ears sit above one nose. Turning shifted feature maps into a shift-**invariant** class label ("cat somewhere in the photo") requires pooling layers, which come up in <LessonLink to="cnns">the CNNs lesson</LessonLink>.
 
-## 4. Lab: Design the Kernel
+</Misconception>
 
-<LabJob>Before trusting backpropagation to learn hundreds of convolutional filters, craft two surgical 3×3 edge detectors by hand (checked against all 19,683 ternary 3×3s!) and engineer a zero-drop downsampling stack for a vision backbone.</LabJob>
+## Lab: Design the Kernel
 
-Design two real `3×3` ternary kernels yourself and watch them convolve live over the test patches and a 10×10 edge scene — then configure a zero-drop two-layer convolutional stack.
+<LabJob>Before trusting backpropagation to learn hundreds of convolutional filters, craft two surgical 3×3 edge detectors by hand (checked against all 19,683 ternary 3×3s) and engineer a zero-drop downsampling stack for a vision backbone.</LabJob>
+
+Design two `3×3` ternary kernels yourself and watch them convolve live over test patches and a 10×10 scene — then configure a zero-drop two-layer convolutional stack.
 
 <KernelDesignLab />
 
-<Deeper title="Exhaustive lab takeaways">
-  - **Brief 1 (Pure vertical-edge detector):** Out of all **19,683** ternary `3×3` kernels, **66** pass all three checks. The sparsest possible solutions use **4 non-zero weights** (`21` optimal kernels — for example `[-1, 0, +1; -1, 0, +1; 0, 0, 0]`, two rows of `[-1, 0, +1]`!). A single row `[-1, 0, +1]` only hits peak `+1`.
-  - **Brief 2 (45° diagonal-edge detector):** **67** of **19,683** pass; the maximum achievable diagonal response while keeping vertical and horizontal leak `≤ 1` is **+3**, achieved by only **4** optimal kernels (such as `[-1, +1, +1; 0, -1, +1; 0, 0, -1]`).
-  - **Brief 3 (`17×17 → 5×5` zero-drop stack):** Only **2 of 12** `(K, P, S)` settings hit `17 → 9 → 5` with zero dropped border pixels: `K=3, P=1, S=2` (**18 weights/filter**) and `K=5, P=2, S=2` (**50 weights/filter**). Notice that two `3×3` layers beat `5×5` on parameter efficiency — the exact insight behind VGGNet!
+<Deeper title="Debrief: what the exhaustive kernel search finds" tag="Spoiler">
+
+Designing a filter by hand makes two trade-offs unmistakable — selectivity and budget:
+
+- **Brief 1 (Pure vertical-edge detector):** Out of all **19,683** ternary `3×3` kernels, **66** pass all three checks. The sparsest solutions use just **4 non-zero weights** (`21` optimal kernels, such as `[-1, 0, +1; -1, 0, +1; 0, 0, 0]`, two rows of `[-1, 0, +1]`). A single row `[-1, 0, +1]` reaches only `+1`.
+- **Brief 2 (45° diagonal-edge detector):** **67** of **19,683** pass. The strongest diagonal response that still keeps vertical and horizontal leak `≤ 1` is **+3**, achieved by only **4** optimal kernels (such as `[-1, +1, +1; 0, -1, +1; 0, 0, -1]`).
+- **Brief 3 (`17×17 → 5×5` zero-drop stack):** Only **2 of 12** `(K, P, S)` settings hit `17 → 9 → 5` with zero dropped border pixels: `K=3, P=1, S=2` (**18 weights/filter**) and `K=5, P=2, S=2` (**50 weights/filter**). Two `3×3` layers match the stride schedule at less than half the weights — the exact efficiency principle behind VGGNet.
+
 </Deeper>
 
 <ForReal>
 
-Open the first convolutional layer of almost any trained ImageNet network (AlexNet, ResNet, ConvNeXt) and you will find learned filters that look startlingly like the oriented edge detectors you just built by hand — vertical, horizontal, and 45° diagonal Gabor-like kernels — plus colour-opponent blobs. Meanwhile, mismatched padding/stride in real PyTorch or ONNX models silently drops the bottom/right pixel row on even dimensions (causing subtle object-detection box drift!).
+Open the first convolutional layer of almost any trained ImageNet network (AlexNet, ResNet, ConvNeXt) and you will find learned filters that look strikingly like the oriented edge detectors you just built by hand — vertical, horizontal, and 45° diagonal Gabor-like kernels — alongside colour-opponent blobs. Meanwhile, mismatched padding and stride in production PyTorch or ONNX models quietly drop the bottom and right pixel rows on even dimensions, introducing subtle box drift in object detectors.
 
 </ForReal>
 
 <HistoryCard id="convolution" />
 
----
-
-## 5. Seeing it in 12 lines of NumPy
+## In code
 
 Here is exact 2D cross-correlation and our Dense-vs-Conv parameter check in plain NumPy:
 
@@ -147,10 +155,24 @@ print("Conv  3x3x3->32     params:", 3*3*3*32 + 32)
 # Conv  3x3x3->32     params: 896
 ```
 
----
-
 ## Check your understanding
 
 <Quiz questions={questions} />
 
-One sliding kernel spots edges or tiny corners. Stack several layers of them with pooling in between so a network can recognise whole objects anywhere in the frame: <LessonLink to="cnns">CNNs and Feature Maps</LessonLink>.
+<Takeaways>
+
+- Images have **locality** and **translation equivariance**; sharing one small kernel across every pixel cuts a `224×224×3 → 32` layer from **241.7 billion** weights down to **896**.
+- A convolutional filter on a multi-channel input is a 3D brick of shape `K × K × C_in`, producing one output feature map per filter.
+- Smoothing kernels sum to `1` (preserving flat brightness); edge kernels sum to `0` (silencing flat areas so only contrast jumps stand out).
+- Output size is $\lfloor (H + 2P - K) / S \rfloor + 1$; when the numerator isn't divisible by $S$, the trailing border pixels are silently dropped.
+- Convolution is **translation equivariant** (move the input, the feature map moves with it), not invariant.
+
+</Takeaways>
+
+<InTheWild>
+
+Modern vision architectures push kernel efficiency even further with **depthwise separable convolutions** (used in MobileNet and ConvNeXt): instead of a full `3 × 3 × C_in` brick per output channel, they run one `3 × 3` spatial filter per channel followed by a `1 × 1` cross-channel mix, cutting compute roughly 8–9× so real-time vision runs cleanly on phone chips.
+
+</InTheWild>
+
+One sliding kernel spots edges or tiny corners. Stack several layers of them with pooling in between so a network can recognise whole objects anywhere in the frame in <LessonLink to="cnns">CNNs and Feature Maps</LessonLink>.

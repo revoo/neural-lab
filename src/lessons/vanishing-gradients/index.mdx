@@ -2,24 +2,35 @@
 import { SignalTelephone, VarianceDerivation, DeepTrainingRace, RescueDeepNetLab } from './Widgets';
 import { questions } from './quiz';
 
-In <LessonLink to="backpropagation">Backpropagation, One Step at a Time</LessonLink>, we saw that the chain rule passes blame backward through a network by **multiplying** local derivatives one layer after another. For a two-layer network, multiplying two numbers together is completely harmless.
+In <LessonLink to="backpropagation">Backpropagation, One Step at a Time</LessonLink>, we saw that the chain rule passes blame backward through a network by multiplying local derivatives, one layer after another. For a two-layer network, multiplying two numbers together is harmless.
 
-For a 16-layer or 100-layer network, multiplying 16 or 100 numbers together is a **compound-interest machine** — and compound interest almost never stays politely near 1.
+For a 16-layer or 100-layer network, multiplying 16 or 100 numbers together turns the backward pass into a compound-interest machine. Compound interest almost never stays politely near 1.
 
-- Multiply by **0.25** sixteen times and your signal shrinks to $0.25^{16} \approx 2.3 \times 10^{-10}$ — **<Term id="vanishing-gradients">vanishing gradients</Term>**: the early layers receive zero learning signal and freeze in place.
-- Multiply by **4.0** sixteen times and your signal balloons to $4^{16} \approx 4.3 \times 10^{9}$ — **exploding gradients**: one update sends weights straight to `NaN`.
+- Multiply by **0.25** sixteen times and your signal shrinks to $0.25^{16} \approx 2.3 \times 10^{-10}$. That is **<Term id="vanishing-gradients">vanishing gradients</Term>**: the early layers receive almost zero learning signal and freeze in place.
+- Multiply by **4.0** sixteen times and your signal balloons to $4^{16} \approx 4.3 \times 10^{9}$. That is **exploding gradients**: a single update sends weights straight to `NaN`.
 
-You already saw the seed of this failure in miniature in <LessonLink to="backpropagation">the backpropagation lesson</LessonLink>. In the 2 → 2 → 2 credit-assignment explorer's *Saturated tanh* preset, just **one** hidden neuron sitting out on the flat shelf at $z_1 = 4.0$ had a local slope of $1 - h_1^2 = 0.0013$ and choked its incoming weight gradients by **682×** compared with its active neighbour. And in the single-step XOR microscope right beneath it, you watched what a starved gradient means geometrically: when a hidden neuron's incoming gradients vanish, its crease line ($h_j = 0$) physically stops rotating, leaving the early layer frozen while the output neuron struggles to compensate on its own.
+You already saw the seed of this failure in miniature in <LessonLink to="backpropagation">the backpropagation lesson</LessonLink>. In the 2 → 2 → 2 credit-assignment explorer's *Saturated tanh* preset, just **one** hidden neuron sitting out on the flat shelf at $z_1 = 4.0$ had a local slope of $1 - h_1^2 = 0.0013$ and choked its incoming weight gradients by **682×** compared with its active neighbour. And in the single-step XOR microscope right beneath it, you watched what a starved gradient means geometrically: when a hidden neuron's incoming gradients vanish, its crease line ($h_j = 0$) stops rotating, leaving the early layer frozen while the output neuron struggles on its own.
 
-Now imagine stacking **16 or 32** of those activation valves in series — the real-world depth of modern networks. Every layer multiplies the backward signal by another local slope and another transposed weight matrix. For nearly two decades — from the late 1980s until the early 2010s — this single exponential knife-edge kept neural networks shallow. In 1991, a student named Sepp Hochreiter formally identified this failure — the vanishing gradient problem — in his German diploma thesis at the Technical University of Munich. <Src href="https://en.wikipedia.org/wiki/Vanishing_gradient_problem" /> <Src href="https://en.wikipedia.org/wiki/Sepp_Hochreiter" /> Practical fixes that made very deep feedforward networks train reliably took roughly two more decades. Let’s take the compound-interest machine apart and watch the four inventions that finally tamed it: **ReLU**, **variance-preserving initialisation (Xavier & He)**, **LayerNorm** (which rescales activations — placed as **Pre-Norm**, `act(W_l · norm(h_l))`, inside a residual block, or right after the linear step, `act(norm(W_l · h_l))`, in a plain stack), and **residual skip connections** (which wire a `+1` highway straight past every valve).
+Now stack **16 or 32** of those layers in series. For nearly two decades — from the late 1980s until the early 2010s — this exponential knife-edge kept neural networks shallow. In 1991, Sepp Hochreiter formally identified the vanishing gradient problem in his German diploma thesis at the Technical University of Munich. <Src href="https://en.wikipedia.org/wiki/Vanishing_gradient_problem" /> <Src href="https://en.wikipedia.org/wiki/Sepp_Hochreiter" /> Practical fixes that let very deep networks train reliably took roughly two more decades.
 
----
+<Analogy title="Whispering down a corridor of amplifiers">
 
-## 1. The signal telephone
+Picture a line of 16 audio engineers passing a voice message from the back of a hallway to the front. Each engineer turns a volume dial before passing the sound along.
+
+- If every dial is turned even slightly down — say to `0.5` — the message drops to half volume at every hand-off, and by the front of the hall it is drowned out by static.
+- If every dial is turned slightly up — say to `1.5` — every cough becomes a deafening shriek that clips the speakers.
+
+Only a narrow band right around `1.0` delivers the message intact. Training a deep network faces the exact same problem twice on every step: activations travel forward down the corridor, and gradients travel backward up it.
+
+</Analogy>
+
+Let's take that corridor apart and test the four inventions that finally tamed it: **ReLU**, **variance-preserving initialisation (Xavier and He)**, **LayerNorm** (placed as **Pre-Norm**, `act(W_l · norm(h_l))`, inside a residual block, or right after the linear step, `act(norm(W_l · h_l))`, in a plain stack), and **residual skip connections** (which wire a `+1` bypass straight past every dial).
+
+## The signal telephone
 
 Imagine sending a random vector of 32 numbers forward through 16 dense layers, then sending a unit-length gradient backward from layer 16 down to layer 0.
 
-At every layer $\ell$, the forward pass multiplies by a matrix $W_\ell$ and applies an activation $\phi$; the backward pass multiplies the column gradient by the activation’s local slope $\phi'(z_\ell)$ and then by the transpose $W_\ell^\top$:
+At every layer $\ell$, the forward pass multiplies by a weight matrix $W_\ell$ and applies an activation $\phi$. On the way back, the chain rule multiplies the column gradient by the activation's local slope $\phi'(z_\ell)$ and then by the transpose $W_\ell^\top$:
 
 <Eq
   words="\ca{\text{layer-0 gradient}} = \prod_{\ell} \big(\cb{\text{weights}^\top} \times \cc{\text{activation slope}}\big) \times \cg{\text{output gradient}}"
@@ -29,11 +40,11 @@ At every layer $\ell$, the forward pass multiplies by a matrix $W_\ell$ and appl
 - $\ca{\partial L / \partial h_0}$ — the **learning signal** reaching the very first layer
 - $\cg{\partial L / \partial h_L}$ — the **upstream gradient** arriving from the loss at the top layer
 - $\cb{W_\ell^\top}$ — each layer's **weight matrix**, transposed for the backward pass
-- $\cc{\phi'(z_\ell)}$ — the **activation slope** (the local valve) at each neuron’s pre-activation
+- $\cc{\phi'(z_\ell)}$ — the **activation slope** (the local valve) at each neuron's pre-activation
 
 </Eq>
 
-Before touching the controls below, make a prediction about the classic 1990s combination: **Sigmoid** with sensible **Xavier** weights ($\sigma = 1/\sqrt{d}$).
+Before touching the controls below, make a prediction about the classic 1990s setup: **Sigmoid** with sensible **Xavier** weights ($\sigma = 1/\sqrt{d}$).
 
 <Predict
   question="You build a 16-layer network (width 32) using Sigmoid activations and Xavier initialisation (σ = 1/√32 ≈ 0.177). Roughly how strong is the gradient reaching layer 0 compared to layer 16?"
@@ -45,97 +56,96 @@ Before touching the controls below, make a prediction about the classic 1990s co
   answer={2}
 >
 
-The sigmoid derivative $\sigma'(z) = \sigma(z)(1 - \sigma(z))$ peaks at $0.25$ (at $z = 0$) and is even smaller everywhere else. Multiplying by $\le 0.25$ sixteen times crushes the gradient by more than ten orders of magnitude — in our real 16-layer probe below, it lands at **`6.1 × 10⁻¹¹`**!
+The sigmoid derivative $\sigma'(z) = \sigma(z)(1 - \sigma(z))$ peaks at $0.25$ (right at $z = 0$) and is smaller everywhere else. Multiplying by $\le 0.25$ sixteen times crushes the gradient by more than ten orders of magnitude — in our real 16-layer probe below, it lands at **`6.1 × 10⁻¹¹`**.
 
 </Predict>
 
 Test that prediction live in the widget below. Try four classic regimes:
+
 1. **Sigmoid + Xavier:** forward RMS sits near `0.54`, yet the backward gradient collapses to **`6.1 × 10⁻¹¹`**.
 2. **ReLU + σ = 1.0 (Naive):** both forward activations and backward gradients explode past **`3 × 10⁺⁹`**.
-3. **ReLU + Xavier:** better, yet still collapses to **`0.003`** — why? (We will derive the missing $\sqrt{2}$ factor next!)
-4. **ReLU + He:** both forward RMS (`0.80`) and gradient ratio (`0.82`) glide straight through the green corridor!
+3. **ReLU + Xavier:** better, yet still collapses to **`0.003`** — we will see why a $\sqrt{2}$ factor is missing in a moment.
+4. **ReLU + He:** both forward RMS (`0.80`) and gradient ratio (`0.82`) glide straight through the green corridor.
 
 <SignalTelephone />
 
-And notice one honest surprise when you try **Tanh + Naive ($\sigma = 1.0$)**: textbooks often say saturated tanh *vanishes* gradients, yet at $\sigma = 1.0$ with width 32 the gradient ratio actually *explodes* to **`5.45 × 10⁺³`**! Even though most neurons saturate, the minority landing near zero still get multiplied by random matrices of norm $\sqrt{32} \approx 5.66$, whose product grows faster than saturation shrinks it.
+Watch for one honest surprise when you click **Tanh + Naive ($\sigma = 1.0$)**. Textbooks often say saturated tanh *vanishes* gradients, yet at $\sigma = 1.0$ with width 32 the gradient ratio actually *explodes* to **`5.45 × 10⁺³`**. Most neurons do saturate, but the minority landing near zero still get multiplied by random matrices of norm $\sqrt{32} \approx 5.66$, whose product grows faster than saturation shrinks it.
 
----
+## Why $1/\sqrt{d}$ and $\sqrt{2/d}$? Conserving variance
 
-## 2. Why $1/\sqrt{d}$ and $\sqrt{2/d}$? Conserving variance
-
-Why did naive $\sigma = 1.0$ weights explode a 16-layer ReLU network to $3.4 \times 10^9$? Because a single neuron’s pre-activation is a **sum of $d$ independent products**:
+Why did naive $\sigma = 1.0$ weights blow a 16-layer ReLU network up to $3.4 \times 10^9$? Look at a single neuron's pre-activation: it is a sum of $d$ independent products,
 
 $$z \;=\; \sum_{j=1}^{d} w_j x_j.$$
 
-When inputs $x_j$ have mean 0 and variance 1, and weights $w_j$ are drawn independently with mean 0 and variance $\sigma_w^2$, the variance of the sum **adds up $d$ times**:
+When inputs $x_j$ have mean 0 and variance 1, and weights $w_j$ are drawn independently with mean 0 and variance $\sigma_w^2$, adding $d$ independent terms adds their variances $d$ times. With width $d = 32$ and $\sigma_w = 1$, a single layer multiplies the signal's variance by 32 — stretching its standard deviation by $\sqrt{32} \approx 5.7$ at every stop.
+
+To keep each layer's volume dial near `1.0`, we choose the weight spread $\sigma_w$ so the layer's output second moment stays equal to its input:
 
 <Eq
   words="\ca{\text{output second moment}} = \cc{\text{survival factor}} \times \cb{\text{fan-in width}} \times \cp{\text{weight variance}} \times \text{input second moment}"
   tex="\ca{E[y^2]} \;=\; \cc{g} \cdot \cb{d_{\text{in}}} \cdot \cp{\sigma_w^2} \cdot E[x^2] \quad \Longrightarrow \quad \cp{\sigma_w} \;=\; \sqrt{\frac{1}{\cc{g} \cdot \cb{d_{\text{in}}}}}"
 >
 
-- $\ca{E[y^2]}$ — the **second moment** (mean squared output, or squared RMS) of the layer’s outputs — we want this to stay near $1$ because the next zero-mean weight layer has pre-activation variance $d_{\text{in}}\sigma_w^2 E[y^2]$
+- $\ca{E[y^2]}$ — the **second moment** (mean squared output, or squared RMS) of the layer's outputs, which we want near $1$ because the next zero-mean weight layer has pre-activation variance $d_{\text{in}}\sigma_w^2 E[y^2]$
 - $\cb{d_{\text{in}}}$ — the **fan-in width**: number of inputs feeding into each neuron
-- $\cp{\sigma_w}$ — the initial **standard deviation** of the layer’s weights
+- $\cp{\sigma_w}$ — the initial **standard deviation** of the layer's weights
 - $\cc{g}$ — the **activation survival factor**: $1$ for linear (Xavier), $\tfrac{1}{2}$ for ReLU (He)
 
 </Eq>
 
-Look how cleanly the two famous initialisation formulas fall right out of setting $E[y^2] = 1$ (which coincides with $\operatorname{Var}(y) = 1$ whenever the mean is zero):
+Both famous initialisation rules fall straight out of setting $E[y^2] = 1$ (which equals $\operatorname{Var}(y) = 1$ whenever the mean is zero):
 
 - **<Term id="xavier-init">Xavier / Glorot initialisation</Term>** (linear or small-signal tanh, $g = 1$): choose $\sigma_w = 1/\sqrt{d_{\text{in}}}$.
-- **<Term id="he-init">He / Kaiming initialisation</Term>** (ReLU, $g = \tfrac{1}{2}$): because ReLU zeroes out the entire negative half of a symmetric distribution, it throws away **exactly half** the second moment $E[y^2]$ (note that ReLU's centred variance is $\operatorname{Var}(y) = \tfrac{1}{2} - \tfrac{1}{2\pi} \approx 0.341$ because $\operatorname{ReLU}(z)$ has positive mean $1/\sqrt{2\pi}$, whereas its second moment $E[y^2] = \tfrac{1}{2}$ is what the next zero-mean linear layer propagates). To put that factor of 2 back, double $\sigma_w^2$ — so $\sigma_w = \sqrt{2 / d_{\text{in}}}$!
+- **<Term id="he-init">He / Kaiming initialisation</Term>** (ReLU, $g = \tfrac{1}{2}$): ReLU zeroes out the entire negative half of a symmetric distribution, throwing away **exactly half** of $E[y^2]$. (ReLU's centred variance is $\operatorname{Var}(y) = \tfrac{1}{2} - \tfrac{1}{2\pi} \approx 0.341$ because $\operatorname{ReLU}(z)$ has positive mean $1/\sqrt{2\pi}$, whereas $E[y^2] = \tfrac{1}{2}$ is what the next zero-mean linear layer propagates.) Doubling $\sigma_w^2$ puts that factor of 2 right back, giving $\sigma_w = \sqrt{2 / d_{\text{in}}}$.
 
-Verify that algebra directly on 400 real random dot products below. Notice how ReLU piles half the dots onto exact zero (orange), halving the second moment $E[y^2]$ until you click **He**.
+Check that arithmetic on 400 real random dot products below. Notice how ReLU piles half the dots onto exact zero, cutting $E[y^2]$ in half until you switch to **He**.
 
 <VarianceDerivation />
 
 <Deeper title="Why Tanh + Xavier still slowly fades by layer 16">
-In our 16-layer signal telephone, **Tanh + Xavier** shrank activations from `1.0` down to `0.15` by layer 16. Why? Xavier assumes the activation has slope 1 (linear). Near $z = 0$, $\tanh(z) \approx z$, **but** for $|z| \sim 1$ the curve bends down ($\tanh(1) = 0.76$), shrinking variance by ~15–20% every layer. That is why PyTorch’s `nn.init.calculate_gain('tanh')` recommends a gain of $5/3 \approx 1.67$ — close to He’s $\sqrt{2} \approx 1.41$ — and why in Level 1 of our lab below, **Tanh + He** beats **Tanh + Xavier**!
+
+In our 16-layer signal telephone, **Tanh + Xavier** shrank activations from `1.0` down to `0.15` by layer 16. Xavier assumes the activation is linear with slope 1. Near $z = 0$, $\tanh(z) \approx z$, but by $|z| \sim 1$ the curve bends down ($\tanh(1) = 0.76$), trimming variance by roughly 15–20% at every layer. That is why PyTorch's `nn.init.calculate_gain('tanh')` recommends a gain of $5/3 \approx 1.67$ — close to He's $\sqrt{2} \approx 1.41$ — and why in Level 1 of our lab below, **Tanh + He** outperforms **Tanh + Xavier**.
+
 </Deeper>
 
----
+## Watching real deep layers freeze, explode, and learn
 
-## 3. Watching real deep layers freeze, explode, and learn
+So far we have only probed untrained networks at step 0. What happens when you actually **train** a deep network with SGD?
 
-So far we have only probed untrained networks at step 0. What actually happens when you **train** a deep network with SGD?
+Below, four real **8-hidden-layer** networks (`2 → 16 → 16 → … → 1`) train live in your browser for 150 steps on a 64-point concentric-rings dataset. To compare fairly, we grid-searched learning rates (`0.02 .. 1.6`) over 5 seeds for each stable setup:
 
-Below, four real **8-hidden-layer** networks (`2 → 16 → 16 → … → 1`) train live in your browser for 150 steps on a 64-point concentric-rings classification task. To compare fairly, we searched a learning-rate grid (`0.02 .. 1.6`) over 5 seeds for each stable setup:
-
-- **Sigmoid + Xavier** (even at its grid-searched best $\eta = 1.6$!): layer-1 gradients start **$9 \times 10^{-6}$** smaller than layer 8. Over 150 steps, layer 8 moves by **14.1%**, layer 1 moves by **0.00%**, and loss stays glued to $\ln 2 = 0.6931$ (coin-flip accuracy).
-- **ReLU + Naive ($\sigma = 1.0$)** at ordinary $\eta = 0.05$: activations and gradients explode straight to `NaN` (you would have to shrink $\eta$ to `0.001` just to crawl).
+- **Sigmoid + Xavier** (even at its best grid-searched $\eta = 1.6$): layer-1 gradients start **$9 \times 10^{-6}$** smaller than layer 8. Over 150 steps, layer 8 moves by **14.1%**, layer 1 moves by **0.00%**, and loss stays pinned to $\ln 2 = 0.6931$ — pure coin-flip guessing.
+- **ReLU + Naive ($\sigma = 1.0$)** at ordinary $\eta = 0.05$: activations and gradients blow straight to `NaN` (you would have to shrink $\eta$ to `0.001` just to crawl).
 - **ReLU + He ($\sqrt{2/d}$)** at $\eta = 0.4$: solves concentric rings cleanly to **100%** accuracy (loss `0.0004` on seed 11; average `0.0013` across 5 seeds).
-- **ReLU + He + Residual** at $\eta = 0.4$: solves to **100%** accuracy while moving layer 1’s weights (**10.0%**) nearly as vigorously as layer 8’s (**13.1%**) — whereas plain ReLU + He still updates layer 8 nearly 6× more than layer 1!
+- **ReLU + He + Residual** at $\eta = 0.4$: solves to **100%** accuracy while moving layer 1's weights (**10.0%**) nearly as much as layer 8's (**13.1%**) — whereas plain ReLU + He still updates layer 8 nearly 6× more than layer 1.
 
-*(An honest note: we also tested **ReLU + Xavier** on this 8-layer task. Because 8 layers only shrink ReLU signals by $(1/\sqrt{2})^8 = 1/16$, a large step size $\eta = 0.4$ still lets it reach 100% accuracy at avg loss `0.0090` — seven times higher loss than He’s `0.0013`. It is at 16+ layers where the missing $\sqrt{2}$ truly cripples training.)*
+*(An honest note: we also tested **ReLU + Xavier** on this 8-layer task. Because 8 layers only shrink ReLU signals by $(1/\sqrt{2})^8 = 1/16$, a large step size $\eta = 0.4$ still reaches 100% accuracy at average loss `0.0090` — seven times higher than He's `0.0013`. It is at 16+ layers that the missing $\sqrt{2}$ genuinely cripples training.)*
 
 <DeepTrainingRace />
 
----
+## How residual skips break the exponential curse
 
-## 4. How residual skips break the exponential curse
+Even **He initialisation** is fragile at extreme depths: every random weight matrix fluctuates slightly around variance 1, and small random errors still compound across 32 or 100 layers.
 
-Even **He initialisation** is fragile at very large depths: each random weight matrix fluctuates slightly around variance 1, and random fluctuations compound across 32 or 100 layers.
-
-**<Term id="residual-connection">Residual connections</Term>** change the algebra of backpropagation completely. Instead of replacing $h_\ell$ with $f_\ell(h_\ell)$, each layer *adds* a small update:
+**<Term id="residual-connection">Residual connections</Term>** change the algebra of backpropagation at its root. Instead of replacing $h_\ell$ with $f_\ell(h_\ell)$, each layer *adds* a small update onto the incoming signal:
 
 $$h_{\ell+1} \;=\; h_\ell \;+\; \alpha\, f_\ell(h_\ell).$$
 
-Differentiate with respect to $h_\ell$ and look at the **`1`** sitting right in front:
+Differentiate with respect to $h_\ell$ and look at the **`1`** sitting in front:
 
 <Eq
   words="\text{residual local derivative} = \cg{1 \text{ (unobstructed highway)}} + \cb{\text{scaled branch derivative}}"
   tex="\frac{\partial h_{\ell+1}}{\partial h_\ell} \;=\; \cg{I} \;+\; \cb{\alpha\, \frac{\partial f_\ell}{\partial h_\ell}}"
 >
 
-- $\cg{I}$ — the **identity matrix (“1”)**: lets upstream gradients pass straight through untouched
+- $\cg{I}$ — the **identity matrix ("1")**: lets upstream gradients pass straight through untouched
 - $\cb{\alpha\, \partial f_\ell / \partial h_\ell}$ — the **branch derivative**, scaled by $\alpha = 1/\sqrt{L}$ so deep stacks start stable
 
 </Eq>
 
-Even if the branch $f_\ell$ uses **Sigmoid** — or hits a saturated `tanh` valve like the **682×** choke from <LessonLink to="backpropagation">the backpropagation lesson</LessonLink> — the identity term $I$ delivers the upstream gradient straight around the closed valve and back to layer 0.
+Even if the branch $f_\ell$ uses **Sigmoid** — or hits a saturated `tanh` valve like the **682×** choke from <LessonLink to="backpropagation">the backpropagation lesson</LessonLink> — the identity term $I$ carries the upstream gradient straight around the closed valve and all the way back to layer 0.
 
-Residual additions keep gradients alive, yet adding layer after layer onto the same vector can let its scale drift upward. **<Term id="layer-norm">LayerNorm</Term>** fixes that in one line per example: compute the vector's own mean $\mu$ and standard deviation $\sigma$ across its $d$ features, subtract $\mu$, and divide by $\sigma$ so every layer always receives unit-scale inputs (in our **Pre-Norm** residual block, `act(W_l · norm(h_l))`; in a plain stack, `act(norm(W_l · h_l))`):
+Residual additions keep gradients alive, yet adding branch after branch onto the same vector can let its magnitude drift upward. **<Term id="layer-norm">LayerNorm</Term>** keeps that magnitude pinned in one line per example: compute the vector's mean $\mu$ and standard deviation $\sigma$ across its $d$ features, subtract $\mu$, and divide by $\sigma$ so every layer receives unit-scale inputs (in our **Pre-Norm** residual block, `act(W_l · norm(h_l))`; in a plain stack, `act(norm(W_l · h_l))`):
 
 <Eq
   words="\cc{\text{normalised vector}} = \frac{\ca{\text{vector}} - \cb{\text{its mean}}}{\cp{\text{its spread}}}"
@@ -149,26 +159,35 @@ Residual additions keep gradients alive, yet adding layer after layer onto the s
 
 </Eq>
 
-Flip on **LayerNorm + Residual** for 16-layer Sigmoid in our probe and the gradient ratio jumps eleven orders of magnitude, from `6.1 × 10⁻¹¹` straight to **`1.02×`**.
+Switch on **LayerNorm + Residual** for 16-layer Sigmoid in the signal telephone above and the gradient ratio jumps eleven orders of magnitude, from `6.1 × 10⁻¹¹` to **`1.02×`**.
 
----
+<Misconception title="ReLU does not eliminate vanishing or exploding gradients">
 
-## 5. Lab: Rescue the deep network
+ReLU fixes sigmoid's `≤ 0.25` slope cap, so it is tempting to assume ReLU makes deep networks immune to unstable gradients. It doesn't. Because ReLU's positive slope is `1`, any weight matrix that stretches vectors (like naive $\sigma = 1.0$) explodes activations and gradients just as fast — past $3 \times 10^9$ in 16 layers. Meanwhile, ReLU with Xavier weights still fades by $(1/\sqrt{2})^L$ because half the neurons shut off, and if a neuron's weights shift so $z \le 0$ for every input, its slope stays stuck at exact `0` (**dying ReLU**). ReLU removes one bottleneck, but you still need variance-matched initialisation, normalisation, and residual skips to train genuinely deep stacks.
 
-Now put all four tools together. You have three broken deep stacks:
-1. **Level 1 · Plain 16-layer stack** — no LayerNorm and no Residual skips allowed; only 2 of 15 `(activation, init)` pairs survive.
-2. **Level 2 · The 16-layer Sigmoid curse** — activation is locked to Sigmoid. Try every init scale first to confirm that **0 of 5** plain initialisations work, then unlock architectural lifelines to break the $0.25^{16}$ curse.
-3. **Level 3 · The 32-layer tower** — 0 of 15 plain stacks can keep 32 layers tightly balanced. Combine normalisation, skips, and initialisation to hit the green corridor — and see why modern transformers (like GPT-2) scale residual branches small at step 0!
+</Misconception>
+
+## Lab: Rescue the deep network
+
+Now put all four tools together on three broken deep stacks. In each level, read the per-layer forward RMS and backward gradient log first so you can tell *why* the stack died before reaching for another knob:
+
+1. **Level 1 · Plain 16-layer stack** — no LayerNorm and no Residual skips allowed; only 2 of 15 `(activation, init)` pairs keep both passes inside the corridor.
+2. **Level 2 · The 16-layer Sigmoid curse** — activation is locked to Sigmoid. Try every init scale first to confirm that **0 of 5** plain initialisations survive, then unlock architectural lifelines to break the $0.25^{16}$ wall.
+3. **Level 3 · The 32-layer tower** — 0 of 15 plain stacks keep 32 layers tightly balanced. Combine normalisation, skips, and initialisation to hit the green corridor — and notice why modern transformers scale residual branches small at step 0.
 
 <LabJob>You're on call. A deep training job has sat at loss 0.693 (a coin flip) since step 1, and you have only the activation, the initialisation and, in later levels, the architecture to fix it with.</LabJob>
 
 <RescueDeepNetLab />
 
----
+<Deeper title="Debrief: what rescued each stack" tag="Spoiler">
+
+Notice the progression across the three levels. In **Level 1**, matching the initial weight scale to the activation's survival factor is enough at depth 16: only **ReLU + He** and **Tanh + He** keep both forward RMS and backward gradients healthy. In **Level 2**, no weight scale on Earth can rescue a plain 16-layer Sigmoid stack because the `0.25` derivative cap is baked into the curve itself — you have to change the wiring with **Residual** skips (plus **LayerNorm** to keep forward magnitudes steady) so gradients travel around the squashing valves. By **Level 3**, depth 32 overwhelms plain initialisation even with ReLU; combining **LayerNorm + Residual** with scaled branches (`1/√L`) turns an exponential tightrope into a forgiving highway.
+
+</Deeper>
 
 <ForReal>
 
-Every transformer block in every large language model carries the fix from Level 2 and 3: a **residual** connection around each sub-layer and a **LayerNorm** (or its cousin RMSNorm) at its input. Without them nobody trains a 100-layer network. The initialisation half is just as real: PyTorch's default `nn.Linear` initialisation and `kaiming_normal_` are the scales you chose between here.
+Every transformer block in every large language model carries the fix from Levels 2 and 3: a **residual** connection around each sub-layer and a **LayerNorm** (or its simpler cousin RMSNorm) at its input. Without them nobody trains a 100-layer network. The initialisation half is just as real: PyTorch's default `nn.Linear` initialisation and `kaiming_normal_` are the scales you chose between here.
 
 </ForReal>
 
@@ -178,9 +197,9 @@ You just rescued a 32-layer network. The problem was formally diagnosed in 1991,
 
 <HistoryCard id="rescue" />
 
-## 6. Fifteen lines of Python to see twelve orders of magnitude
+## In code
 
-You can reproduce the exact 16-layer forward RMS collapse and explosion in pure Python with zero libraries:
+You can reproduce the exact 16-layer forward RMS collapse and explosion in fifteen lines of pure Python:
 
 ```python
 import math, random
@@ -208,12 +227,26 @@ Xavier 1/√d  -> layer-16 RMS = 2.510e-03
 He √(2/d)    -> layer-16 RMS = 6.426e-01
 ```
 
-One single constant in the weight initialiser separates $2.76 \times 10^9$ from $0.0025$ from $0.64$!
-
----
+One constant in the weight initialiser separates $2.76 \times 10^9$ from $0.0025$ from $0.64$.
 
 ## Check your understanding
 
 <Quiz questions={questions} />
+
+<Takeaways>
+
+- Deep backpropagation multiplies a Jacobian at every layer, turning small per-layer shrinkage or growth into exponential **vanishing** or **exploding** gradients.
+- **Sigmoid** caps every local slope at `0.25`, crushing gradients across 16 layers even with Xavier initialisation (`6.1 × 10⁻¹¹`).
+- To preserve signal scale across depth, match weight variance to fan-in and activation survival: **Xavier** ($1/\sqrt{d_{\text{in}}}$) for linear/small-signal activations, **He** ($\sqrt{2/d_{\text{in}}}$) for ReLU because ReLU zeroes half the second moment.
+- **Residual connections** ($h_{\ell+1} = h_\ell + \alpha f_\ell(h_\ell)$) put an identity `I` directly into the backward pass so gradients bypass closed activation valves.
+- **LayerNorm** re-centres and rescales each example's activation vector to unit spread so deep stacks cannot drift upward or collapse.
+
+</Takeaways>
+
+<InTheWild>
+
+Modern frontier models take this lesson to extremes: GPT-3 uses 96 transformer layers, Llama-3 70B uses 80, and DeepSeek-V3 stacks 61 — all trainable only because every sub-layer sits behind a Pre-Norm LayerNorm (or RMSNorm) and a residual highway, with output projections scaled down by $1/\sqrt{2L}$ at step 0 so early gradients glide cleanly from the loss back to the token embeddings.
+
+</InTheWild>
 
 With backpropagation, matrix gradients, and deep-stack stability all in hand, it is time to put every piece on one bench and watch them interact live in <LessonLink to="training-lab">The Training Laboratory</LessonLink>.

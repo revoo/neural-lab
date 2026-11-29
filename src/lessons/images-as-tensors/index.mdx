@@ -2,21 +2,31 @@
 import { PixelTensorWidget, ColorSpaceWidget, AliasingWidget, VisionPreprocessorLab } from './Widgets';
 import { questions } from './quiz';
 
-To your eyes, a photograph of a yellow sun over a green meadow is an effortless scene. To a computer — and to every neural network ever built — it is nothing but a giant brick of numbers.
+In 1957, Russell Kirsch and his team at the National Bureau of Standards fed a photograph of his infant son into a drum scanner wired to the SEAC computer. <Src href="https://en.wikipedia.org/wiki/Russell_Kirsch" /> Out came the first digital photograph in history: a grainy `176 × 176` grid of pure black-and-white squares. That single scan turned a visual scene into something a machine could actually compute on — a table of numbers.
 
-Specifically, a single colour image is a **3D <Term id="image-tensor">image tensor</Term>** of shape `(Height, Width, Channels)`. Each pixel at row $r$ and column $c$ holds three integers from `0` to `255` (`uint8`) telling a screen how hard to light up its **Red**, **Green**, and **Blue** sub-pixels. Stack $N$ images together for a GPU training batch and you get a **4D tensor**: `(N, H, W, C)` in NumPy/OpenCV/TensorFlow, or **channels-first** `(N, C, H, W)` in PyTorch.
+Seventy years later, nothing fundamental has changed. To your eyes, a photograph of a yellow sun over a green meadow is an effortless scene. To every computer vision model ever built, it is still a brick of numbers.
 
-Before we ever slide a convolution kernel across an image, four deceptively simple details about this brick of numbers trip up vision pipelines in production every day: **channel layout & memory**, **human luminance**, **lighting invariance**, and **spatial aliasing**. Let’s open the brick up and measure every single one.
+Specifically, a colour photograph is a **3D <Term id="image-tensor">image tensor</Term>** of shape `(Height, Width, Channels)`. Each pixel at row $r$ and column $c$ holds three integers from `0` to `255` (`uint8`) telling a display how brightly to light its **Red**, **Green**, and **Blue** sub-pixels. Stack $N$ images together for a GPU training batch and you get a **4D tensor**: `(N, H, W, C)` in NumPy, OpenCV, and TensorFlow, or **channels-first** `(N, C, H, W)` in PyTorch.
 
----
+Before a neural network ever slides a single filter over a photo, four deceptively mundane details about that brick of numbers quietly break vision pipelines in production: **channel layout and memory**, **human brightness perception**, **shadow invariance**, and **spatial aliasing**. Let's open the brick up and measure each one.
 
-## 1. Opening the brick: pixels, channels and memory
+## Opening the brick: pixels, channels and memory
 
-Click around the `12×12` sprites below and mute individual channels. Notice how colours you think of as “primary” behave inside the tensor: the bright yellow sun is **Red (`250`) + Green (`215`)** with almost no Blue (`35`), so muting either Red or Green kills the yellow instantly, while the white cloud needs all three channels near `250`.
+<Analogy title="Three coloured transparencies stacked on a projector">
+
+Think of an RGB image as three separate black-and-white transparencies stacked directly on top of one another on a light table — one shining through a red filter, one through green, and one through blue.
+
+- Every pixel is just three brightness readings stacked at the same $(r, c)$ address.
+- Yellow doesn't have its own channel: it appears wherever the red and green transparencies both glow brightly while the blue transparency stays dark.
+- White appears wherever all three transparencies are turned up near `255`.
+
+</Analogy>
+
+Click around the `12×12` sprites below and mute individual channels to feel that stack directly. Notice how the bright yellow sun is **Red (`250`) + Green (`215`)** with almost no Blue (`35`), so muting either Red or Green kills the yellow immediately, while the white cloud needs all three channels near `250`.
 
 <PixelTensorWidget />
 
-Notice the memory jump in the calculator at the bottom of the widget. A single uncompressed 4K UHD frame (`2160 × 3840 × 3`) is **23.73 MiB** (`24.88 MB`) in `uint8` — and quadruples to **94.92 MiB** (`99.53 MB`) the instant you cast it to `FP32`! Likewise, a standard ImageNet training batch of `64 × 3 × 224 × 224` takes **36.75 MiB** in `FP32` versus **18.375 MiB** in `FP16` (just for the input batch, before storing a single intermediate feature map).
+Now check the memory calculator at the bottom of the widget. Numbers multiply faster in 4D than intuition expects. A single uncompressed 4K UHD frame (`2160 × 3840 × 3`) is **23.73 MiB** (`24.88 MB`) in `uint8` — and quadruples to **94.92 MiB** (`99.53 MB`) the moment you cast it to 32-bit floating point (`FP32`). A standard ImageNet training batch of `64 × 3 × 224 × 224` takes **36.75 MiB** in `FP32` versus **18.375 MiB** in 16-bit half precision (`FP16`) — and that is just the raw input batch, before storing a single intermediate layer.
 
 <Eq
   words="\ca{\text{batch tensor memory}} = \cb{\text{batch size}} \times \cc{\text{channels}} \times \cp{\text{height}} \times \cp{\text{width}} \times \cv{\text{bytes per number}}"
@@ -26,16 +36,14 @@ Notice the memory jump in the calculator at the bottom of the widget. A single u
   - $\cb{N}$ — number of images in the mini-batch
   - $\cc{C}$ — number of channels (`3` for RGB, `1` for greyscale)
   - $\cp{H}, \cp{W}$ — image height and width in pixels
-  - $\cv{b}$ — bytes per scalar (`1` for `uint8`, `2` for `FP16`/`BF16`, `4` for `FP32`)
+  - $\cv{b}$ — bytes per scalar (`1` for `uint8`, `2` for `FP16` or `BF16` — 16-bit "brain float", which trades precision bits to keep FP32's huge exponent range — and `4` for `FP32`)
 </Eq>
 
----
+## Colour spaces: why your eyes — and shadows — disagree with RGB
 
-## 2. Colour spaces: why your eyes — and shadows — disagree with RGB
+Suppose you want to turn a colour photo into greyscale. The most natural guess is the plain average $(R + G + B)/3$. Test that on pure Red `[255, 0, 0]`, pure Green `[0, 255, 0]`, and pure Blue `[0, 0, 255]`: every single one of them gets the exact same grey (`85.0`).
 
-Suppose you want to convert a colour image to greyscale. The obvious formula is the unweighted mean $(R + G + B)/3$. Wait — test that on pure Red `[255, 0, 0]`, pure Green `[0, 255, 0]`, and pure Blue `[0, 0, 255]`: naive averaging gives every single one of them the exact same grey (`85.0`)!
-
-Look at a pure green LED next to a pure blue LED at the same power: your eyes scream that green is dazzlingly brighter than blue. Human M-cones and L-cones peak right in the yellow-green band, so broadcast and vision standards use **<Term id="luminance">Rec. 709 luminance</Term>**:
+Hold a pure green LED next to a pure blue LED at the same electrical power and your eyes tell a very different story. Human cone cells are far more sensitive to yellow-green light than to deep blue, so broadcast and vision standards use **<Term id="luminance">Rec. 709 luminance</Term>**:
 
 <Eq
   words="\cp{\text{perceived brightness}} = 21\%\,\cv{\text{Red}} + 72\%\,\cc{\text{Green}} + 7\%\,\ca{\text{Blue}}"
@@ -45,17 +53,29 @@ Look at a pure green LED next to a pure blue LED at the same power: your eyes sc
   - $\cv{R}, \cc{G}, \ca{B}$ — red, green, and blue channel intensities
 </Eq>
 
-Under Rec. 709, pure Green has luminance **182.4**, pure Red **54.2**, and pure Blue just **18.4** — Green looks **9.9× brighter** to human eyes than Blue!
+Under Rec. 709, pure Green has luminance **182.4**, pure Red **54.2**, and pure Blue just **18.4** — green looks **9.9× brighter** to human eyes than blue.
 
-Even more important for machine learning is **what happens when a cloud passes over the sun**. Dim a red traffic light `[235, 38, 38]` by 50% to `[118, 19, 19]`. Every RGB number halves, pushing the pixel **120.0 units** away in Euclidean RGB space — further from daylight red than from dark grey! Yet in **<Term id="colour-space">HSV</Term>** (Hue, Saturation, Value) or normalised chromaticity (`R / (R+G+B)`), scaling all three channels by the same factor cancels out completely: **Value** drops by half, while **Hue** shifts by exactly **0.0°**.
+<Misconception title="Greyscale is not (R + G + B) / 3">
+
+Averaging the three channels equally treats pure green and pure blue as identical brightness, which washes out foliage and leaves bright green highlights looking dull beside dark blues. Real colour-to-greyscale pipelines weight green nearly ten times higher than blue via Rec. 709 luminance so contrast matches what a human observer sees.
+
+</Misconception>
+
+For machine learning, an even bigger trap happens **when a cloud passes over the sun**. Dim a red traffic light `[235, 38, 38]` by 50% to `[118, 19, 19]`. Every RGB coordinate cuts in half, moving the pixel **120.0 units** away in Euclidean RGB space — further from daylight red than from dark grey. Yet in **<Term id="colour-space">HSV</Term>** (Hue, Saturation, Value) or normalised chromaticity (`R / (R+G+B)`), multiplying all three channels by the same brightness factor cancels out: **Value** drops by half, while **Hue** shifts by **0.0°**.
 
 <ColorSpaceWidget />
 
----
+## Spatial aliasing: the peril of `img[::2, ::2]`
 
-## 3. Spatial aliasing: the peril of `img[::2, ::2]`
+Before feeding photos into a neural network, you almost always resize them to a uniform grid (say `224 × 224`). A tempting shortcut in NumPy is strided slicing: keep every second row and every second column (`img[::2, ::2]`).
 
-Before feeding photos into a neural network, you almost always resize them to a fixed resolution (say `224 × 224`). A tempting shortcut in NumPy is strided slicing: take every second row and every second column (`img[::2, ::2]`).
+<Analogy title="The spinning wagon wheel in an old film">
+
+Watch a stagecoach accelerate in an old movie and the spoked wheels seem to slow down, freeze, or even spin backwards. A movie camera takes only 24 snapshots per second. When a spoke rotates almost one full gap between frames, sampling at a fixed rate fools your eyes into seeing slow backward motion that isn't there.
+
+Point-sampling a sharp image with `img[::2, ::2]` plays the exact same trick in space instead of time: fine stripes or grids that change faster than your new pixel spacing fold into phantom patterns that never existed in the scene.
+
+</Analogy>
 
 <Predict
   question="Take a 16×16 1-pixel black-and-white checkerboard (mean brightness 127.5) and downsample it 2× using NumPy strided slicing img[::2, ::2]. What does the resulting 8×8 image look like?"
@@ -66,46 +86,46 @@ Before feeding photos into a neural network, you almost always resize them to a 
   ]}
   answer={2}
 >
-  Because every even row + even column satisfies `(r + c) % 2 == 0`, `img[::2, ::2]` lands exclusively on white squares and skips every single black square! The 50% grey checkerboard collapses into solid **255.0** white.
+  Every even row plus even column satisfies `(r + c) % 2 == 0`, so `img[::2, ::2]` lands exclusively on white squares and skips every black square. The 50% grey checkerboard collapses into solid **255.0** white.
 </Predict>
 
 Try it yourself on all three patterns below.
 
 <AliasingWidget />
 
-That catastrophic failure is **<Term id="aliasing">spatial aliasing</Term>**. Whenever an image contains detail finer than the new pixel spacing (above the Nyquist limit), blind point-sampling folds high-frequency stripes into bogus solid blocks or shimmering moiré fringes. The fix is to **low-pass filter (average) each $s \times s$ block first** before keeping one pixel per block — which is why real libraries (`PIL.Image.Resampling.BOX` / `LANCZOS`, `cv2.INTER_AREA`, PyTorch `antialias=True`) integrate neighbourhoods instead of striding blindly.
+That phantom collapse is **<Term id="aliasing">spatial aliasing</Term>**. Whenever an image holds detail finer than the new pixel spacing (above the Nyquist limit), blind point-sampling folds high-frequency stripes into solid blocks or shimmering moiré fringes. The fix is to **low-pass filter (average) each $s \times s$ block first** before keeping one pixel per block — which is why real libraries (`PIL.Image.Resampling.BOX` or `LANCZOS`, `cv2.INTER_AREA`, and PyTorch's `antialias=True`) integrate neighbourhoods instead of striding blindly.
 
 <Callout kind="note" title="Why we normalise inputs to float — and why uint8 breaks z-scoring">
-  Neural networks want centred, unit-scale inputs (`mean ≈ 0`, `SD ≈ 1`), typically using dataset channel means and standard deviations (such as ImageNet’s `mean = [0.485, 0.456, 0.406]`, `std = [0.229, 0.224, 0.225]`). That immediately creates **negative** pixel values — which an unsigned `uint8` tensor cannot store! Casting to `FP16` or `FP32` *before* subtracting the mean is mandatory.
+  Neural networks want centred, unit-scale inputs (`mean ≈ 0`, `SD ≈ 1`), typically using dataset channel means and standard deviations (such as ImageNet's `mean = [0.485, 0.456, 0.406]`, `std = [0.229, 0.224, 0.225]`). Subtracting the mean immediately produces **negative** pixel values — which an unsigned `uint8` tensor cannot store. Casting to `FP16` or `FP32` *before* subtracting the mean is mandatory.
 </Callout>
 
----
-
-## 4. Lab: Build the Vision Preprocessor
+## Lab: Build the Vision Preprocessor
 
 <LabJob>Before a single convolution runs, a buggy image preprocessor silently ruins models — mistaking shadowed traffic lights, turning fine blueprints into solid black/white blocks, or overflowing batch VRAM. Fix all three input pipelines.</LabJob>
 
-Configure three real vision input pipelines. Watch the live road-camera crops and confusion matrix, the 16×16 blueprint vs 4×4 thumbnail comparison, and the animated VRAM budget bar + pixel value distribution. Every brief is checked exhaustively over all combinations.
+Configure three vision input pipelines below. Watch the live road-camera crops and confusion matrix, the 16×16 blueprint versus 4×4 thumbnail comparison, and the VRAM budget bar alongside the pixel-value distribution. Every brief is checked exhaustively over all combinations.
 
 <VisionPreprocessorLab />
 
-<Deeper title="What the three lab briefs show">
-  - **Brief 1 (Shadow-proof traffic signals):** Raw RGB gets **100.0%** in daylight but collapses to **66.7%** in tunnel shadow (**83.3%** overall). Greyscale drops even further (**56.7%** avg, **62.2%** Rec. 709) because brightness cannot separate red from green once lighting varies. Both brightness-invariant colour encodings — **Chromaticity (`RGB / sum`)** and **HSV Hue** — hit **100.0%** across daylight and shadow (`2/5` pass).
-  - **Brief 2 (Anti-aliased thumbnailer):** On the thin 1-px blueprint grid (true mean `125.0`), strided `[::4, ::4]` lands in dark gaps (mean error **96.3**, RMSE **100.9**), while `[1::4, 1::4]` and `4×4 Max Pool` land on bright grid lines (mean error **115.0**, RMSE **116.0**). Only **4×4 Box Average** preserves the true block brightness (`1/4` pass, error `0.0`).
-  - **Brief 3 (PyTorch batch under 24 MiB):** `FP32` blows the budget (**36.750 MiB**), `uint8` fits in **9.188 MiB** but cannot represent negative z-scores, and `NHWC` fails PyTorch’s channels-first convention. Out of 18 configurations, **`NCHW` + `FP16` + channel z-score** (**18.375 MiB**) is the unique winner.
+<Deeper title="Debrief: what the three input pipelines show" tag="Spoiler">
+
+All three failures happen *before* the model weights ever see a pixel:
+
+- **Brief 1 (Shadow-proof traffic signals):** Raw RGB gets **100.0%** in daylight but drops to **66.7%** in tunnel shadow (**83.3%** overall). Greyscale fares worse (**56.7%** average, **62.2%** Rec. 709) because brightness cannot separate red from green once lighting swings. Both brightness-invariant colour encodings — **Chromaticity (`RGB / sum`)** and **HSV Hue** — stay at **100.0%** across daylight and shadow (`2/5` pass).
+- **Brief 2 (Anti-aliased thumbnailer):** On the 1-px blueprint grid (true mean `125.0`), strided `[::4, ::4]` lands in dark gaps (mean error **96.3**, RMSE **100.9**), while `[1::4, 1::4]` and `4×4 Max Pool` land on bright grid lines (mean error **115.0**, RMSE **116.0**). Only **4×4 Box Average** preserves the true block brightness (`1/4` pass, error `0.0`).
+- **Brief 3 (PyTorch batch under 24 MiB):** `FP32` blows the budget (**36.750 MiB**), `uint8` fits in **9.188 MiB** but clips every negative z-score to zero, and `NHWC` breaks PyTorch's channels-first layout. Out of 18 configurations, **`NCHW` + `FP16` + channel z-score** (**18.375 MiB**) is the unique winner.
+
 </Deeper>
 
 <ForReal>
 
-Real vision bugs hide right here before the model even executes: OpenCV loads images in **BGR** instead of **RGB**; Pillow defaults to **NHWC `uint8`** while PyTorch expects **NCHW float**; and PyTorch `torchvision.transforms.Resize` had to introduce `antialias=True` as the default after researchers discovered that un-filtered bilinear/nearest downsampling silently degraded ImageNet and FID scores via aliasing. Getting colour space, antialiasing, dtype and layout right is half of production computer vision.
+Real vision bugs hide right here before the model executes: OpenCV loads images in **BGR** instead of **RGB**; Pillow defaults to **NHWC `uint8`** while PyTorch expects **NCHW float**; and PyTorch's `torchvision.transforms.Resize` had to make `antialias=True` the default after researchers found that un-filtered resizing silently degraded both ImageNet accuracy and **FID** (Fréchet Inception Distance, a standard image-generation quality score) via aliasing.
 
 </ForReal>
 
 <HistoryCard id="images-as-tensors" />
 
----
-
-## 5. Seeing it in 12 lines of NumPy
+## In code
 
 Every calculation above — aliasing, box averaging, and batch tensor memory — takes a dozen lines of NumPy:
 
@@ -134,10 +154,24 @@ print(f"NCHW FP32: {batch_fp32.nbytes / 1024**2:.3f} MiB | FP16: {batch_fp16.nby
 # NCHW FP32: 36.750 MiB | FP16: 18.375 MiB
 ```
 
----
-
 ## Check your understanding
 
 <Quiz questions={questions} />
+
+<Takeaways>
+
+- A colour image is a 3D tensor of brightness numbers (`H, W, C` or `C, H, W`); batch memory scales as $N \cdot C \cdot H \cdot W \cdot b$ bytes, jumping 4× from `uint8` to `FP32`.
+- Human vision weights green nearly **10×** more heavily than blue (**Rec. 709 luminance**); plain `(R+G+B)/3` distorts perceived brightness.
+- Shadows move a colour wildly through RGB space, whereas **HSV Hue** and **normalised chromaticity** cancel uniform lighting changes out.
+- Point-sampling down (`img[::2, ::2]`) causes **spatial aliasing**; always average or low-pass filter neighbourhoods before shrinking an image.
+- Cast `uint8` pixels to floating point *before* z-score normalising, because centred inputs require negative numbers.
+
+</Takeaways>
+
+<InTheWild>
+
+Every production computer-vision failure post-mortem has a familiar suspect list: swapped RGB/BGR channels between OpenCV and PyTorch, integer overflow from subtracting means on `uint8` arrays, or un-aliased resizing that erases thin defect lines on factory inspection cameras. Fixing the data loader routinely buys more accuracy than changing the neural architecture.
+
+</InTheWild>
 
 An image is now a clean, properly scaled tensor of numbers — too huge for a dense layer to wire pixel by pixel. Next, slide one small pattern-detector across the whole grid in <LessonLink to="convolution">Convolution and Kernels</LessonLink>.

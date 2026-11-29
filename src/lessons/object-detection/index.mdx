@@ -2,21 +2,31 @@
 import { IouExplorerWidget, NmsExplorerWidget, ApCurveWidget, DetectorTuningLab } from './Widgets';
 import { questions } from './quiz';
 
-Everything a CNN classifier did in <LessonLink to="cnns">the CNNs lesson</LessonLink> — and the trained Fashion-MNIST network you opened up in <LessonLink to="learning-to-see">Inside Training: How a Network Learns to See</LessonLink> — answered one question per photograph: *“what single thing is in this picture?”*
+Everything a CNN classifier did in <LessonLink to="cnns">the CNNs lesson</LessonLink> — and the trained Fashion-MNIST network you opened up in <LessonLink to="learning-to-see">Inside Training: How a Network Learns to See</LessonLink> — answered one question per photograph: *"what single thing is in this picture?"*
 
-Real-world vision rarely works that way. A street-camera frame holds two pedestrians, a car, and a distant cyclist at the same time — and a self-driving car doesn’t just need to know *that* a pedestrian exists; it needs to know **how many** there are and **exactly where** each one stands!
+So suppose you want to find **where** an object is too. Why can't you just bolt four extra regression numbers `(x1, y1, x2, y2)` onto the end of a CNN and call it a day?
 
-**Object detection** solves both problems at once: output a variable-length list of **bounding boxes** $(x_1, y_1, x_2, y_2)$, class labels, and confidence scores. Modern detectors (YOLO, Faster R-CNN, RetinaNet) do this by turning a CNN’s spatial feature map into a dense grid of candidate boxes (or **anchors**), predicting a box offset and class probability at *every* grid cell.
+That trick works only when every photo contains *exactly one* object. The instant a street-camera frame holds two pedestrians, a parked car, and a distant cyclist — or an empty road with zero objects at all — a fixed four-number output head breaks completely. You don't know ahead of time whether the network needs to output 0 boxes, 4 boxes, or 25.
 
-That single design choice creates three crisp geometric problems that every vision engineer must master:
+**Object detection** solves both problems at once: output a variable-length list of **bounding boxes** $(x_1, y_1, x_2, y_2)$, class labels, and confidence scores.
 
-1. How do we measure whether a predicted box is “close enough” (**<Term id="iou">IoU</Term>**)?
-2. When 5 neighbouring grid cells all spot the exact same car, how do we collapse duplicates without accidentally erasing a neighbouring pedestrian (**<Term id="nms">NMS</Term>**)?
-3. How do we turn a ranked stream of boxes across multiple classes and overlap thresholds into one honest score (**<Term id="map">mAP</Term>**)?
+<Analogy title="An army of stadium spotters">
 
----
+Instead of asking one person to list every person in a busy intersection in one breath, divide the photo into a grid and assign one spotter to every cell (modern detectors like YOLO and Faster R-CNN do this straight on top of a CNN's spatial feature map, often with a few template box shapes called **anchors** per cell).
 
-## 1. Intersection over Union (IoU) — and the small-object trap
+- Each spotter looks only at their own neighbourhood and calls out: *"I see a pedestrian right here, 88% sure, box `(x1, y1, x2, y2)`"* — or stays quiet if nothing is there.
+- Variable object counts become effortless: an empty road produces zero loud spotters, while a crowded crosswalk produces dozens.
+- The unavoidable side effect is **echoes**: five neighbouring spotters all see the same car and call out five slightly shifted boxes around it.
+
+</Analogy>
+
+That single architectural choice creates three clean geometric problems that every vision engineer has to solve:
+
+1. How do we judge whether a predicted box is "close enough" (**<Term id="iou">IoU</Term>**)?
+2. When five neighbouring grid cells all call out the same car, how do we collapse duplicates without erasing a pedestrian standing right next to another pedestrian (**<Term id="nms">NMS</Term>**)?
+3. How do we turn a ranked list of boxes across multiple classes and overlap strictness levels into one honest score (**<Term id="map">mAP</Term>**)?
+
+## Intersection over Union (IoU) — and the small-object trap
 
 Given a ground-truth box $\ca{A}$ and a predicted box $\cb{B}$, **Intersection over Union** divides their overlapping area by their combined area:
 
@@ -25,96 +35,106 @@ Given a ground-truth box $\ca{A}$ and a predicted box $\cb{B}$, **Intersection o
   tex="\cc{\text{IoU}}(\ca{A}, \cb{B}) = \frac{\text{Area}(\ca{A} \cap \cb{B})}{\text{Area}(\ca{A}) + \text{Area}(\cb{B}) - \text{Area}(\ca{A} \cap \cb{B})}"
 >
   - $\cc{\text{IoU}}$ — overlap score in $[0, 1]$ (`0` = disjoint, `1` = identical boxes)
-  - $\ca{A} \cap \cb{B}$ — the overlapping rectangle (area `0` if boxes do not touch)
-  - Denominator — exact area of the union $\ca{A} \cup \cb{B}$ (subtracting intersection once so it isn’t double-counted)
+  - $\ca{A} \cap \cb{B}$ — the overlapping rectangle (area `0` if the boxes do not touch)
+  - Denominator — exact area of the union $\ca{A} \cup \cb{B}$ (subtracting the intersection once so it isn't double-counted)
 </Eq>
+
+Because IoU divides areas rather than measuring pixel error directly, it hides a sharp surprise for distant objects. Predict what happens to the exact same 10-pixel slip on two different targets:
 
 <Predict
   question="A detector makes the exact same 10-pixel horizontal localisation error on a large 100×100 car and on a distant 20×20 pedestrian. On the 100×100 car, IoU = 0.818 (passes strict AP75). What is the IoU on the 20×20 pedestrian?"
   options={[
     'Still 0.818 — a 10-pixel shift causes the same error on every box.',
     '0.500 — half the box still overlaps.',
-    '0.333 — failing even the forgiving AP50 cut-off!',
+    '0.333 — failing even the forgiving AP50 cut-off.',
   ]}
   answer={2}
 >
-  Half the 20×20 box overlaps (`10 × 20 = 200 px²`), while the union stretches across `30 × 20 = 600 px²`, so IoU plunges to **`200 / 600 = 0.333`**! Small distant objects tolerate almost zero pixel jitter — which is why real detectors build multi-scale **Feature Pyramid Networks (FPNs)** to keep fine high-resolution feature maps alive.
+  Half of the 20×20 box overlaps (`10 × 20 = 200 px²`), while the union stretches across `30 × 20 = 600 px²`, so IoU plunges to **`200 / 600 = 0.333`**. Small distant objects tolerate almost zero pixel jitter.
 </Predict>
 
-Test large vs small boxes interactively below.
+Test large versus small boxes interactively below.
 
 <IouExplorerWidget />
 
----
+<Deeper title="How detectors keep small objects sharp: Feature Pyramid Networks (FPNs)">
+  By the top of a deep CNN, repeated stride-2 downsampling has shrunk the image 32×, turning a distant `20×20` pedestrian into less than a single grid cell. Real detectors attach a **Feature Pyramid Network (FPN)** — a top-down pathway that merges semantically rich coarse maps back into fine high-resolution early maps — so small distant objects are predicted from fine grids while large nearby cars are predicted from coarse grids.
+</Deeper>
 
-## 2. Non-Maximum Suppression (NMS) and crowded scenes
+## Non-Maximum Suppression (NMS) and crowded scenes
 
-Because every feature-map cell near a car sees the car inside its receptive field, a raw detector fires **multiple overlapping boxes** around every single object (9 raw boxes for just 3 real objects in our street scene below!).
+Because every feature-map cell near a car sees the car inside its receptive field, a raw detector fires **multiple overlapping boxes** around every single object (9 raw boxes for just 3 real objects in our street scene below).
 
-**Greedy <Term id="nms">Non-Maximum Suppression (NMS)</Term>** cleans them up in three lines:
+**Greedy <Term id="nms">Non-Maximum Suppression (NMS)</Term>** clears the echoes in three steps:
 
 1. Drop boxes below a confidence cut-off, and sort the rest from highest confidence to lowest.
-2. **Pick** the top remaining box and add it to the output list.
-3. **Suppress** (delete) every remaining box of the *same class* whose IoU with the picked box is $\ge \tau_{\text{nms}}$. Repeat until empty.
+2. **Pick** the highest-scoring remaining box and keep it.
+3. **Suppress** (delete) every remaining box of the *same class* whose IoU with the picked box is $\ge \tau_{\text{nms}}$. Repeat until the list is empty.
 
-Now feel the hidden catch in crowded scenes: what if **two real pedestrians** stand close enough that their true bounding boxes overlap?
+Now feel the hidden catch in crowded scenes: what happens when **two real pedestrians** walk close enough together that their true bounding boxes overlap?
 
 <NmsExplorerWidget />
 
 Watch the exact trade-off on our street scene (`conf = 0.40`):
 
-- **Too tight (`IoU = 0.25`):** Pedestrian 2’s box overlaps Pedestrian 1 at IoU **0.339 ≥ 0.25**, so Hard NMS deletes a real human! (`TP = 2, FP = 0, FN = 1`, `F1 = 0.800`).
-- **Sweet spot (`IoU = 0.50`):** Every duplicate (`IoU ≥ 0.73`) is deleted while both pedestrians survive (`TP = 3, FP = 0, FN = 0`, `F1 = 1.000`).
+- **Too tight (`IoU = 0.25`):** Pedestrian 2's box overlaps Pedestrian 1 at IoU **0.339 ≥ 0.25**, so Hard NMS erases a real human (`TP = 2, FP = 0, FN = 1`, `F1 = 0.800`).
+- **Sweet spot (`IoU = 0.50`):** Every duplicate (`IoU ≥ 0.73`) disappears while both pedestrians survive (`TP = 3, FP = 0, FN = 0`, `F1 = 1.000`).
 - **Too loose (`IoU = 0.85`):** Four duplicate boxes survive (`TP = 3, FP = 4`, `F1 = 0.600`).
 
-**Soft-NMS** softens step 3: instead of setting overlapping scores harshly to zero, it multiplies them by a smooth Gaussian decay $\exp(-\text{IoU}^2 / \sigma)$ — gently lowering a neighbour’s score (say `0.75 → 0.38`) while crushing near-identical duplicates (`IoU = 0.87`) below the confidence floor!
+**Soft-NMS** softens step 3: instead of zeroing overlapping boxes outright, it multiplies their confidence by a smooth Gaussian decay $\exp(-\text{IoU}^2 / \sigma)$. A genuine neighbour gets gently nudged down (say `0.75 → 0.38`) and stays above the threshold, while near-identical duplicates (`IoU = 0.87`) are pushed cleanly below the floor.
 
 <Deeper title="How modern transformer detectors (DETR) eliminate NMS altogether">
-  Architectures like **DETR** replace dense anchor grids with a fixed set of learned object queries trained via **Hungarian 1-to-1 bipartite matching**. Because the training loss itself penalises outputting two boxes for the same ground-truth object, DETR learns to emit at most one box per object end-to-end — no hand-tuned NMS threshold needed!
+  Architectures such as **DETR** and **RT-DETR** replace dense anchor grids with a fixed set of learned object queries trained via **Hungarian 1-to-1 bipartite matching**. Because the training loss itself assigns each ground-truth object to at most one query, the network learns to emit a single box per object end to end — no hand-tuned NMS threshold required.
 </Deeper>
 
----
+## Average Precision (AP) and COCO mAP@[.50:.95]
 
-## 3. Average Precision (AP) and COCO mAP@[.50:.95]
+To grade a detector without locking yourself to one arbitrary confidence slider, sort all predicted boxes by confidence and walk down the ranked list:
 
-To score a detector without tying yourself to one arbitrary confidence threshold, sort all predicted boxes by confidence and walk down the list:
-
-- A box is a **True Positive (TP)** only if its IoU with an **unmatched** ground-truth box of the same class meets the threshold (e.g., `0.50`).
-- **Each ground-truth object can be matched at most once.** A second high-IoU box on an already-matched car counts as a **False Positive (FP)**!
+- A box counts as a **True Positive (TP)** only if its IoU with an **unmatched** ground-truth box of the same class clears the threshold (say `0.50`).
+- **Each ground-truth object can be matched at most once.** A second high-IoU box on an already-matched car counts as a **False Positive (FP)**.
 - Plot Precision against Recall at every step; the area under the upper Precision–Recall envelope is **Average Precision (AP)**.
-- Average AP across all classes to get **<Term id="map">mAP</Term>** — and in the COCO benchmark, average again across **10 IoU thresholds** (`0.50, 0.55, …, 0.95`) to get **`mAP@[.50:.95]`**.
+- Average AP equally across all classes to get **<Term id="map">mAP</Term>** — and in the COCO benchmark, average again across **10 IoU thresholds** (`0.50, 0.55, …, 0.95`) to get **`mAP@[.50:.95]`**.
 
 <ApCurveWidget />
 
-Notice how cleaning up our street scene with NMS lifts macro `mAP50` from **0.917** (`person 0.833`, `car 1.000`) to **1.000** and `mAP@[.50:.95]` from **0.825 → 0.900** — and raising the bar to `AP95` drops even the three clean boxes (`IoU 0.91–0.92`) straight to `0.000`, showing how strict COCO thresholds penalise slightly loose corners.
+Notice how cleaning up our street scene with NMS lifts macro `mAP50` from **0.917** (`person 0.833`, `car 1.000`) to **1.000** and `mAP@[.50:.95]` from **0.825 → 0.900**. Then switch to `AP95` and watch even the three clean boxes (`IoU 0.91–0.92`) drop straight to `0.000`.
 
----
+<Misconception title="High AP50 does not mean tight bounding boxes">
 
-## 4. Lab: Tune the Object Detector
+A detector boasting `AP50 = 95%` sounds almost perfect, yet an IoU threshold of `0.50` is surprisingly forgiving: a square box can sit shifted by a third of its own width and still pass `IoU = 0.50`. That loose alignment barely hurts a photo-tagging app, but it can misplace a cyclist by a metre on a highway camera. That is why COCO grades detectors with **`mAP@[.50:.95]`**, forcing models to earn credit at strict `0.75`, `0.85`, and `0.95` overlap cut-offs too.
+
+</Misconception>
+
+## Lab: Tune the Object Detector
 
 <LabJob>You own the perception post-processor on an autonomous shuttle. The neural backbone already runs at 30 fps — your job is to tune confidence cut-offs and Hard vs Soft-NMS so duplicate boxes vanish without erasing shoulder-to-shoulder pedestrians or missing a distant foggy cyclist.</LabJob>
 
-Deploy the detector across three distinct traffic scenes and inspect every raw box's suppression or Gaussian score decay live.
+Deploy the detector across three traffic scenes and watch every raw box's suppression or Gaussian score decay live.
 
 <DetectorTuningLab />
 
-<Deeper title="Exhaustive lab takeaways">
-  - **Brief 1 (Clean street):** **15 of 42** settings achieve perfect `F1 = 1.00` (e.g., Hard NMS `conf = 0.35–0.65, IoU = 0.40–0.65`, or Soft-NMS).
-  - **Brief 2 (Crowded sidewalk, GT overlap `0.53`):** Tight Hard NMS (`IoU = 0.40`) wipes out the overlapping second pedestrian (`Recall = 66.7%`, FAIL). Raising Hard NMS to `IoU = 0.50–0.65` OR switching to **Soft-NMS** (`conf = 0.35`) rescues both pedestrians (`11/42` pass, best `F1 = 1.00`).
-  - **Brief 3 (Autonomous-braking gate):** The distant foggy cyclist scores only `0.32`, so any `conf ≥ 0.35` misses them (`Recall = 75%`, FAIL!). Lowering `conf` to **`0.30`** catches all 4 road users with **0 False Positives** (`10/42` pass) — a vivid reminder that safety-critical recall dictates your operating point.
+<Deeper title="Debrief: what the three traffic scenes teach" tag="Spoiler">
+
+Notice that the neural weights never changed once across all three briefs — only the post-processing operating point did:
+
+- **Brief 1 (Clean street):** **15 of 42** settings hit perfect `F1 = 1.00` (such as Hard NMS `conf = 0.35–0.65, IoU = 0.40–0.65`, or Soft-NMS). When objects stand well apart, the post-processor has a wide safe margin.
+- **Brief 2 (Crowded sidewalk, GT overlap `0.53`):** Tight Hard NMS (`IoU = 0.40`) wipes out the overlapping second pedestrian (`Recall = 66.7%`). Raising Hard NMS to `IoU = 0.50–0.65` or switching to **Soft-NMS** (`conf = 0.35`) keeps both pedestrians alive (`11/42` pass, best `F1 = 1.00`).
+- **Brief 3 (Autonomous-braking gate):** The distant foggy cyclist scores only `0.32`, so any `conf ≥ 0.35` misses them (`Recall = 75%`). Lowering `conf` to **`0.30`** catches all 4 road users with **0 False Positives** (`10/42` pass) — a reminder that safety-critical recall dictates your operating point.
+
 </Deeper>
 
 <ForReal>
 
-In production `torchvision` and YOLO pipelines, post-processing runs `torchvision.ops.batched_nms(boxes, scores, labels, iou_threshold)` on GPU right after the detection head, often with *per-class* confidence thresholds: autonomous vehicles run a far lower threshold for vulnerable road users (pedestrians, cyclists) than for roadside signs, and pair multi-frame trackers (SORT / ByteTrack) downstream to filter single-frame phantoms without sacrificing recall. Newer transformer detectors such as DETR and RT-DETR replace anchor-grid NMS altogether via one-to-one Hungarian matching during training.
+In production `torchvision` and YOLO pipelines, post-processing runs `torchvision.ops.batched_nms(boxes, scores, labels, iou_threshold)` on GPU right after the detection head, often with *per-class* confidence thresholds: autonomous vehicles run a much lower threshold for vulnerable road users (pedestrians, cyclists) than for roadside signs, and pair multi-frame trackers (SORT / ByteTrack) downstream to filter single-frame phantoms without sacrificing recall.
 
 </ForReal>
 
 <HistoryCard id="object-detection" />
 
----
+## In code
 
-## 5. Exact IoU in 8 lines of Python
+Exact IoU takes eight lines of pure Python — and reproduces the 10-pixel large-versus-small drop immediately:
 
 ```python
 def iou(a, b):
@@ -132,10 +152,23 @@ print(f" 20x20  box shifted 10 px -> IoU = {iou((0,0,20,20),   (10,0,30,20)):.3f
 #  20x20  box shifted 10 px -> IoU = 0.333
 ```
 
----
-
 ## Check your understanding
 
 <Quiz questions={questions} />
+
+<Takeaways>
+
+- A fixed four-number head cannot handle variable object counts; grid-based detectors predict candidate boxes at every feature-map cell and filter echoes afterwards.
+- **IoU** divides overlap area by union area, so the exact same pixel jitter hurts tiny distant objects (`0.333`) far more than large nearby ones (`0.818`).
+- **Hard NMS** collapses duplicate detections cleanly on sparse scenes, but deletes genuine overlapping neighbours in crowds; **Soft-NMS** decays scores smoothly instead.
+- **mAP** averages Precision–Recall area across classes; COCO's **`mAP@[.50:.95]`** averages across 10 IoU cut-offs so loose boxes cannot hide behind a high `AP50`.
+
+</Takeaways>
+
+<InTheWild>
+
+Object detection sits at the front of perception pipelines everywhere from warehouse pick-and-place arms to satellite crop-monitoring and self-driving cars. In safety-critical deployments, engineers rarely tune for raw `mAP` alone: they inspect per-class recall at small pixel scales and pair frame-by-frame boxes with temporal trackers so a brief flicker in rain or fog never makes a pedestrian vanish.
+
+</InTheWild>
 
 That wraps up <ModuleRef id="vision" /> — where inputs arrived naturally as grids of pixel numbers. Next, <ModuleRef id="embeddings" /> tackles discrete symbols like words, starting with <LessonLink to="one-hot-vs-dense">One-Hot vs Dense Vectors</LessonLink>.

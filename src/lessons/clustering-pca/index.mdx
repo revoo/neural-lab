@@ -2,24 +2,22 @@
 import { KMeansStepWidget, ElbowRingsWidget, PcaRotateWidget, UnsupervisedLab } from './Widgets';
 import { questions } from './quiz';
 
-Every model we have built so far in this module — linear regression, logistic regression, <LessonLink to="svm">SVMs</LessonLink>, kNN, decision trees, random forests, gradient boosting — had a teacher standing over its shoulder holding an answer key $y$. You gave it rows of features $x$ and true labels $y$, and it measured how wrong it was.
+Every model we have built so far in this module — linear regression, logistic regression, <LessonLink to="svm">SVMs</LessonLink>, kNN, decision trees, random forests, and gradient boosting — had a teacher standing over its shoulder holding an answer key $y$. You handed it features $x$ and true labels $y$, and it measured how wrong it was.
 
 Now take the answer key away.
 
-Suppose you are handed 150,000 customer logs, or 60 noisy industrial sensors, with **no labels at all**. No “churned / retained”, no “fault / healthy”. Just a cloud of points floating in $\mathbb{R}^d$. What can an algorithm possibly learn when nobody tells it the right answer?
+Suppose someone hands you 150,000 customer logs, or 60 noisy industrial sensors, with **no labels at all**. No "churned / retained", no "fault / healthy". Just a cloud of points floating in $\mathbb{R}^d$. What can an algorithm learn when nobody tells it the right answer?
 
-Two remarkably useful things:
+Two remarkably practical things:
 
-1. **Grouping (<Term id="kmeans">k-Means</Term>):** “Are these points naturally clumped into distinct neighbourhoods?”
-2. **Compression (<Term id="pca">PCA</Term>):** “Do these $d$ columns really have $d$ independent knobs, or do they mostly live along a flatter lower-dimensional sheet?”
+1. **Grouping (<Term id="kmeans">k-Means</Term>):** "Do these points naturally clump into distinct neighbourhoods?"
+2. **Compression (<Term id="pca">PCA</Term>):** "Do these $d$ columns really have $d$ independent knobs, or do they mostly sit along a flatter lower-dimensional sheet?"
 
-Neither needs a single label. Both are pure geometry — and both hide the exact same scaling trap that caught kNN off guard, plus a few subtle geometric traps of their own.
+Neither needs a single label. Both are pure geometry — and both hide the exact same unit-scaling trap that tripped up kNN, plus a few subtle geometric traps of their own.
 
----
+## k-Means: two tiny steps that always go downhill
 
-## 1. k-Means: two tiny steps that always go downhill
-
-Imagine dropping $k$ pins (called **centroids**) onto a scatter plot of unlabelled points. How do we judge whether a placement of pins is a good summary of the cloud? Measure the squared distance from every point to its nearest pin, and add them all up. That total is called **inertia** (within-cluster sum of squared errors):
+Imagine dropping $k$ pins (called **centroids**) onto a scatter plot of unlabelled points. How do you score whether a placement of pins summarises the cloud well? Measure the squared distance from every point to its nearest pin, and add them up. That total is called **inertia** (within-cluster sum of squared errors):
 
 <Eq
   words="\ca{\text{inertia}} = \text{sum over every point of squared distance from } \cb{\text{point}} \text{ to its } \cc{\text{nearest centroid}}"
@@ -30,12 +28,12 @@ Imagine dropping $k$ pins (called **centroids**) onto a scatter plot of unlabell
   - $\cc{\mu_{c(i)}}$ — the **centroid** (mean location) of whichever cluster $c(i)$ point $i$ belongs to
 </Eq>
 
-Finding the globally optimal placement of $k$ centroids over all possible partitions is NP-hard in general. Instead, **Lloyd’s algorithm** solves it greedily by alternating two absurdly simple steps until nothing moves:
+Finding the globally best placement of $k$ centroids over every possible partition is NP-hard in general. Instead, **Lloyd's algorithm** alternates two simple steps until nothing moves:
 
 1. **Assign:** colour every point by whichever centroid is currently closest to it.
 2. **Update:** move each centroid to the arithmetic mean of all points carrying its colour.
 
-Both steps are guaranteed to reduce (or keep equal) the inertia $\ca{J}$: assigning each point to its nearest centroid shrinks each individual term in the sum, and the mean of a group of points is the unique spot that minimises the sum of squared distances to them (the spring tug-of-war from <ModuleRef id="optimization" short />!). Because there are finitely many ways to colour $n$ points and $\ca{J}$ never goes up, Lloyd’s algorithm **always halts**.
+Both steps are guaranteed to reduce (or keep equal) the inertia $\ca{J}$. Assigning each point to its nearest pin shrinks each individual term in the sum, and the mean of a group of points is the unique spot that minimises the sum of squared distances to them (the spring tug-of-war from <ModuleRef id="optimization" short />). Because there are finitely many ways to colour $n$ points and $\ca{J}$ never rises, Lloyd's algorithm **always halts**.
 
 <Predict
   question="If Lloyd’s algorithm always goes downhill and always halts, does it always find the best clustering of four clean, well-separated blobs?"
@@ -46,63 +44,70 @@ Both steps are guaranteed to reduce (or keep equal) the inertia $\ca{J}$: assign
   ]}
   answer={1}
 >
-  No! Going strictly downhill only guarantees a **local minimum**, not the global one. If two starting pins happen to land inside the same blob while one pin lands halfway between two other blobs, every single point is already closest to its assigned pin — so the algorithm locks up permanently in a terrible split.
+  Going strictly downhill only guarantees a **local minimum**, not the global one. If two starting pins happen to land inside the same blob while one pin lands halfway between two other blobs, every point is already closest to its assigned pin — so the algorithm freezes in a poor split.
 </Predict>
 
 Try it yourself below. Step through the unlucky start first, then switch to **<Term id="kmeans-pp">k-Means++</Term>**.
 
 <KMeansStepWidget />
 
-Look at what just happened on four clean, textbook blobs:
+Look at what happened on four clean blobs:
 
-- With the unlucky start, two centroids split the top-left blob in half while a single centroid straddles both bottom blobs. After just **3 steps**, no point wants to switch sides, so Lloyd’s algorithm freezes at inertia **415.6** — **5.7× worse** than the true minimum of **73.2**.
-- Across a fair **40-seed race** on the exact same blobs, plain uniform random initialisation finds the global minimum on only **29 of 40** seeds (mean inertia **158.0**).
-- **k-Means++** fixes seeding with one clever trick: pick the first centroid uniformly at random, then draw each next centroid with probability proportional to $D(x)^2$ — its squared distance from the *closest already-chosen* centroid. Points sitting in an uncovered blob are far away, so they have huge $D(x)^2$ and almost always get picked next. On our 40 seeds, k-Means++ jumps to **38 of 40** global optima (mean inertia **87.9**). In production, you still run k-Means++ several times (e.g., `n_init=10`) and keep the run with the lowest inertia.
+- With the unlucky start, two centroids split the top-left blob in half while a single centroid straddles both bottom blobs. After just **3 steps**, no point wants to switch sides, so Lloyd's algorithm freezes at inertia **415.6** — **5.7× worse** than the true minimum of **73.2**.
+- Across a fair **40-seed race** on the same blobs, plain uniform random starts find the global minimum on only **29 of 40** seeds (mean inertia **158.0**).
+- **k-Means++** fixes seeding with one clever habit: pick the first centroid at random, then draw each next centroid with probability proportional to $D(x)^2$ — its squared distance from the *closest already-chosen* centroid. Points sitting in an uncovered blob are far away, so their large $D(x)^2$ makes them far more likely to be picked next. On our 40 seeds, k-Means++ jumps to **38 of 40** global optima (mean inertia **87.9**). In production, you still run k-Means++ several times (such as `n_init=10`) and keep the lowest inertia.
 
----
+## Choosing $k$ — and the shapes k-Means cannot see
 
-## 2. Choosing $k$ — and the shapes k-Means cannot see
-
-In real data nobody hands you the number of clusters $k$. Why can’t we just pick whichever $k$ gives the lowest inertia? Because inertia **always** falls as you add more centroids — at $k = n$, every point gets its own pin and inertia hits exactly $0$!
+In real data nobody hands you the number of clusters $k$. Why can't you just pick whichever $k$ gives the lowest inertia? Because inertia **always** falls as you add more pins — at $k = n$, every point gets its own pin and inertia hits exact $0$.
 
 Two diagnostics help you pick $k$ honestly:
 
-1. **The Elbow curve:** plot inertia against $k$. While $k$ is smaller than the true number of blobs, each extra centroid collapses a big stretched cluster and inertia plunges (on our four blobs: **636 → 352 → 73**). Past $k = 4$, extra centroids merely chop intact blobs in half, so inertia flattens out (**66 → 59 → 53**).
+1. **The Elbow curve:** plot inertia against $k$. While $k$ is smaller than the true number of blobs, each extra pin breaks apart a stretched cluster and inertia plunges (on our four blobs: **636 → 352 → 73**). Past $k = 4$, extra pins merely slice intact blobs in half, so inertia flattens out (**66 → 59 → 53**).
 2. **The <Term id="silhouette-score">Silhouette score</Term>:** for each point $i$, compare its average distance $\ca{a_i}$ to the rest of its *own* cluster against its average distance $\cb{b_i}$ to the *nearest neighbouring* cluster:
 
 <Eq
   words="\cc{\text{silhouette}} = \frac{\cb{\text{distance to next-nearest cluster}} - \ca{\text{distance within own cluster}}}{\text{larger of the two}}"
   tex="\cc{s_i} = \frac{\cb{b_i} - \ca{a_i}}{\max(\ca{a_i}, \cb{b_i})}"
 >
-  - $\cc{s_i}$ — Silhouette score of point $i$, living in $[-1, +1]$ ($+1$ = snug inside its own cluster and far from all others; $0$ = sitting on a border; negative = probably in the wrong cluster)
+  - $\cc{s_i}$ — Silhouette score of point $i$, living in $[-1, +1]$ ($+1$ = snug inside its own cluster and far from all others; $0$ = sitting on a border; negative = likely in the wrong cluster)
   - $\ca{a_i}$ — mean Euclidean distance from point $i$ to every other point in its assigned cluster
   - $\cb{b_i}$ — mean Euclidean distance from point $i$ to the points in the closest *other* cluster
 </Eq>
 
-Unlike inertia, Silhouette penalises over-splitting: slicing a tight blob into two halves pushes $\cb{b_i}$ right down next to $\ca{a_i}$, dragging the score down. On our four blobs, Silhouette spikes cleanly to **0.763** right at $k = 4$.
+Unlike inertia, Silhouette penalises over-splitting: chopping a tight blob in half pushes $\cb{b_i}$ right down next to $\ca{a_i}$, dragging the score down. On our four blobs, Silhouette peaks cleanly at **0.763** right at $k = 4$.
 
-Now flip the dataset toggle below to **Concentric rings** and watch what happens when data does *not* come in round blobs.
+Now flip the dataset toggle below to **Concentric rings** and watch what happens when data does not arrive in round blobs.
 
 <ElbowRingsWidget />
 
-Even with $k = 2$ and 8 restarts of k-Means++, k-Means slices both rings straight across the middle like two halves of a pizza (Silhouette **0.326**), and sweeping $k$ from 2 to 7 keeps Silhouette stuck in **0.31–0.41** without ever separating the inner ring from the outer ring.
+Even with $k = 2$ and 8 restarts of k-Means++, k-Means slices both rings straight across the middle like two halves of a pizza (Silhouette **0.326**). Sweeping $k$ from 2 to 7 keeps Silhouette stuck in **0.31–0.41** without ever separating the inner ring from the outer ring.
 
-Why? Because “assign every point to its nearest centroid” draws **straight perpendicular bisectors** between centroids (a Voronoi diagram). Every k-Means cluster is forced to be **convex** and roughly spherical. Two concentric rings share the exact same centre $(0, 0)$, so no placement of two pins can ever separate them. When clusters wrap around each other or stretch into crescents, you need density-based clustering (DBSCAN / HDBSCAN), spectral clustering, or Gaussian mixtures instead of k-Means.
+Why? Because "assign every point to its nearest centroid" draws **straight perpendicular bisectors** between pins (a Voronoi diagram). Every k-Means cluster is forced to be **convex** and roughly round. Two concentric rings share the exact same centre $(0, 0)$, so no placement of two pins can ever separate them. When clusters wrap around each other or curve into crescents, you reach for density-based clustering (DBSCAN / HDBSCAN), spectral clustering, or Gaussian mixtures instead.
 
----
-
-## 3. PCA: Pythagoras in disguise
+## PCA: Pythagoras in disguise
 
 Now switch from grouping rows to **compressing columns**.
 
-Suppose you measure 6 sensors on an engine, or 768 embedding coordinates of a sentence, and you want to squash each point down to a smaller number of coordinates $m \lt d$ while losing as little information as possible.
+Suppose you record 6 sensors on a turbine, or 768 coordinates for a sentence, and you want to squash each point down to a smaller number of coordinates $m \lt d$ while losing as little structure as possible.
 
-Start in 2D: imagine centring a tilted elliptical cloud of points at the origin and projecting every point onto a single line passing through the origin in unit direction $\cc{u}$ ($\|\cc{u}\| = 1$). Every point $\cb{x_i}$ splits into two perpendicular legs of a right-angled triangle:
+<Analogy title="Rotating a wire sculpture in front of a lamp">
+
+Hold a tilted 3D wire sculpture — say a bicycle — in front of a bright lamp and look at its 2D shadow on the wall.
+
+- Point the bicycle straight at the lamp, and the shadow collapses into a thin vertical line: almost all the structure is lost in the depth direction you threw away.
+- Turn the bicycle broadside to the lamp, and the shadow spreads out as wide as possible, revealing the frame, both wheels, and the handlebars at a glance.
+
+**PCA** is the exact mathematical version of finding that broadside angle. It rotates your coordinate axes until the shadow kept on the lower-dimensional wall has the **maximum possible spread** — which, by Pythagoras, automatically makes the depth you threw away as small as possible.
+
+</Analogy>
+
+Check that in 2D. Centre a tilted elliptical cloud at the origin and project every point onto a line through the origin in unit direction $\cc{u}$ ($\|\cc{u}\| = 1$). Every point $\cb{x_i}$ forms a right-angled triangle:
 
 - Its **shadow along the line**: scalar coordinate $\ca{z_i} = \cb{x_i} \cdot \cc{u}$, sitting at $\ca{z_i}\cc{u}$.
-- Its **drop-line error** (the part thrown away): $\cb{x_i} - \ca{z_i}\cc{u}$, hitting the line at a crisp $90^\circ$ angle.
+- Its **drop-line error** (the part thrown away): $\cb{x_i} - \ca{z_i}\cc{u}$, meeting the line at a crisp $90^\circ$ angle.
 
-Because those two legs meet at $90^\circ$, Pythagoras holds for *every single point*:
+Because those two legs are perpendicular, Pythagoras holds for every single point:
 
 <Eq
   words="\text{total spread} = \ca{\text{spread kept along the line}} + \cb{\text{mean squared error thrown away}}"
@@ -111,18 +116,18 @@ Because those two legs meet at $90^\circ$, Pythagoras holds for *every single po
   - $\cb{x_i}$ — centred data point (mean subtracted so the cloud sits at the origin)
   - $\cc{u}$ — unit direction vector ($\|\cc{u}\| = 1$) defining the 1D line we project onto
   - $\ca{\text{projected variance}}$ — spread of the shadows along $\cc{u}$; equals $\cc{u}^\top \Sigma \cc{u}$, where $\Sigma = \frac{1}{n} X^\top X$ is the covariance matrix
-  - $\cb{\text{reconstruction MSE}}$ — average squared length of the orange perpendicular drop-lines
+  - $\cb{\text{reconstruction MSE}}$ — average squared length of the perpendicular drop-lines
 </Eq>
 
-Pause and appreciate that identity. The left-hand side — total variance of the cloud — is a **fixed constant** that does not depend on the angle of $\cc{u}$ at all! Therefore, **maximising projected variance** and **minimising squared reconstruction error** are literally the *exact same optimisation problem*. Every drop of variance you gain along the line is shaved straight off the reconstruction error.
+Pause on that equation for a second. The left-hand side — total variance of the cloud — is a **fixed constant** that never depends on the angle of $\cc{u}$. So **maximising projected variance** and **minimising squared reconstruction error** are literally the same problem. Every unit of variance you keep along the shadow is shaved straight off the reconstruction error.
 
 Rotate the axis below and watch the two numbers trade off while their sum stays frozen at **3.803** to every decimal place.
 
 <PcaRotateWidget />
 
-When you snap to **PC1** ($30.8^\circ$), projected variance hits its ceiling at **3.532** (**92.9%** of total variance) while reconstruction MSE hits its floor at **0.271**. Snap to the perpendicular direction **PC2** ($120.8^\circ$) and the numbers swap cleanly: variance **0.271** (**7.1%**), error **3.532**.
+When you snap to **PC1** ($30.8^\circ$), projected variance hits its ceiling at **3.532** (**92.9%** of total variance) while reconstruction MSE hits its floor at **0.271**. Snap to the perpendicular direction **PC2** ($120.8^\circ$) and the two numbers swap cleanly: variance **0.271** (**7.1%**), error **3.532**.
 
-How does PCA find those magical orthogonal directions in any dimension $d$ without rotating sliders by hand? Because maximising $\cc{u}^\top \Sigma \cc{u}$ subject to $\|\cc{u}\|^2 = 1$ yields the classic eigenvector equation:
+How does PCA find those perpendicular directions in any dimension $d$ without rotating sliders by hand? Maximising $\cc{u}^\top \Sigma \cc{u}$ subject to $\|\cc{u}\|^2 = 1$ lands straight on the eigenvector equation:
 
 <Eq
   words="\cc{\text{covariance matrix}} \times \ca{\text{principal axis}} = \cp{\text{variance along that axis}} \times \ca{\text{principal axis}}"
@@ -133,53 +138,61 @@ How does PCA find those magical orthogonal directions in any dimension $d$ witho
   - $\cp{\lambda_k}$ — the **eigenvalue**, which is literally the exact projected variance along $\ca{u_k}$ (sorted $\cp{\lambda_1} \ge \cp{\lambda_2} \ge \dots \ge \cp{\lambda_d} \ge 0$)
 </Eq>
 
-Keeping the top $m$ eigenvectors gives the provably best linear $m$-dimensional compression in squared error, and their share of variance is simply $(\lambda_1 + \dots + \lambda_m) / (\lambda_1 + \dots + \lambda_d)$.
+Keeping the top $m$ eigenvectors gives the best possible linear $m$-dimensional compression in squared error, and their share of variance is $(\lambda_1 + \dots + \lambda_m) / (\lambda_1 + \dots + \lambda_d)$.
 
 <Deeper title="Why libraries compute PCA with SVD instead of forming XᵀX">
-  Forming $\Sigma = \frac{1}{n} X^\top X$ explicitly squares the condition number of $X$ (losing floating-point precision when some directions are much smaller than others) and costs $O(nd^2)$ time and $O(d^2)$ memory if $d$ is huge. In practice, libraries run the **Singular Value Decomposition** $X = U S V^\top$ directly on the centred data matrix $X$. The rows of $V^\top$ are the exact same principal directions $\ca{u_k}$, and the eigenvalues are simply $\cp{\lambda_k} = S_k^2 / n$.
+  Forming $\Sigma = \frac{1}{n} X^\top X$ explicitly squares the condition number of $X$ (losing floating-point precision when some directions are much smaller than others) and costs $O(nd^2)$ time and $O(d^2)$ memory when $d$ is huge. In practice, libraries run the **Singular Value Decomposition** $X = U S V^\top$ directly on the centred data matrix $X$. The rows of $V^\top$ are the exact same principal directions $\ca{u_k}$, and the eigenvalues are simply $\cp{\lambda_k} = S_k^2 / n$.
 </Deeper>
 
----
+<Misconception title="PCA does not always keep the features most useful for classification">
 
-## 4. The scaling trap (for both PCA and k-Means)
+Because PCA compresses a table while preserving 95% of its variance, it is tempting to assume the top principal components always carry the signal you need to predict a label. They might not. PCA never sees the labels $y$. Picture two parallel pancake-shaped classes hovering 1 millimetre apart in the $z$-direction while stretching 10 metres wide in $x$ and $y$. PCA sees 99.99% of the variance inside the pancakes and discards $z$ first — throwing away the exact axis that separates the two classes cleanly. Use PCA to remove redundant noise or compress geometry, never as a blind substitute for supervised feature selection.
+
+</Misconception>
+
+## The scaling trap (for both PCA and k-Means)
 
 Remember how kNN collapsed when Income (€) was $2,000\times$ larger numerically than Age (years)? Both **k-Means** and **PCA** fall into the exact same trap — and PCA falls into it *twice as hard*, because variance scales as the **square** of the units.
 
-Multiply one sensor column by $100$ (say, logging centimetres instead of metres), and its variance inflates by $100^2 = \mathbf{10,000\times}$. PCA sees that single gigantic variance and immediately points PC1 straight along that one sensor, proudly reporting **99.97% explained variance** while throwing away the other five sensors completely!
+Multiply one sensor column by $100$ (say, logging centimetres instead of metres), and its variance inflates by $100^2 = \mathbf{10,000\times}$. PCA sees that single enormous variance and points PC1 straight along that one sensor, proudly reporting **99.97% explained variance** while discarding the other five sensors completely.
 
 <Misconception title="High apparent explained variance does not mean you kept the signal">
   If one feature is measured in centimetres and five others are measured in metres, unscaled PCA will claim 1 component explains 99.97% of the variance — even though it discarded 5 of the 6 sensors. Unless all columns already share identical physical units (like pixels in an image or word-embedding coordinates), **standardise every column to mean 0, SD 1** before running PCA or k-Means.
 </Misconception>
 
-And here is why these two algorithms pair so well together in real pipelines: **PCA before k-Means**. In high dimensions with lots of noisy columns, the curse of dimensionality blurs pairwise Euclidean distances, making k-Means clusters mushy and dragging down Silhouette. Projecting onto the top $m$ principal components strips away low-variance noise directions first so k-Means sees the clean low-dimensional clusters underneath.
+These two tools also pair naturally in real pipelines: **PCA before k-Means**. In high dimensions cluttered with noisy columns, pairwise Euclidean distances blur together, making k-Means clusters mushy and dragging down Silhouette. Projecting onto the top $m$ principal components strips away low-variance noise directions first so k-Means sees the clean clusters underneath.
 
----
-
-## 5. Lab: Compress & Segment
+## Lab: Compress & Segment
 
 <LabJob>You have no labels at all — just a mixed-unit sensor stream to compress, an unscaled customer table to segment reliably across retries, and an 8-column log table drowning in noise. Build an unsupervised pipeline for each.</LabJob>
 
-Put both algorithms to work on three realistic datasets. Watch the per-sensor retention bars, live customer cluster scatter & 40-seed stability grid, and 2D PCA projection & scree cliff. Every brief is checked exhaustively across all menu settings so you can verify your intuition against the exact optimum.
+Put both algorithms to work on three unlabelled tables. Watch the per-sensor retention bars, the live customer scatter and 40-seed stability grid, and the 2D PCA projection alongside its scree cliff. Every brief is checked exhaustively across all menu settings so you can test your intuition against the exact optimum.
 
 <UnsupervisedLab />
 
-<Deeper title="What the three lab briefs prove">
-  - **Brief 1 (Unscaled sensors):** Raw `m = 1` boasts **99.97%** apparent variance yet preserves only **17.3%** of true standardised variance; even raw `m = 2` reaches just **66.4%**. Standardising lets **m = 2** capture **98.3%** of the true physical signal (`9/12` configs pass, fewest `m = 2`).
-  - **Brief 2 (Unscaled customers, 40 seeds):** Raw `k = 4` k-Means++ gets Silhouette **0.123** because euro spend dwarfs visit count. Standardised `k = 4` with *random* init clears Silhouette (**0.721**) but still gets trapped in local minima on 11 of 40 seeds (**29/40**). Out of all 20 configurations, **standardised `k = 4` with k-Means++** is the **unique** passing pipeline (Silhouette **0.777**, **36/40** = 90% optimal).
-  - **Brief 3 (Denoising 8D logs):** Running k-Means++ straight on all 8 columns leaves the 6 random noise columns inflating every pairwise distance, failing Silhouette. Compressing to `m = 1` squashes two of the four square clusters together, failing purity. **PCA (`m = 2`) → k-Means++ (`k = 4`)** strips out all 6 noise dimensions and hits Silhouette **0.805** with **100.0%** purity (`3/24` configs pass, fewest `m = 2`).
+<Deeper title="Debrief: what the three pipelines reveal" tag="Spoiler">
+
+Each brief isolates one of the geometric traps you met above:
+
+- **Brief 1 (Unscaled sensors):** Raw `m = 1` boasts **99.97%** apparent variance yet preserves only **17.3%** of the true standardised signal because the centimetre column drowns everything else; even raw `m = 2` reaches just **66.4%**. Standardising first lets **m = 2** capture **98.3%** of the physical signal (`9/12` configs pass, fewest `m = 2`).
+- **Brief 2 (Unscaled customers, 40 seeds):** Raw `k = 4` k-Means++ collapses to Silhouette **0.123** because euro spend dwarfs visit count. Standardised `k = 4` with *random* init clears Silhouette (**0.721**) but still gets trapped in local minima on 11 of 40 seeds (**29/40**). Out of all 20 configurations, **standardised `k = 4` with k-Means++** is the unique passing pipeline (Silhouette **0.777**, **36/40** = 90% optimal).
+- **Brief 3 (Denoising 8D logs):** Running k-Means++ straight on all 8 columns leaves 6 random noise columns inflating every pairwise distance, failing Silhouette. Compressing all the way to `m = 1` squashes two of the four square clusters together, failing purity. **PCA (`m = 2`) → k-Means++ (`k = 4`)** peels off the 6 noise dimensions and hits Silhouette **0.805** with **100.0%** purity (`3/24` configs pass, fewest `m = 2`).
+
 </Deeper>
 
 <ForReal>
 
-PCA and k-Means show up far beyond toy customer tables: **vector databases** like FAISS build **IVF (Inverted File)** indexes by running k-Means to partition millions of embeddings into Voronoi cells, and compress vectors with Product Quantisation or PCA/OPQ before indexing; **single-cell genomics** runs PCA on 20,000 noisy gene counts to drop to 30–50 principal components before clustering cell types; and **colour quantisation** in image/video codecs compresses 16 million RGB colours into 256 centroids via Lloyd's algorithm.
+PCA and k-Means show up far beyond customer tables. In **single-cell genomics**, biologists run PCA on 20,000 noisy gene-expression counts to drop down to 30–50 clean axes before clustering cell types. In **image and video codecs**, colour quantisation compresses 16 million RGB shades into a 256-colour palette via Lloyd's algorithm. And at billion-vector scale, **vector search engines** partition embedding spaces into k-Means neighbourhoods so queries only inspect a small slice of the database — an idea you will build hands-on in <LessonLink to="similarity-search">Similarity Search &amp; Vector Databases</LessonLink>.
 
 </ForReal>
 
+<Deeper title="How vector search engines combine PCA and k-Means under the hood">
+  Production vector libraries such as **FAISS** chain both ideas together: they run k-Means to build **Inverted File (IVF)** Voronoi cells so queries search only nearby buckets, and optionally rotate vectors with PCA or **Optimised Product Quantisation (OPQ)** before slicing them into compact sub-vector codes.
+</Deeper>
+
 <HistoryCard id="clustering-pca" />
 
----
-
-## 6. Seeing it in 15 lines of NumPy
+## In code
 
 In practice, PCA via SVD takes three lines of NumPy — and watching the top-2 variance ratios flip when you standardise reproduces Brief 1 right in your terminal:
 
@@ -212,10 +225,24 @@ print(f"Std PCA top-2 ratios: {std_ratio[0]:.4f}, {std_ratio[1]:.4f} (sum {std_r
 # Std PCA top-2 ratios: 0.5100, 0.4689 (sum 0.979)
 ```
 
----
-
 ## Check your understanding
 
 <Quiz questions={questions} />
+
+<Takeaways>
+
+- **k-Means** alternates assigning points to their nearest centroid and moving centroids to each group's mean. It always reduces inertia and halts, but can freeze in poor local minima unless seeded with **k-Means++** and restarted.
+- **Inertia** always shrinks as $k$ grows; pair the **Elbow curve** with the **Silhouette score** to choose $k$, and remember that k-Means can only draw straight, convex Voronoi boundaries (failing on rings or crescents).
+- **PCA** rotates the axes to maximise projected variance, which by Pythagoras is identical to minimising squared reconstruction error.
+- Both algorithms are sensitive to feature units — PCA doubly so, because variance scales with the square of the units. **Standardise** mixed-unit columns first.
+- Running **PCA before k-Means** strips out low-variance noise dimensions so clusters snap cleanly into view.
+
+</Takeaways>
+
+<InTheWild>
+
+PCA is also one of the fastest debugging lenses in modern deep learning: when engineers want to see whether a vision network or language model has internally separated classes or parts of speech, they project its hidden activations onto the top two principal components and watch clusters pull apart across training — a trick you will see live in <LessonLink to="learning-to-see">Inside Training: How a Network Learns to See</LessonLink> and <LessonLink to="learning-to-speak">Inside Training: How a Network Learns to Speak</LessonLink>.
+
+</InTheWild>
 
 That wraps up <ModuleRef id="classical" /> — the classical toolkit that dominated the 1990s and still rules much of tabular data. Next, see what brought neural networks roaring back in <LessonLink to="interlude-big-bang">Interlude: Data, Graphics Cards and 2012</LessonLink> at the start of <ModuleRef id="vision" />.

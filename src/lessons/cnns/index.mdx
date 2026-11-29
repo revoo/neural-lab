@@ -2,25 +2,35 @@
 import { ReceptiveFieldWidget, PoolingWidget, TrainedCnnWidget, CnnArchitectLab } from './Widgets';
 import { questions } from './quiz';
 
-In <LessonLink to="convolution">the convolution lesson</LessonLink>, a single `3×3` kernel could spot a vertical edge or a tiny cross. Real images are far richer than edges: a photograph of a bicycle contains spokes, tyres, handlebars, pedals, and a rider — shapes spanning dozens or hundreds of pixels.
+In <LessonLink to="convolution">the convolution lesson</LessonLink>, a single `3×3` kernel spotted a vertical edge or a tiny cross. Real images are far richer than edges: a photograph of a bicycle contains spokes, tyres, handlebars, pedals, and a rider — shapes spanning dozens or hundreds of pixels.
 
-How does a **<Term id="cnn">Convolutional Neural Network (CNN)</Term>** go from tiny `3×3` local dot products to recognising a whole bicycle anywhere in a high-resolution photo?
+How does a **<Term id="cnn">Convolutional Neural Network (CNN)</Term>** climb from tiny `3×3` local dot products to recognising an entire bicycle anywhere in a high-resolution photo?
 
-By stacking three simple ingredients over and over:
+<Analogy title="A newsroom built in layers">
 
-1. **Multi-channel convolutions** that compose earlier feature maps into richer patterns (edges → corners → textures → parts → objects).
-2. **Nonlinearity (`ReLU`)** between layers so two stacked layers don’t collapse into one linear filter.
-3. **<Term id="pooling">Pooling</Term> (or strided convolutions)** to shrink spatial maps, rapidly grow each neuron’s field of view, and trade exact pixel coordinates for shift invariance.
+Picture a newspaper covering a whole city.
+
+- **Street reporters (Layer 1)** each watch one tiny `3×3` street corner and phone in raw observations: "bright edge here", "diagonal shadow there".
+- **District editors (middle layers)** never look at raw pixels; they read reports from a `3×3` cluster of street reporters and spot combinations — a spoke pattern, a curved tyre rim, a handlebar grip.
+- **The managing editor (top layer)** reads only the district summaries, which together span the entire city, and decides: "there is a bicycle somewhere on page one."
+
+No single reporter ever has to watch the whole city at once, yet the top of the hierarchy sees everything.
+
+</Analogy>
+
+A CNN builds that exact hierarchy by repeating three simple ingredients:
+
+1. **Multi-channel convolutions** that combine earlier feature maps into richer parts (edges → corners → textures → objects).
+2. **Nonlinearity (`ReLU`)** between layers so stacked filters don't collapse into a single linear blur.
+3. **<Term id="pooling">Pooling</Term> (or strided convolutions)** to shrink spatial grids, widen each neuron's field of view, and trade exact pixel coordinates for shift robustness.
 
 Convolutional networks were already reading handwritten digits at Bell Labs in 1989 <Src href="https://en.wikipedia.org/wiki/LeNet" /> — more than two decades before AlexNet's 2012 breakthrough in <LessonLink to="interlude-big-bang">the 2012 interlude</LessonLink> put them at the centre of computer vision.
 
----
+## Receptive fields: how `3×3` sees the whole scene
 
-## 1. Receptive fields: how `3×3` sees the whole scene
+A single `3×3` kernel inspects a `3×3` patch of pixels. Stack a second `3×3` kernel on top of the first feature map: each of its `9` inputs *already* summarised a `3×3` patch of the image, so one neuron in Layer 2 sees a **`5×5`** patch of the original image.
 
-A single `3×3` kernel looks at a tiny `3×3` patch of pixels. Now stack a second `3×3` kernel on top of the first feature map: each of its `9` inputs *already* summarised a `3×3` patch of the image, so one neuron in Layer 2 sees a **`5×5`** patch of the original image!
-
-Now drop a `2×2` stride-2 pooling layer in between. Because adjacent cells in the pooled map are now **2 input pixels apart**, the **jump** (effective stride $j$) doubles from `1` to `2`. The very next `3×3` conv jumps across 2 input pixels per step, widening its **<Term id="receptive-field">receptive field</Term>** twice as fast!
+Now drop a `2×2` stride-2 pooling layer in between. Because adjacent cells in the pooled map now sit **2 input pixels apart**, the **jump** (effective stride $j$) doubles from `1` to `2`. The very next `3×3` convolution steps across 2 input pixels per cell, widening its **<Term id="receptive-field">receptive field</Term>** twice as fast:
 
 <Eq
   words="\ca{\text{new receptive field}} = \ca{\text{old receptive field}} + (\cb{\text{kernel}} - 1) \times \cc{\text{current jump}}"
@@ -31,29 +41,31 @@ Now drop a `2×2` stride-2 pooling layer in between. Because adjacent cells in t
   - $\cb{k_\ell}, \cp{s_\ell}$ — kernel size and stride of layer $\ell$
 </Eq>
 
-Build stacks below and watch how quickly pooling expands the receptive field — and why VGGNet replaced `5×5` and `7×7` kernels with stacked `3×3`s (**28.0%** fewer parameters for `5×5`, **44.9%** fewer for `7×7`, plus extra ReLUs!).
+Build stacks below and watch how quickly pooling expands the receptive field — and why VGGNet replaced `5×5` and `7×7` kernels with stacked `3×3`s (**28.0%** fewer parameters than `5×5`, **44.9%** fewer than `7×7`, with extra ReLU bends in between).
 
 <ReceptiveFieldWidget />
 
----
-
-## 2. Pooling: trading pixel coordinates for shift invariance
+## Pooling: trading pixel coordinates for shift robustness
 
 Remember from <LessonLink to="convolution">the convolution lesson</LessonLink> that convolution is translation **equivariant**: nudge an edge 1 pixel to the right, and the feature map nudges 1 pixel to the right.
 
-Add **`2×2` Max Pooling** (stride 2): each `2×2` block simply reports its single strongest activation. If an edge jitters by 1 pixel inside its `2×2` block, the pooled output does not budge by a single decimal place!
+Add **`2×2` Max Pooling** (stride 2): each `2×2` block reports only its strongest activation. If an edge jitters by 1 pixel inside its `2×2` block, the pooled output stays completely still.
 
 <PoolingWidget />
 
-At the very end of a modern CNN (ResNet, ConvNeXt, MobileNet), **<Term id="global-average-pooling">Global Average Pooling (GAP)</Term>** takes that idea all the way: average each of the $C$ channels across the entire remaining spatial grid `(H, W)`, turning `(7, 7, 512)` into a single `512`-number vector before the final linear classifier. That cuts VGG-16’s **123.6 million**-parameter dense head (`25,088→4,096→4,096→1,000`) down to just **0.513 million** parameters (**241× smaller!**) while making the classifier completely blind to where in the photo the object appeared.
+<Misconception title="Max Pooling does not make a CNN truly shift-invariant">
 
----
+A `2×2` stride-2 MaxPool shrugs off a 1-pixel shift *inside* a cell, so it is easy to assume pooling makes a CNN completely blind to small shifts. It doesn't. Shift an edge by 1 pixel across a `2×2` grid boundary and it jumps into a different pooling window, changing the downsampled map immediately. Because stride-2 pooling downsamples without anti-aliasing, Richard Zhang (2019) showed that standard CNN predictions can wobble by several percentage points from a single-pixel shift — a sensitivity that only genuinely disappears at the spatial **Global Average Pooling** step (or with anti-aliased blurred pooling).
 
-## 3. A real 55-parameter CNN vs a 547-parameter Dense MLP
+</Misconception>
 
-Let’s put weight sharing and global pooling to the ultimate test — not on a toy diagram, but by actually training both models from scratch with Adam right here in JavaScript!
+At the very end of a modern CNN (ResNet, ConvNeXt, MobileNet), **<Term id="global-average-pooling">Global Average Pooling (GAP)</Term>** takes spatial summarisation all the way: average each of the $C$ channels across the entire remaining spatial grid `(H, W)`, turning `(7, 7, 512)` into a single `512`-number vector before the final linear classifier. That trims VGG-16's **123.6 million**-parameter dense head (`25,088→4,096→4,096→1,000`) down to **0.513 million** parameters (**241× smaller**) while making the classifier indifferent to where in the photo the object appeared.
 
-We generate `8×8` images of three shapes (**Horizontal Bar**, **Vertical Bar**, **Diagonal Slash**). Here is the twist: **every training image places the shape strictly in the top-left corner**. Then we evaluate both trained models on two held-out test sets:
+## A real 55-parameter CNN vs a 547-parameter Dense MLP
+
+Let's put weight sharing and global pooling to a real test — not on a cartoon diagram, but by training both models from scratch with Adam right here in JavaScript.
+
+We generate `8×8` images of three shapes (**Horizontal Bar**, **Vertical Bar**, **Diagonal Slash**). Here is the catch: **every training image places the shape strictly in the top-left corner**. Then we test both trained models on two held-out sets:
 
 1. **In-distribution (top-left):** fresh noisy shapes in the same corner.
 2. **Shifted (bottom-right):** shapes moved to pixels the network *never saw active during training*.
@@ -67,7 +79,7 @@ We generate `8×8` images of three shapes (**Horizontal Bar**, **Vertical Bar**,
   ]}
   answer={2}
 >
-  Every bottom-right input weight of the Dense MLP received near-zero gradient during training, so it collapses to **28.3%** (worse than random guessing!). Meanwhile, our 55-parameter CNN scans its four learned `3×3` filters across the bottom-right corner and takes a global max, hitting **100.0%** accuracy on positions it has never seen!
+  Every bottom-right input weight of the Dense MLP received near-zero gradient during training, so it collapses to **28.3%** (worse than random guessing). Meanwhile, our 55-parameter CNN slides its four learned `3×3` filters across the bottom-right corner and takes a global max, hitting **100.0%** accuracy on positions it has never seen.
 </Predict>
 
 Inspect the real trained weights, feature maps, and predictions below.
@@ -75,12 +87,10 @@ Inspect the real trained weights, feature maps, and predictions below.
 <TrainedCnnWidget />
 
 <Insight title="Inductive bias beats raw parameter count">
-  Notice what just happened: a model with **10× fewer weights** (55 vs 547) beat a dense network by **+71.7 percentage points** out of distribution! That is what engineers mean by **inductive bias**: encoding a real symmetry of the world (translation equivariance + global pooling) straight into the network’s wiring gives you generalisation that brute-force parameters cannot buy.
+  A model with **10× fewer weights** (55 vs 547) beat a dense network by **+71.7 percentage points** out of distribution. That is what engineers mean by **inductive bias**: wiring a real symmetry of the world (translation equivariance plus global pooling) straight into the architecture buys generalisation that brute-force parameters cannot.
 </Insight>
 
----
-
-## 4. Lab: Architect the CNN
+## Lab: Architect the CNN
 
 <LabJob>You are designing a vision classifier for an edge camera with tight memory and shift-robustness constraints. Budget your receptive field under 10,000 weights, inspect why a 10× larger dense network collapses on unseen corners, and replace a bloated fully connected head without losing semantic channels.</LabJob>
 
@@ -88,23 +98,27 @@ Apply receptive-field arithmetic, shift generalisation, and classification-head 
 
 <CnnArchitectLab />
 
-<Deeper title="Exhaustive lab takeaways">
-  - **Brief 1 (RF ≥ 15×15 under 10,000 params):** Only **3 of 18** configs pass. Plain `3×3` convs without pooling never reach `15×15` in 4 layers (max `9×9`); `5×5` layers blow the parameter budget. Interleaving two `2×2` MaxPools with three `3×3` convs hits **`18×18`** receptive field in just **6,960 parameters**!
-  - **Brief 2 (Unseen bottom-right shifts):** **0 of 3** Dense MLPs pass (even `1,091` params scores just `33.3%`). A 2-filter CNN lacks capacity (`45.0%`), 3 filters hits `73.3%`, and **`CNN + GlobalMaxPool (4 filters)`** is the smallest passing model at **55 parameters** (**100.0%** unseen-shift accuracy).
-  - **Brief 3 (ImageNet 7×7×512 head ≤ 3M params):** VGG-16’s `Flatten→4096→4096→1000` burns **123.643M** params; `Flatten→1000` still burns **25.089M**; squeezing `512→128` drops channel capacity. **`Global Avg Pool → 1000`** is the unique winner at **0.513M** params with all 512 channels intact.
+<Deeper title="Debrief: why those three architectures won" tag="Spoiler">
+
+Each brief isolates one pillar of modern CNN design:
+
+- **Brief 1 (RF ≥ 15×15 under 10,000 params):** Only **3 of 18** configs pass. Plain `3×3` convs without pooling crawl slowly in receptive field (max `9×9` in 4 layers), while `5×5` layers blow the parameter budget. Interleaving two `2×2` MaxPools with three `3×3` convs doubles the jump twice and hits an **`18×18`** receptive field in just **6,960 parameters**.
+- **Brief 2 (Unseen bottom-right shifts):** **0 of 3** Dense MLPs pass (even `1,091` params scores just `33.3%`). A 2-filter CNN lacks capacity (`45.0%`), 3 filters reaches `73.3%`, and **`CNN + GlobalMaxPool (4 filters)`** is the smallest passing model at **55 parameters** (**100.0%** unseen-shift accuracy).
+- **Brief 3 (ImageNet 7×7×512 head ≤ 3M params):** VGG-16's `Flatten→4096→4096→1000` burns **123.643M** params; `Flatten→1000` still burns **25.089M**; squeezing `512→128` throws away channel richness. **`Global Avg Pool → 1000`** is the unique winner at **0.513M** params with all 512 channels intact.
+
 </Deeper>
 
 <ForReal>
 
-In production `torchvision` vision backbones (ResNet, EfficientNet, MobileNetV2, ConvNeXt), almost every classifier ends with `nn.AdaptiveAvgPool2d(1)` followed by a single `nn.Linear(C, num_classes)`. That one swap — introduced in Network in Network (2013) and popularised by ResNet (2015) — eliminated the `4096→4096→1000` fully connected layers that accounted for the vast majority of VGG-16's parameters, while letting the same trained weights run on arbitrary input resolutions without reshaping a fixed dense matrix.
+In production `torchvision` vision backbones (ResNet, EfficientNet, MobileNetV2, ConvNeXt), almost every classifier ends with `nn.AdaptiveAvgPool2d(1)` followed by a single `nn.Linear(C, num_classes)`. That single swap — introduced in Network in Network (2013) and popularised by ResNet (2015) — eliminated the `4096→4096→1000` fully connected layers that held the vast majority of VGG-16's parameters, while letting the same trained weights run on arbitrary input resolutions without reshaping a fixed dense matrix.
 
 </ForReal>
 
 <HistoryCard id="cnns" />
 
----
+## In code
 
-## 5. Seeing receptive-field growth in 15 lines of Python
+Receptive-field growth across any stack of convolutions and pools takes ten lines of Python:
 
 ```python
 def receptive_field(layers):
@@ -134,10 +148,23 @@ for name, r, j in receptive_field(stack):
 # Conv 3x3 s1  -> RF = 20x20  jump = 4
 ```
 
----
-
 ## Check your understanding
 
 <Quiz questions={questions} />
+
+<Takeaways>
+
+- Stacking small `3×3` convolutions with pooling builds a **receptive field** wide enough to see whole objects while spending far fewer weights than large `5×5` or `7×7` kernels.
+- Each stride-2 pool doubles the effective **jump** $j$, accelerating how quickly later layers grow their field of view.
+- **Global Average Pooling (GAP)** replaces bloated dense heads (cutting VGG-16's **123.6M** head down to **0.513M**, **241×** smaller) and lets one network accept any image resolution.
+- Baking spatial symmetries into the architecture (**inductive bias**) lets a **55-parameter CNN** score **100.0%** on unseen corners where a **547-parameter MLP** collapses to **28.3%**.
+
+</Takeaways>
+
+<InTheWild>
+
+Even in the era of Vision Transformers (which you will meet in <LessonLink to="multimodal-vit">Multimodal Models &amp; Vision Transformers</LessonLink>), modern CNNs like ConvNeXt and EfficientNet remain workhorses for mobile cameras, medical imaging, and robotics — anywhere training data is modest or millisecond latency on edge silicon makes convolutional inductive bias hard to beat.
+
+</InTheWild>
 
 You've designed CNN architectures and seen why weight sharing beats dense layers. Now train a real image network from pure static in your browser and watch its filters and class map emerge step by step in <LessonLink to="learning-to-see">Inside Training: How a Network Learns to See</LessonLink>.
