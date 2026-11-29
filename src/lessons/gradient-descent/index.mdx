@@ -64,9 +64,15 @@ Why does this work? Recall the most useful fact from the derivatives lesson: for
 With many weights, the same rule is applied to all of them at once, each with its own slope. In vector form, the slopes become the gradient, and the whole update is one line: step against the gradient.
 
 <Eq
-  words="\text{all weights} \leftarrow \text{all weights} - \text{step size} \times \text{uphill arrow}"
+  words="\cp{\text{all weights}} \leftarrow \cp{\text{all weights}} - \cb{\text{step size}} \times \cg{\text{uphill arrow}}"
   tex="\cp{\mathbf{w}} \leftarrow \cp{\mathbf{w}} - \cb{\eta}\, \cg{\nabla L}"
-/>
+>
+
+- $\cp{\mathbf{w}}$ — the **vector of all weights** in the model, updated together
+- $\cb{\eta}$ — the **learning rate** (step size) controlling how far to move
+- $\cg{\nabla L}$ — the **gradient** of the loss: the vector of slopes with respect to every weight, pointing straight uphill
+
+</Eq>
 
 ## A harder course: the narrow valley
 

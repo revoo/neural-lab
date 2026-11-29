@@ -1,13 +1,6 @@
 {/* authored-by: Gemini Antigravity */}
-import { Eq } from '../../components/Eq';
-import { Predict } from '../../components/Predict';
-import { Callout, Deeper } from '../../components/Callout';
-import { Term } from '../../components/Term';
-import { Quiz } from '../../components/Quiz';
 import { EmbeddingMapWidget, AnalogyWidget, Word2VecLab } from './Widgets';
 import { questions } from './quiz';
-
-# Word Embeddings
 
 At the end of <LessonLink to="one-hot-vs-dense">the one-hot vs dense lesson</LessonLink>, we left a cliff-hanger: if dense semantic vectors beat one-hot vectors so decisively, **where do the numbers come from?** Nobody is going to hand-label 300 coordinates for every word in the English language!
 
@@ -21,14 +14,14 @@ In 2013, Tomáš Mikolov and colleagues at Google turned that insight into **<Te
 
 ## 1. Skip-Gram with Negative Sampling (SGNS)
 
-Given a centre word $\ca{c}$ (say `"king"`) and a real neighbouring context word $\cg{o}$ inside window $\pm W$ (say `"royal"`), we want their dot product $\cb{u_o^\top v_c}$ to be **large and positive**.
+Given a centre word $\ca{c}$ (say `"king"`) and a real neighbouring context word $\cb{o}$ inside window $\pm W$ (say `"royal"`), we want their dot product $\cb{u_o^\top} \ca{v_c}$ to be **large and positive**.
 
 Why not just put a full softmax over the entire vocabulary of $V = 100,000$ words? Because computing the softmax denominator requires **100,000 dot products for every single word pair** — impossibly slow on billions of tokens!
 
-**<Term id="negative-sampling">Negative sampling</Term>** turns a 100,000-way softmax into $1 + K$ tiny binary logistic regressions: pull the 1 real neighbour $\cg{o}$ *together*, and push $K$ randomly drawn noise words $\cc{n_1, \dots, n_K}$ *apart*:
+**<Term id="negative-sampling">Negative sampling</Term>** turns a 100,000-way softmax into $1 + K$ tiny binary logistic regressions: pull the 1 real neighbour $\cb{o}$ *together*, and push $K$ randomly drawn noise words $\cc{n_1, \dots, n_K}$ *apart*:
 
 <Eq
-  words="SGNS loss  =  reward real neighbour  +  push K random noise words away"
+  words="\text{SGNS loss} = \text{reward } \cb{\text{real neighbour}} \text{ with } \ca{\text{centre word}} + \text{push } K \text{ } \cc{\text{random noise words}} \text{ away}"
   tex="\mathcal{L} = -\log \sigma(\cb{u_o^\top} \ca{v_c}) - \sum_{k=1}^{K} \log \sigma(-\cc{u_{n_k}^\top} \ca{v_c})"
 >
   - $\ca{v_c} \in \mathbb{R}^d$ — centre-word embedding for word $c$
@@ -67,7 +60,7 @@ Test all four analogies directly on our freshly trained 6D SGNS vectors below.
 
 <AnalogyWidget />
 
-<Callout kind="warn" title="Two honest caveats about Word2Vec analogies">
+<Callout kind="note" title="Two honest caveats about Word2Vec analogies">
   First, standard analogy evaluation (including Mikolov et al. 2013) **explicitly excludes the three query words `a, b, c`** when searching for the nearest neighbour — otherwise `king − man + woman` often lands closer to `king` itself when the gender shift is smaller than the royalty distance! Second, static word embeddings assign **one fixed vector per word**, so `"river bank"` and `"savings bank"` get mashed into a single averaged vector. That polysemy bottleneck is exactly why Transformers (<ModuleRef id="transformers" short />) run self-attention on top of an embedding table to build *contextual* embeddings.
 </Callout>
 

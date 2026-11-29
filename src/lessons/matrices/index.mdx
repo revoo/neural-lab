@@ -108,9 +108,15 @@ Both columns point along the same line, so the whole plane is squashed onto it (
 Watch the shaded square in the explorer. It starts as the 1×1 square sitting on $\hat{\imath}$ and $\hat{\jmath}$, and gets carried along by the transformation. Its new area is the **<Term id="determinant">determinant</Term>** of the matrix:
 
 <Eq
-  words="\text{area scaling factor} = (\text{top-left} \times \text{bottom-right}) - (\text{top-right} \times \text{bottom-left})"
+  words="\text{area scaling factor} = (\cc{\text{top-left}} \times \cv{\text{bottom-right}}) - (\cv{\text{top-right}} \times \cc{\text{bottom-left}})"
   tex="\det M = \cc{a}\cv{d} - \cv{b}\cc{c}"
-/>
+>
+
+- $\det M$ — the **determinant** of a $2\times 2$ matrix $M = \begin{bmatrix}\cc{a} & \cv{b} \\ \cc{c} & \cv{d}\end{bmatrix}$: the factor by which $M$ scales every area
+- $\cc{a}, \cc{c}$ — the first column (where $\hat{\imath}$ lands)
+- $\cv{b}, \cv{d}$ — the second column (where $\hat{\jmath}$ lands)
+
+</Eq>
 
 Because a linear transformation treats every part of space the same way, *every* shape's area gets multiplied by this same number. A determinant of 2 doubles all areas; 0.5 halves them. A negative determinant means space has been flipped over, like turning a page face-down (the square turns orange). And a determinant of **0** means space has been squashed into a lower dimension — the alarm bell for lost information.
 

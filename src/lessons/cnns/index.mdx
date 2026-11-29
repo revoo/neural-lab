@@ -1,13 +1,6 @@
 {/* authored-by: Gemini Antigravity */}
-import { Eq } from '../../components/Eq';
-import { Predict } from '../../components/Predict';
-import { Callout, Deeper } from '../../components/Callout';
-import { Term } from '../../components/Term';
-import { Quiz } from '../../components/Quiz';
 import { ReceptiveFieldWidget, PoolingWidget, TrainedCnnWidget, CnnArchitectLab } from './Widgets';
 import { questions } from './quiz';
-
-# CNNs and Feature Maps
 
 In <LessonLink to="convolution">the convolution lesson</LessonLink>, a single `3×3` kernel could spot a vertical edge or a tiny cross. Real images are far richer than edges: a photograph of a bicycle contains spokes, tyres, handlebars, pedals, and a rider — shapes spanning dozens or hundreds of pixels.
 
@@ -30,12 +23,12 @@ A single `3×3` kernel looks at a tiny `3×3` patch of pixels. Now stack a secon
 Now drop a `2×2` stride-2 pooling layer in between. Because adjacent cells in the pooled map are now **2 input pixels apart**, the **jump** (effective stride $j$) doubles from `1` to `2`. The very next `3×3` conv jumps across 2 input pixels per step, widening its **<Term id="receptive-field">receptive field</Term>** twice as fast!
 
 <Eq
-  words="new receptive field  =  old receptive field  +  (kernel − 1) × current jump"
-  tex="\ca{r_\ell} = \ca{r_{\ell-1}} + (\cb{k_\ell} - 1)\,\cc{j_{\ell-1}}, \qquad \cc{j_\ell} = \cc{j_{\ell-1}} \cdot \cg{s_\ell}"
+  words="\ca{\text{new receptive field}} = \ca{\text{old receptive field}} + (\cb{\text{kernel}} - 1) \times \cc{\text{current jump}}"
+  tex="\ca{r_\ell} = \ca{r_{\ell-1}} + (\cb{k_\ell} - 1)\,\cc{j_{\ell-1}}, \qquad \cc{j_\ell} = \cc{j_{\ell-1}} \cdot \cp{s_\ell}"
 >
   - $\ca{r_\ell}$ — **receptive field** width after layer $\ell$ (starting from $r_0 = 1$)
   - $\cc{j_\ell}$ — **jump** (effective stride in input pixels between adjacent neurons; starting from $j_0 = 1$)
-  - $\cb{k_\ell}, \cg{s_\ell}$ — kernel size and stride of layer $\ell$
+  - $\cb{k_\ell}, \cp{s_\ell}$ — kernel size and stride of layer $\ell$
 </Eq>
 
 Build stacks below and watch how quickly pooling expands the receptive field — and why VGGNet replaced `5×5` and `7×7` kernels with stacked `3×3`s (**28.0%** fewer parameters for `5×5`, **44.9%** fewer for `7×7`, plus extra ReLUs!).
@@ -81,9 +74,9 @@ Inspect the real trained weights, feature maps, and predictions below.
 
 <TrainedCnnWidget />
 
-<Callout kind="info" title="Inductive bias beats raw parameter count">
+<Insight title="Inductive bias beats raw parameter count">
   Notice what just happened: a model with **10× fewer weights** (55 vs 547) beat a dense network by **+71.7 percentage points** out of distribution! That is what engineers mean by **inductive bias**: encoding a real symmetry of the world (translation equivariance + global pooling) straight into the network’s wiring gives you generalisation that brute-force parameters cannot buy.
-</Callout>
+</Insight>
 
 ---
 

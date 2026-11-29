@@ -1,13 +1,6 @@
 {/* authored-by: Gemini Antigravity */}
-import { Eq } from '../../components/Eq';
-import { Predict } from '../../components/Predict';
-import { Callout, Deeper } from '../../components/Callout';
-import { Term } from '../../components/Term';
-import { Quiz } from '../../components/Quiz';
 import { KMeansStepWidget, ElbowRingsWidget, PcaRotateWidget, UnsupervisedLab } from './Widgets';
 import { questions } from './quiz';
-
-# k-Means and PCA
 
 Every model we have built so far in this module — linear regression, logistic regression, kNN, decision trees, random forests, gradient boosting — had a teacher standing over its shoulder holding an answer key $y$. You gave it rows of features $x$ and true labels $y$, and it measured how wrong it was.
 
@@ -29,7 +22,7 @@ Neither needs a single label. Both are pure geometry — and both hide the exact
 Imagine dropping $k$ pins (called **centroids**) onto a scatter plot of unlabelled points. How do we judge whether a placement of pins is a good summary of the cloud? Measure the squared distance from every point to its nearest pin, and add them all up. That total is called **inertia** (within-cluster sum of squared errors):
 
 <Eq
-  words="inertia  =  sum over every point of squared distance to its nearest centroid"
+  words="\ca{\text{inertia}} = \text{sum over every point of squared distance from } \cb{\text{point}} \text{ to its } \cc{\text{nearest centroid}}"
   tex="\ca{J} = \sum_{i=1}^{n} \left\| \cb{x_i} - \cc{\mu_{c(i)}} \right\|^2"
 >
   - $\ca{J}$ — **inertia** (total within-cluster squared error; lower means tighter clusters)
@@ -78,10 +71,10 @@ Two diagnostics help you pick $k$ honestly:
 2. **The <Term id="silhouette-score">Silhouette score</Term>:** for each point $i$, compare its average distance $\ca{a_i}$ to the rest of its *own* cluster against its average distance $\cb{b_i}$ to the *nearest neighbouring* cluster:
 
 <Eq
-  words="silhouette  =  (distance to next-nearest cluster − distance within own cluster) / larger of the two"
-  tex="\cg{s_i} = \frac{\cb{b_i} - \ca{a_i}}{\max(\ca{a_i}, \cb{b_i})}"
+  words="\cc{\text{silhouette}} = \frac{\cb{\text{distance to next-nearest cluster}} - \ca{\text{distance within own cluster}}}{\text{larger of the two}}"
+  tex="\cc{s_i} = \frac{\cb{b_i} - \ca{a_i}}{\max(\ca{a_i}, \cb{b_i})}"
 >
-  - $\cg{s_i}$ — Silhouette score of point $i$, living in $[-1, +1]$ ($+1$ = snug inside its own cluster and far from all others; $0$ = sitting on a border; negative = probably in the wrong cluster)
+  - $\cc{s_i}$ — Silhouette score of point $i$, living in $[-1, +1]$ ($+1$ = snug inside its own cluster and far from all others; $0$ = sitting on a border; negative = probably in the wrong cluster)
   - $\ca{a_i}$ — mean Euclidean distance from point $i$ to every other point in its assigned cluster
   - $\cb{b_i}$ — mean Euclidean distance from point $i$ to the points in the closest *other* cluster
 </Eq>
@@ -112,7 +105,7 @@ Start in 2D: imagine centring a tilted elliptical cloud of points at the origin 
 Because those two legs meet at $90^\circ$, Pythagoras holds for *every single point*:
 
 <Eq
-  words="total spread  =  spread kept along the line  +  mean squared error thrown away"
+  words="\text{total spread} = \ca{\text{spread kept along the line}} + \cb{\text{mean squared error thrown away}}"
   tex="\frac{1}{n}\sum_{i=1}^{n} \|\cb{x_i}\|^2 = \underbrace{\frac{1}{n}\sum_{i=1}^{n} (\cb{x_i}\cdot\cc{u})^2}_{\ca{\text{projected variance}}} + \underbrace{\frac{1}{n}\sum_{i=1}^{n} \|\cb{x_i} - (\cb{x_i}\cdot\cc{u})\cc{u}\|^2}_{\cb{\text{reconstruction MSE}}}"
 >
   - $\cb{x_i}$ — centred data point (mean subtracted so the cloud sits at the origin)
@@ -132,18 +125,18 @@ When you snap to **PC1** ($30.8^\circ$), projected variance hits its ceiling at 
 How does PCA find those magical orthogonal directions in any dimension $d$ without rotating sliders by hand? Because maximising $\cc{u}^\top \Sigma \cc{u}$ subject to $\|\cc{u}\|^2 = 1$ yields the classic eigenvector equation:
 
 <Eq
-  words="covariance matrix  ×  principal axis  =  variance along that axis  ×  principal axis"
-  tex="\cc{\Sigma} \ca{u_k} = \cg{\lambda_k} \ca{u_k}"
+  words="\cc{\text{covariance matrix}} \times \ca{\text{principal axis}} = \cp{\text{variance along that axis}} \times \ca{\text{principal axis}}"
+  tex="\cc{\Sigma} \ca{u_k} = \cp{\lambda_k} \ca{u_k}"
 >
   - $\cc{\Sigma} = \frac{1}{n} X^\top X$ — the $d \times d$ symmetric covariance matrix of the centred data
   - $\ca{u_k}$ — the $k$-th **principal component** (unit eigenvector; all $\ca{u_k}$ are mutually perpendicular)
-  - $\cg{\lambda_k}$ — the **eigenvalue**, which is literally the exact projected variance along $\ca{u_k}$ (sorted $\cg{\lambda_1} \ge \cg{\lambda_2} \ge \dots \ge \cg{\lambda_d} \ge 0$)
+  - $\cp{\lambda_k}$ — the **eigenvalue**, which is literally the exact projected variance along $\ca{u_k}$ (sorted $\cp{\lambda_1} \ge \cp{\lambda_2} \ge \dots \ge \cp{\lambda_d} \ge 0$)
 </Eq>
 
 Keeping the top $m$ eigenvectors gives the provably best linear $m$-dimensional compression in squared error, and their share of variance is simply $(\lambda_1 + \dots + \lambda_m) / (\lambda_1 + \dots + \lambda_d)$.
 
 <Deeper title="Why libraries compute PCA with SVD instead of forming XᵀX">
-  Forming $\Sigma = \frac{1}{n} X^\top X$ explicitly squares the condition number of $X$ (losing floating-point precision when some directions are much smaller than others) and costs $O(nd^2)$ memory if $d$ is huge. In practice, libraries run the **Singular Value Decomposition** $X = U S V^\top$ directly on the centred data matrix $X$. The rows of $V^\top$ are the exact same principal directions $\ca{u_k}$, and the eigenvalues are simply $\cg{\lambda_k} = S_k^2 / n$.
+  Forming $\Sigma = \frac{1}{n} X^\top X$ explicitly squares the condition number of $X$ (losing floating-point precision when some directions are much smaller than others) and costs $O(nd^2)$ memory if $d$ is huge. In practice, libraries run the **Singular Value Decomposition** $X = U S V^\top$ directly on the centred data matrix $X$. The rows of $V^\top$ are the exact same principal directions $\ca{u_k}$, and the eigenvalues are simply $\cp{\lambda_k} = S_k^2 / n$.
 </Deeper>
 
 ---
@@ -154,9 +147,9 @@ Remember how kNN collapsed when Income (€) was $2,000\times$ larger numericall
 
 Multiply one sensor column by $100$ (say, logging millimetres instead of metres), and its variance inflates by $100^2 = \mathbf{10,000\times}$. PCA sees that single gigantic variance and immediately points PC1 straight along that one sensor, proudly reporting **99.97% explained variance** while throwing away the other five sensors completely!
 
-<Callout kind="warn" title="High apparent explained variance does not mean you kept the signal">
+<Misconception title="High apparent explained variance does not mean you kept the signal">
   If one feature is measured in millimetres and five others are measured in metres, unscaled PCA will claim 1 component explains 99.97% of the variance — even though it discarded 5 of the 6 sensors. Unless all columns already share identical physical units (like pixels in an image or word-embedding coordinates), **standardise every column to mean 0, SD 1** before running PCA or k-Means.
-</Callout>
+</Misconception>
 
 And here is why these two algorithms pair so well together in real pipelines: **PCA before k-Means**. In high dimensions with lots of noisy columns, the curse of dimensionality blurs pairwise Euclidean distances, making k-Means clusters mushy and dragging down Silhouette. Projecting onto the top $m$ principal components strips away low-variance noise directions first so k-Means sees the clean low-dimensional clusters underneath.
 

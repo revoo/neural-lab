@@ -3,8 +3,6 @@ import { LatencyAnatomy, BatchingRace, ChunkedPrefill, KvMemoryMap } from './Wid
 import { ServingDeskLab } from './ServingDeskLab';
 import { questions } from './quiz';
 
-# Serving LLMs: Batching, Chunked Prefill & Paged Memory
-
 Your chatbot feels snappy when you test it by yourself. In <LessonLink to="kv-cache">KV Caching &amp; Memory-Bound Decoding</LessonLink>, we worked out the roofline ceiling for Llama-3 8B in FP16 on an NVIDIA H100: at 2k context, a single user gets **205.2 tok/s** — roughly three paragraphs a second.
 
 Then comes launch day. Two hundred people hit send within the same second. What breaks first, and how do real serving engines turn one GPU into a multi-user service?

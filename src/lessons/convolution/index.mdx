@@ -1,13 +1,6 @@
 {/* authored-by: Gemini Antigravity */}
-import { Eq } from '../../components/Eq';
-import { Predict } from '../../components/Predict';
-import { Callout, Deeper } from '../../components/Callout';
-import { Term } from '../../components/Term';
-import { Quiz } from '../../components/Quiz';
 import { SlidingKernelWidget, PadStrideWidget, EquivarianceWidget, KernelDesignLab } from './Widgets';
 import { questions } from './quiz';
-
-# Convolution and Kernels
 
 Take a single standard ImageNet photograph (`224 × 224 × 3` = `150,528` numbers) and feed it into a plain dense layer (from <ModuleRef id="architecture" short />) that outputs a `224 × 224 × 32` representation. How many weights does that *one* layer need?
 
@@ -29,10 +22,10 @@ Images obey two deep symmetries:
 At every output coordinate $(r, c)$, centre your $K \times K$ kernel $\cb{W}$ over the matching patch of the input image $\ca{I}$, multiply the overlapping numbers element by element, and add them up:
 
 <Eq
-  words="feature map pixel  =  sum over the K×K window of (input patch × kernel weight)"
-  tex="\cg{Y}[r, c] = \sum_{u=0}^{K-1} \sum_{v=0}^{K-1} \ca{I}[r \cdot S + u - P,\; c \cdot S + v - P] \cdot \cb{W}[u, v]"
+  words="\cc{\text{feature map pixel}} = \text{sum over the } K \times K \text{ window of } (\ca{\text{input patch}} \times \cb{\text{kernel weight}})"
+  tex="\cc{Y}[r, c] = \sum_{u=0}^{K-1} \sum_{v=0}^{K-1} \ca{I}[r \cdot S + u - P,\; c \cdot S + v - P] \cdot \cb{W}[u, v]"
 >
-  - $\cg{Y}[r, c]$ — output **feature map** value at row $r$, column $c$
+  - $\cc{Y}[r, c]$ — output **feature map** value at row $r$, column $c$
   - $\ca{I}$ — input image (treated as `0` outside its borders when zero-padding $P \gt 0$)
   - $\cb{W}$ — the $K \times K$ **kernel** (filter) weights — shared across every $(r, c)$!
   - $S, P$ — **stride** (step size between stops) and **padding** (zero-border thickness)
@@ -60,14 +53,14 @@ Without padding ($P = 0$, called **valid** convolution), a `3×3` kernel cannot 
 Wrapping the image in $P$ layers of zeros (**<Term id="padding-stride">padding</Term>**) lets the kernel visit border pixels cleanly (`P = (K − 1)/2` keeps size unchanged when `S = 1`, called **same** padding). Jumping the window by $S$ pixels at a time (**stride**) shrinks the feature map deliberately:
 
 <Eq
-  words="output size  =  floor( (input + 2×padding − kernel) / stride )  +  1"
-  tex="\cg{O} = \left\lfloor \frac{\ca{H} + 2\cc{P} - \cb{K}}{\cp{S}} \right\rfloor + 1"
+  words="\cc{\text{output size}} = \left\lfloor \frac{\ca{\text{input}} + 2 \times \cp{\text{padding}} - \cb{\text{kernel}}}{\cv{\text{stride}}} \right\rfloor + 1"
+  tex="\cc{O} = \left\lfloor \frac{\ca{H} + 2\cp{P} - \cb{K}}{\cv{S}} \right\rfloor + 1"
 >
-  - $\cg{O}$ — output height (or width)
+  - $\cc{O}$ — output height (or width)
   - $\ca{H}$ — input height (or width)
-  - $\cc{P}$ — zero-padding added on *each* side
+  - $\cp{P}$ — zero-padding added on *each* side
   - $\cb{K}$ — kernel size (typically odd: `1`, `3`, or `5`)
-  - $\cp{S}$ — stride (pixels skipped between consecutive window stops)
+  - $\cv{S}$ — stride (pixels skipped between consecutive window stops)
 </Eq>
 
 <Predict
@@ -94,9 +87,9 @@ Because the exact same `3×3` kernel visits every coordinate, convolution is **t
 
 <EquivarianceWidget />
 
-<Callout kind="info" title="Equivariance vs invariance">
+<Insight title="Equivariance vs invariance">
   Convolution is **equivariant** (shift the input → the output shifts with it), *not* invariant (shift the input → the output stays unchanged). To turn shifted feature maps into a shift-**invariant** class prediction (“there is a cat *somewhere* in this photo”), CNNs add pooling layers — the subject of <LessonLink to="cnns">the CNNs lesson</LessonLink>!
-</Callout>
+</Insight>
 
 ---
 

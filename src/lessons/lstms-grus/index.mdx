@@ -1,15 +1,6 @@
 {/* authored-by: Gemini Antigravity */}
-import { Eq } from '../../components/Eq';
-import { Predict } from '../../components/Predict';
-import { Callout, Deeper } from '../../components/Callout';
-import { Term } from '../../components/Term';
-import { Quiz } from '../../components/Quiz';
-import { LabJob, ForReal } from '../../components/LabJob';
-import { HistoryCard } from '../../components/HistoryCard';
 import { LstmGatePlayground, CarouselWidget, RaceAndParamsWidget, LstmLab } from './Widgets';
 import { questions } from './quiz';
-
-# LSTMs and GRUs
 
 In Lesson 1 we watched a plain `tanh` RNN hit a wall: gradient clipping rescued exploding cliffs, yet by lag 10–15 its memory still collapsed to coin-flip chance. The root cause wasn’t the optimiser — it was the wiring. Because a vanilla RNN **overwrites** its entire hidden state at every step through `W_h` and `tanh`, every step backwards multiplies gradients by `diag(1 − h_t²) · W_hᵀ`.
 
@@ -27,15 +18,15 @@ A **<Term id="lstm">Long Short-Term Memory (LSTM)</Term>** splits memory into tw
 Three sigmoid gates (each outputting numbers in $(0, 1)$) control traffic onto and off the highway:
 
 1. **<Term id="forget-gate">Forget gate</Term> $\cc{f_t} = \sigma(W_f[x_t, h_{t-1}] + b_f)$:** how much of old memory $\ca{c_{t-1}}$ to keep (`1` = preserve intact, `0` = wipe clean).
-2. **Input gate $\cg{i_t} = \sigma(W_i[x_t, h_{t-1}] + b_i)$:** how much of the new candidate $\tilde{c}_t = \tanh(W_c[x_t, h_{t-1}] + b_c)$ to write onto the belt (`0` = ignore noisy distractors!).
+2. **Input gate $\cv{i_t} = \sigma(W_i[x_t, h_{t-1}] + b_i)$:** how much of the new candidate $\tilde{c}_t = \tanh(W_c[x_t, h_{t-1}] + b_c)$ to write onto the belt (`0` = ignore noisy distractors!).
 3. **Output gate $\cp{o_t} = \sigma(W_o[x_t, h_{t-1}] + b_o)$:** how much of $\tanh(\ca{c_t})$ to expose right now as $\cb{h_t}$.
 
 <Eq
-  words="new cell memory  =  forget gate × old memory  +  input gate × new candidate;   hidden output  =  output gate × tanh(cell)"
-  tex="\ca{c_t} = \cc{f_t} \odot \ca{c_{t-1}} + \cg{i_t} \odot \tilde{c}_t, \qquad \cb{h_t} = \cp{o_t} \odot \tanh(\ca{c_t})"
+  words="\ca{\text{new cell memory}} = \cc{\text{forget gate}} \times \ca{\text{old memory}} + \cv{\text{input gate}} \times \text{new candidate}; \quad \cb{\text{hidden output}} = \cp{\text{output gate}} \times \tanh(\ca{\text{cell}})"
+  tex="\ca{c_t} = \cc{f_t} \odot \ca{c_{t-1}} + \cv{i_t} \odot \tilde{c}_t, \qquad \cb{h_t} = \cp{o_t} \odot \tanh(\ca{c_t})"
 >
   - $\ca{c_{t-1}}, \ca{c_t}$ — the **additive cell-state highway** (Constant Error Carousel)
-  - $\cc{f_t}, \cg{i_t}, \cp{o_t} \in (0, 1)^H$ — learned **forget, input, and output gates**
+  - $\cc{f_t}, \cv{i_t}, \cp{o_t} \in (0, 1)^H$ — learned **forget, input, and output gates**
   - $\odot$ — element-wise multiplication (no mixing matrix $W_h$ on the highway!)
 </Eq>
 
@@ -49,11 +40,11 @@ Watch what happens when you open the **Input gate** (`i = 0.50` or `0.85`): even
 
 ## 2. The Constant Error Carousel — and the famous `b_f = +2` bias trick
 
-Differentiate the additive highway $\ca{c_t} = \cc{f_t} \odot \ca{c_{t-1}} + \cg{i_t} \odot \tilde{c}_t$ with respect to $\ca{c_{t-1}}$:
+Differentiate the additive highway $\ca{c_t} = \cc{f_t} \odot \ca{c_{t-1}} + \cv{i_t} \odot \tilde{c}_t$ with respect to $\ca{c_{t-1}}$:
 
 <Eq
-  words="gradient flowing back along the cell belt  =  product of forget-gate values"
-  tex="\frac{\partial \ca{c_T}}{\partial \ca{c_{T-k}}} \approx \prod_{t=T-k+1}^{T} \cc{f_t}"
+  words="\cg{\text{gradient flowing back along the cell belt}} = \text{product of } \cc{\text{forget-gate values}}"
+  tex="\cg{\frac{\partial c_T}{\partial c_{T-k}}} \approx \prod_{t=T-k+1}^{T} \cc{f_t}"
 >
   - No $W_h^\top$ multiplication and no $1 - h_t^2$ squashing on the direct highway!
   - Whenever $\cc{f_t} \approx 1$, the gradient rides the belt backwards almost unchanged — Hochreiter & Schmidhuber’s **Constant Error Carousel**.
@@ -82,7 +73,7 @@ Slide **b_f** below and watch the 25-step highway come alive:
 In 2014, Cho et al. asked: *do we really need four separate gates and two separate state vectors?* A **<Term id="gru">Gated Recurrent Unit (GRU)</Term>** merges $c_t$ and $h_t$ into a single vector and ties the forget and input valves into one **update gate** $\cc{z_t} \in (0, 1)^H$ plus a **reset gate** $r_t$:
 
 <Eq
-  words="new hidden state  =  (1 − update) × old state  +  update × fresh candidate"
+  words="\cb{\text{new hidden state}} = (1 - \cc{\text{update}}) \times \cb{\text{old state}} + \cc{\text{update}} \times \text{fresh candidate}"
   tex="\cb{h_t} = (1 - \cc{z_t}) \odot \cb{h_{t-1}} + \cc{z_t} \odot \tilde{h}_t"
 >
   - $\cc{z_t} = \sigma(W_z[x_t, h_{t-1}] + b_z)$ — **update gate** (`z_t ≈ 0` preserves $\cb{h_{t-1}}$ intact, playing the exact role of $f_t \approx 1, i_t \approx 0$ simultaneously!)
@@ -98,7 +89,7 @@ Look at that clean result:
 - **Lag 8:** Vanilla RNN slips to **`79.6%`**; GRU and LSTM hold **`100.0%`**.
 - **Lag 14:** Vanilla RNN collapses to **`50.9%`** (pure coin flip); **both GRU and LSTM still score `100.0%`**!
 
-<Callout kind="info" title="So why did Transformers still replace LSTMs & GRUs?">
+<Callout kind="note" title="So why did Transformers still replace LSTMs & GRUs?">
   Gated cells conquered vanishing gradients over dozens of steps, yet two deep bottlenecks remained: (1) squeezing an entire 50-word sentence into a single fixed-width final vector `h_T` still loses fine details, and (2) every token `t` must wait for `h_{t-1}` before running — zero parallelism across sequence length on GPUs! Lesson 3 (*Encoder–Decoder & Early Attention*) shows how cross-attention broke the fixed-vector bottleneck and paved the direct road to Transformers.
 </Callout>
 

@@ -73,10 +73,11 @@ That's the factory of multiplying machines in one line: $\cc{W_3}\cb{W_2}\ca{W_1
 **The hinges.** One layer of ReLU neurons feeding a single output neuron computes exactly the curve from the hinge builder:
 
 <Eq
-  words="\text{output} = \text{starting level} + \text{sum over neurons of }\big(\text{bend amount} \times \text{hinge at its kink point}\big)"
+  words="\cp{\text{output}} = \text{starting level} + \text{sum over neurons of }\big(\cb{\text{bend amount}} \times \text{hinge at } \ca{\text{its kink point}}\big)"
   tex="\cp{y} = c + \sum_{i} \cb{a_i}\cdot\mathrm{ReLU}(x - \ca{k_i})"
 >
 
+- $\cp{y}$ — the network's **output** at input $x$ (the height of the built curve)
 - $x$ — the **input** (the horizontal position in the builder)
 - $\ca{k_i}$ — **kink point** of neuron $i$: where its hinge starts to bend (set by the neuron's bias)
 - $\cb{a_i}$ — **bend amount**: how sharply, and which way, that hinge bends the line (the neuron's outgoing weight)

@@ -1,13 +1,6 @@
 {/* authored-by: Gemini Antigravity */}
-import { Eq } from '../../components/Eq';
-import { Predict } from '../../components/Predict';
-import { Callout, Deeper } from '../../components/Callout';
-import { Term } from '../../components/Term';
-import { Quiz } from '../../components/Quiz';
 import { IouExplorerWidget, NmsExplorerWidget, ApCurveWidget, DetectorTuningLab } from './Widgets';
 import { questions } from './quiz';
-
-# Object Detection
 
 Everything a CNN classifier did in <LessonLink to="cnns">the CNNs lesson</LessonLink> was answer one question per photograph: *“what single thing is in this picture?”*
 
@@ -28,10 +21,10 @@ That single design choice creates three crisp geometric problems that every visi
 Given a ground-truth box $\ca{A}$ and a predicted box $\cb{B}$, **Intersection over Union** divides their overlapping area by their combined area:
 
 <Eq
-  words="IoU  =  area where both boxes overlap  /  total area covered by either box"
-  tex="\cg{\text{IoU}}(\ca{A}, \cb{B}) = \frac{\text{Area}(\ca{A} \cap \cb{B})}{\text{Area}(\ca{A}) + \text{Area}(\cb{B}) - \text{Area}(\ca{A} \cap \cb{B})}"
+  words="\cc{\text{IoU}} = \frac{\text{area where both } \ca{\text{boxes}} \text{ and } \cb{\text{predictions}} \text{ overlap}}{\text{total area covered by either box}}"
+  tex="\cc{\text{IoU}}(\ca{A}, \cb{B}) = \frac{\text{Area}(\ca{A} \cap \cb{B})}{\text{Area}(\ca{A}) + \text{Area}(\cb{B}) - \text{Area}(\ca{A} \cap \cb{B})}"
 >
-  - $\cg{\text{IoU}}$ — overlap score in $[0, 1]$ (`0` = disjoint, `1` = identical boxes)
+  - $\cc{\text{IoU}}$ — overlap score in $[0, 1]$ (`0` = disjoint, `1` = identical boxes)
   - $\ca{A} \cap \cb{B}$ — the overlapping rectangle (area `0` if boxes do not touch)
   - Denominator — exact area of the union $\ca{A} \cup \cb{B}$ (subtracting intersection once so it isn’t double-counted)
 </Eq>

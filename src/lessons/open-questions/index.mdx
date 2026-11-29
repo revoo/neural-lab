@@ -14,13 +14,18 @@ Classical statistics taught a clean moral: once a model has more tunable paramet
 Mikhail Belkin and colleagues brought that phenomenon to the centre of deep-learning theory in 2019 under the name **double descent**.<Src href="https://arxiv.org/abs/1812.11118" /> To see it in a setting much closer to a neural network than high-degree polynomials, take a frozen hidden layer of $p$ random cosine features $\phi_j(x) = \sqrt{2/p}\cos(w_j x + b_j)$ and fit only the $p$ linear output weights $c_1, \dots, c_p$ to $n = 24$ noisy training points. Up to $p = 24$ we use ordinary least squares; beyond $p = 24$ infinitely many exact interpolators exist, and we pick the one with the **smallest total weight norm** $\|c\|_2$.
 
 <Predict
-  question="With n = 24 noisy training points and p frozen random features, what happens to test error as you push p from 16 to 24 and then all the way to 160?"
+  question="With $n = 24$ noisy training points and $p$ frozen random features, what happens to test error as you push $p$ from 16 to 24 and then all the way to 160?"
   options={[
-    { label: 'It rises smoothly from 16 onwards and is worst at p = 160', explanation: 'That is the classical textbook curve, which assumed the story ended once training error hit zero. Here the error explodes right at p = 24 and then drops more than a hundredfold by p = 160.' },
-    { label: 'It spikes sharply right at p = 24, then falls again as p grows to 160', correct: true, explanation: 'Right on target. At p = n = 24 there is only one exact fit, so forcing it through noisy dots blows the weights up. Past 24, extra features give the minimum-norm rule room to choose a calmer curve.' },
-    { label: 'It drops steadily all the way from p = 2 to p = 160 with no peak at all', explanation: 'That only happens if the training labels have zero noise! With noisy labels (σ = 0.25), the single exact interpolator at p = 24 suffers a massive spike.' },
+    'It rises smoothly from 16 onwards and is worst at p = 160',
+    'It spikes sharply right at p = 24, then falls again as p grows to 160',
+    'It drops steadily all the way from p = 2 to p = 160 with no peak at all',
   ]}
-/>
+  answer={1}
+>
+
+At $p = n = 24$ there is only one exact fit, so forcing it through noisy dots blows the weights up — causing a massive spike in test error (more than 160× worse than at $p = 16$). Past 24, infinitely many exact interpolators exist, and the minimum-norm rule uses that extra freedom to choose a much calmer curve, pulling test error back down more than a hundredfold by $p = 160$. (The smooth drop with no peak only happens when the training labels have zero noise.)
+
+</Predict>
 
 <RandomFeaturesWidget />
 

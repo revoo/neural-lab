@@ -3,8 +3,6 @@ import { SpeculativeStepper } from './SpecWidget';
 import { TuneDraftLab } from './TuneDraftLab';
 import { questions } from './quiz';
 
-# Speculative Decoding: Fast Generation Without Approximation
-
 In <LessonLink to="llm-serving">Serving LLMs</LessonLink>, continuous batching, chunked prefill and paged KV memory rescued a busy GPU serving dozens of users at once. Yet a single user at 2 a.m. is still stuck in the memory-bound valley from <LessonLink to="kv-cache">KV Caching &amp; Memory-Bound Decoding</LessonLink>: streaming 16 GB of weights across VRAM just to emit **one** token while **99.6%** of the GPU’s Tensor Cores sit idle.
 
 Can you generate **several** tokens per weight read — without changing the big model’s output distribution by even a single bit?

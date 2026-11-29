@@ -75,15 +75,17 @@ The name is a mouthful of what it does: divide by the **R**oot of the **M**ean o
 **Adam** (from "adaptive moment estimation") is momentum and RMSProp combined. It keeps a running average of each weight's slopes (the momentum part) *and* of its squared slopes (the loudness part), and steps by the first divided by the square root of the second.
 
 <Eq
-  words="\text{weight} \mathrel{-}= \text{step size} \times \frac{\text{running average of slope}}{\sqrt{\text{running average of slope}^2}}"
+  words="\text{weight} \mathrel{-}= \text{step size} \times \frac{\cb{\text{running average of slope}}}{\sqrt{\cc{\text{running average of slope}^2}} + \text{safety floor}}"
   tex="\cb{m} \leftarrow \cp{\beta_1}\cb{m} + (1-\cp{\beta_1})\cg{g}, \quad \cc{s} \leftarrow \cp{\beta_2}\cc{s} + (1-\cp{\beta_2})\cg{g}^2, \quad w \leftarrow w - \eta\,\frac{\hat{\cb{m}}}{\sqrt{\hat{\cc{s}}} + \epsilon}"
 >
 
+- $\cg{g}$ — the current **gradient** (slope of the loss with respect to weight $w$)
 - $\cb{m}$ — the **average slope** (momentum's velocity, kept as an average rather than a sum)
 - $\cc{s}$ — the **average squared slope** (RMSProp's loudness)
 - $\cp{\beta_1}, \cp{\beta_2}$ — **how long each memory is**; the standard defaults are 0.9 and 0.999
 - $\hat{\cb{m}}, \hat{\cc{s}}$ — the two averages after a small **start-up correction** (see below)
-- the standard step size is $\eta = 0.001$, though it is very commonly tuned
+- $\eta$ — the **step size** (learning rate); the standard default is $\eta = 0.001$, though it is very commonly tuned
+- $\epsilon$ — a tiny **safety constant** (typically $10^{-8}$) that prevents division by zero when $\hat{\cc{s}}$ is near zero
 
 </Eq>
 

@@ -1,22 +1,13 @@
 {/* authored-by: Gemini Antigravity */}
-import { Eq } from '../../components/Eq';
-import { Predict } from '../../components/Predict';
-import { Callout, Deeper } from '../../components/Callout';
-import { Term } from '../../components/Term';
-import { Quiz } from '../../components/Quiz';
-import { LabJob, ForReal } from '../../components/LabJob';
-import { HistoryCard } from '../../components/HistoryCard';
 import { UnrolledRnnWidget, SpectralFlowWidget, CliffAndLagWidget, RnnLab } from './Widgets';
 import { questions } from './quiz';
-
-# Recurrent Neural Networks & BPTT
 
 Feed-forward networks and CNNs have a blind spot: they assume a fixed-size input. A sentence might be 4 words or 400; a stock ticker streams forever. Worse, word order changes everything — `"the dog bit the man"` is not `"the man bit the dog"`.
 
 A **<Term id="rnn">Recurrent Neural Network (RNN)</Term>** solves variable-length order with a disarmingly simple idea: read one token $\ca{x_t}$ at a time, and maintain a rolling **<Term id="hidden-state">hidden state</Term>** $\cb{h_t}$ that summarises everything seen so far. At every single time step $t$, the network applies the **exact same cell** with the **exact same shared weights**:
 
 <Eq
-  words="new hidden state  =  tanh( input weight · new token  +  recurrent weight · previous state  +  bias )"
+  words="\cb{\text{new hidden state}} = \tanh\!\big(\cc{\text{input weight}} \cdot \ca{\text{new token}} + \cp{\text{recurrent weight}} \cdot \cb{\text{previous state}} + \text{bias}\big)"
   tex="\cb{h_t} = \tanh\!\big(\cc{W_x}\,\ca{x_t} + \cp{W_h}\,\cb{h_{t-1}} + b_h\big)"
 >
   - $\ca{x_t}$ — the current input at time step $t$
@@ -33,10 +24,10 @@ How do you train a loop? **Unroll it.** An RNN run for $T = 6$ steps is literall
 **Backpropagation Through Time (<Term id="bptt">BPTT</Term>)** is ordinary backpropagation walked right-to-left from the final loss at $t = T$ down to $t = 1$, **summing** the parameter gradients contributed by every time step:
 
 <Eq
-  words="total gradient on W_h  =  sum over every step t of ( sensitivity at step t  ×  previous hidden state )"
-  tex="\frac{\partial \mathcal{L}}{\partial \cp{W_h}} = \sum_{t=1}^{T} \Big(\frac{\partial \mathcal{L}}{\partial \cb{h_t}} \odot (1 - \cb{h_t}^2)\Big)\,\cb{h_{t-1}}^\top"
+  words="\cg{\text{total gradient on } W_h} = \text{sum over every step } t \text{ of } \big(\cg{\text{sensitivity at step } t} \times \cb{\text{previous hidden state}}\big)"
+  tex="\cg{\frac{\partial \mathcal{L}}{\partial W_h}} = \sum_{t=1}^{T} \Big(\cg{\frac{\partial \mathcal{L}}{\partial h_t}} \odot (1 - \cb{h_t}^2)\Big)\,\cb{h_{t-1}}^\top"
 >
-  - $\frac{\partial \mathcal{L}}{\partial \cb{h_t}}$ — how much nudging the hidden state at step $t$ changes the final loss (flows right-to-left)
+  - $\cg{\frac{\partial \mathcal{L}}{\partial h_t}}$ — how much nudging the hidden state at step $t$ changes the final loss (flows right-to-left)
   - $1 - \cb{h_t}^2$ — local derivative of $\tanh$ (always in $[0, 1]$, and near $0$ whenever $|h_t| \approx 1$)
 </Eq>
 
@@ -53,8 +44,8 @@ Look at those exact numbers on the default sequence: with `W_h = 0.55`, the back
 In a deep MLP, each layer has its own weight matrix. In an RNN, stepping $k$ steps backwards multiplies by the **exact same matrix** $\cp{W_h}^\top$ over and over:
 
 <Eq
-  words="sensitivity k steps earlier  =  product of k copies of ( tanh slope × recurrent weight )"
-  tex="\frac{\partial \cb{h_T}}{\partial \cb{h_{T-k}}} = \prod_{t=T-k+1}^{T} \operatorname{diag}(1 - \cb{h_t}^2)\,\cp{W_h}^\top"
+  words="\cg{\text{sensitivity } k \text{ steps earlier}} = \text{product of } k \text{ copies of } \big(\text{tanh slope} \times \cp{\text{recurrent weight}}\big)"
+  tex="\cg{\frac{\partial h_T}{\partial h_{T-k}}} = \prod_{t=T-k+1}^{T} \operatorname{diag}(1 - \cb{h_t}^2)\,\cp{W_h}^\top"
 >
   - $\cp{W_h}^\top$ — the same recurrent matrix multiplied $k$ times; its largest singular value (spectral radius $\rho$) governs exponential growth or decay
   - $\operatorname{diag}(1 - \cb{h_t}^2)$ — diagonal $\tanh$ derivative matrix; strictly $\le 1$, pulling gradients downward even when $\rho = 1$
@@ -92,7 +83,7 @@ Vanishing and exploding gradients are not symmetric twins — one has an easy em
 
 <CliffAndLagWidget />
 
-<Callout kind="info" title="Why we need Truncated BPTT — and why we need LSTMs next">
+<Callout kind="note" title="Why we need Truncated BPTT — and why we need LSTMs next">
   Two practical lessons carry straight into modern deep learning. First, storing every intermediate hidden state $h_1 \dots h_T$ for BPTT costs $O(T \cdot H)$ activation memory; **Truncated BPTT** caps the backward graph at the last $K$ steps to save RAM, at the hard price that dependencies longer than $K$ steps receive **zero** direct gradient. Second, gradient clipping tames explosions, but plain `tanh` recurrence still forgets across long lags — which is why Lesson 2 introduces **LSTMs and GRUs**, whose additive cell highway lets gradients travel intact across dozens of steps!
 </Callout>
 

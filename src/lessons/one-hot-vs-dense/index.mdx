@@ -1,13 +1,6 @@
 {/* authored-by: Gemini Antigravity */}
-import { Eq } from '../../components/Eq';
-import { Predict } from '../../components/Predict';
-import { Callout, Deeper } from '../../components/Callout';
-import { Term } from '../../components/Term';
-import { Quiz } from '../../components/Quiz';
 import { OrthogonalityWidget, LookupEquivalenceWidget, SynonymTransferWidget, RepresentationLab } from './Widgets';
 import { questions } from './quiz';
-
-# One-Hot vs Dense Vectors
 
 Neural networks only speak one language: floating-point vectors. Images already arrived as pixel numbers. Audio arrives as pressure waves.
 
@@ -45,10 +38,10 @@ This module treats every word as one item, because it keeps the pictures simple.
 Suppose you take a one-hot row vector $\ca{e_i^\top} \in \mathbb{R}^{1 \times V}$ and multiply it by a learnable weight matrix $\cb{E} \in \mathbb{R}^{V \times d}$ (called the **<Term id="embedding-table">embedding table</Term>**):
 
 <Eq
-  words="embedding vector  =  one-hot selector  ×  embedding table  =  row i of the table"
-  tex="\cg{v_i} = \ca{e_i^\top}\,\cb{E} = \cb{E}[i, :]"
+  words="\cc{\text{embedding vector}} = \ca{\text{one-hot selector}} \times \cb{\text{embedding table}} = \text{row } i \text{ of the } \cb{\text{table}}"
+  tex="\cc{v_i} = \ca{e_i^\top}\,\cb{E} = \cb{E}[i, :]"
 >
-  - $\cg{v_i} \in \mathbb{R}^d$ — the dense $d$-dimensional embedding vector for token ID $i$
+  - $\cc{v_i} \in \mathbb{R}^d$ — the dense $d$-dimensional embedding vector for token ID $i$
   - $\ca{e_i^\top}$ — sparse 1-hot row vector with a single `1` at position $i$ and $V - 1$ zeros
   - $\cb{E} \in \mathbb{R}^{V \times d}$ — learnable **embedding matrix** storing one dense row per symbol
 </Eq>
@@ -83,7 +76,7 @@ Test all four encodings live below.
 
 <SynonymTransferWidget />
 
-<Callout kind="info" title="Wait — where do those dense coordinates come from?">
+<Callout kind="note" title="Wait — where do those dense coordinates come from?">
   In this lesson we handed the classifier clean pretrained coordinates to prove *why* geometry beats sparsity. Nobody types 768 coordinates for 50,000 words by hand! In <LessonLink to="word-embeddings">**Word Embeddings**</LessonLink>, we will train an embedding table completely from scratch from raw unlabelled text so the geometry emerges by itself.
 </Callout>
 

@@ -1,13 +1,6 @@
 {/* authored-by: Gemini Antigravity */}
-import { Eq } from '../../components/Eq';
-import { Predict } from '../../components/Predict';
-import { Callout, Deeper } from '../../components/Callout';
-import { Term } from '../../components/Term';
-import { Quiz } from '../../components/Quiz';
 import { TemperatureFocusWidget, CircleUniformityWidget, ContrastiveLab } from './Widgets';
 import { questions } from './quiz';
-
-# Contrastive Learning & Representation Spaces
 
 Word2Vec gave us dense embeddings for **single words**. What if we want one unified vector space for **entire sentences**, **whole photographs**, or even **images and text together** (like OpenAI’s CLIP, where searching `"a golden retriever on a skateboard"` retrieves the exact matching photograph with zero task-specific labels)?
 
@@ -24,7 +17,7 @@ Enter **<Term id="contrastive-learning">contrastive learning</Term>** (SimCLR, M
 Divide every pairwise cosine similarity $\ca{a_i} \cdot \cb{b_j}$ by a scalar **temperature** $\cc{\tau} \gt 0$, and compute cross-entropy to pick diagonal match $j = i$:
 
 <Eq
-  words="InfoNCE loss  =  cross-entropy of picking the true match i out of all B candidates at temperature τ"
+  words="\text{InfoNCE loss} = \text{cross-entropy of picking the true match } (\ca{a_i}, \cb{b_i}) \text{ out of all } B \text{ candidates at temperature } \cc{\tau}"
   tex="\mathcal{L}_{\text{InfoNCE}} = -\frac{1}{B}\sum_{i=1}^{B} \log \frac{\exp(\ca{a_i}\cdot\cb{b_i} / \cc{\tau})}{\sum_{j=1}^{B} \exp(\ca{a_i}\cdot\cb{b_j} / \cc{\tau})}"
 >
   - $\ca{a_i}, \cb{b_i}$ — L2-normalised embeddings of the $i$-th matching pair (e.g., image $i$ and caption $i$)
@@ -75,7 +68,7 @@ In-batch InfoNCE only sees negatives that happen to land inside the same mini-ba
 - At `B = 512`: **99.4%** chance — why SimCLR trains with `B = 4,096` and CLIP with `B = 32,768`!
 - **MoCo’s clever bypass:** instead of keeping 4,096 full encoder activation graphs in GPU VRAM, maintain a **FIFO queue** of $Q$ precomputed embeddings from a slow-moving momentum encoder. You only backpropagate through a tiny active batch (`B = 64`, **0.63 GiB** VRAM) while still contrasting against thousands of negatives!
 
-<Callout kind="info" title="Embeddings complete: the bridge to sequence models">
+<Callout kind="note" title="Embeddings complete: the bridge to sequence models">
   Across <ModuleRef id="embeddings" short /> you went from sparse orthogonal one-hot vectors (`one-hot-vs-dense`), to Word2Vec learning geometry from co-occurrence (`word-embeddings`), to shaping entire multimodal hyperspheres with InfoNCE (`contrastive-learning`). Note also that **autoencoders and VAEs** — another major representation-learning family — already have their own dedicated deep-dive in **<ModuleRef id="generative" short />**! Next up is **<ModuleRef id="sequences" />** (RNNs, LSTMs, and Seq2Seq Attention), tracing the exact path that led to Transformers.
 </Callout>
 

@@ -96,9 +96,16 @@ So the plane is sliced into strips, at right angles to $\mathbf{w}$, where the t
 
 The neuron's decision flips at exactly one of those strips: the one where the evidence and the baseline exactly cancel, and $z$ is zero. That strip is the **<Term id="decision-boundary">decision boundary</Term>**. Write "the tally is zero" in symbols and you get its equation:
 
-$$
-\mathbf{w}\cdot\mathbf{x} + b = 0
-$$
+<Eq
+  words="\ca{\text{weights}} \cdot \text{input} + \cc{\text{bias}} = 0"
+  tex="\ca{\mathbf{w}}\cdot\mathbf{x} + \cc{b} = 0"
+>
+
+- $\ca{\mathbf{w}}$ — the **weight vector**, perpendicular to the boundary and pointing towards the "fire" side
+- $\mathbf{x}$ — any **input point** sitting right on the boundary line
+- $\cc{b}$ — the **bias**, which slides the line back and forth without rotating it
+
+</Eq>
 
 In two dimensions, that's a straight line. Everything follows from that picture:
 
@@ -116,11 +123,19 @@ Press "Let gradient descent do it" and the line finds its own way. You'll study 
 
 For a sigmoid neuron trained with cross-entropy, the chain rule gives the gradient of the loss for one example as
 
-$$
-\frac{\partial\, \text{loss}}{\partial \mathbf{w}} = \underbrace{(a - y)}_{\text{how wrong}} \; \underbrace{\mathbf{x}}_{\text{the input}}
-$$
+<Eq
+  words="\cg{\text{gradient on weights}} = \big(\cp{\text{prediction}} - \cb{\text{true label}}\big) \times \text{input}"
+  tex="\cg{\frac{\partial\, \text{loss}}{\partial \mathbf{w}}} = \underbrace{(\cp{a} - \cb{y})}_{\text{how wrong}} \; \underbrace{\mathbf{x}}_{\text{the input}}"
+>
 
-where $a$ is the neuron's output and $y$ is the correct label (0 or 1). Gradient descent moves $\mathbf{w}$ the *opposite* way. So each example tugs the weight vector **towards itself** if it's class 1 and the neuron said too little, and **away from itself** if it's class 0 and the neuron said too much — harder the more wrong the neuron was. Correctly classified, confident examples barely tug at all.
+- $\cg{\partial\,\text{loss}/\partial \mathbf{w}}$ — the **gradient**: which way nudging the weights raises the loss
+- $\cp{a}$ — the neuron's **predicted probability** (from 0 to 1)
+- $\cb{y}$ — the **true label** (0 or 1)
+- $\mathbf{x}$ — the **input vector** for this example
+
+</Eq>
+
+Gradient descent moves $\mathbf{w}$ the *opposite* way. So each example tugs the weight vector **towards itself** if it's class 1 and the neuron said too little, and **away from itself** if it's class 0 and the neuron said too much — harder the more wrong the neuron was. Correctly classified, confident examples barely tug at all.
 
 That's the entire learning rule: misclassified points pull the arrow, and the line swings round to put them on the right side.
 

@@ -1,10 +1,20 @@
 # Roadmap & Progress
 
-_Last updated after the V3 Intuition-First Upgrades (`docs/improvements_v3.md`, V3-1–V3-8). **`docs/CURRICULUM_PLAN.md` (WP0–WP9), v2 plan (`docs/V2_PLAN.md`, V2-WP1–WP6), V1 tasks (A1–A4, B1–B3), `docs/SERVING_LESSON_PLAN.md` (S1–S6), `docs/BACKPROP_BRIDGE_PLAN.md` (B1–B6), and `docs/improvements_v3.md` (V3-1–V3-8) are all complete.** The site has **21 modules (0–20), 83 lessons**, 66 sourced history cards, 12 timeline milestones, and **191 passing test files (834 tests)**._
+_Last updated after **Audit V4 `AP-1`** (`docs/ATTACK_PLAN_V4.md`, Wave 1 in progress; `AP-2` – `AP-16` next). The site has **21 modules (0–20), 83 lessons**, 66 sourced history cards, 12 timeline milestones, and **192 passing test files (848 tests)**._
 
 ## Current state (read this first if you're picking up mid-session)
 
-**Next active plan (owner-approved):** [`docs/ATTACK_PLAN_V4.md`](ATTACK_PLAN_V4.md) (**`AP-1` – `AP-16`**, 5 waves) — full 83-lesson audit remediation (silent MDX/UI/quiz bugs + regression guardrails, math/engine accuracy & fairness fixes, canonical curriculum reorders & transition bridges, Feynman prose unification across the 16 compressed lessons, 8 flagship 3Blue1Brown visual upgrades, missing labs, and platform curiosity UX).
+**Active plan (owner-approved):** [`docs/ATTACK_PLAN_V4.md`](ATTACK_PLAN_V4.md) (**`AP-1` done; `AP-2` – `AP-16` remaining**, 5 waves) — full 83-lesson audit remediation.
+
+- **Done [Gemini Antigravity]:** **Audit V4 `AP-1`** — fixed all silent MDX/KaTeX/component rendering defects across 25 lesson MDX files:
+  - Fixed blank `<Predict>` in `open-questions` (string `options`, `answer={1}`, MDX children explanation).
+  - Wrapped all 22 bare `<Eq words="…">` strings in `\text{…}` with colour-matched macros, escaping `%` as `\%` in `images-as-tensors` (fixing KaTeX truncation at `21%`).
+  - Replaced non-gradient `\cg` (magenta) colour-macro misuse across `images-as-tensors`, `word-embeddings`, `convolution`, `object-detection`, `one-hot-vs-dense`, `lstms-grus`, `seq2seq-attention`, `clustering-pca`, `cnns`, and `similarity-search`.
+  - Removed all 18 duplicate `# Title` H1 headings (already rendered by `LessonPage.tsx`) and redundant manual imports of globally injected MDX components.
+  - Replaced all 11 invalid `<Callout kind="info"|"warn">` props with `<Insight>`, `<Misconception>`, or `<Callout kind="note">`.
+  - Added full symbol legends to self-closing `<Eq />` blocks (`matrices`, `network-playground`, `gradient-descent`), added missing legend symbols (`activation-functions`, `optimizers`), and upgraded `neuron` decision-boundary and learning-rule `$$` equations to `<Eq>` with `words` and colour-matched legends.
+  - Verified with `192` test files (`848` tests), `npm run build`, `0` watermark matches in `dist/`, both `check-pages.cjs` passes (default + matrix at 1300px & 390px), and Playwright screenshots of `open-questions` `<Predict>` and `images-as-tensors` `<Eq>` in Words-first mode.
+- **Next:** `AP-2` (widget UI bugs, ignored quiz tolerances, invalid quiz `concepts`, Glossary `aka` search, `linalg.ts` error string, raw links & British spelling), then `AP-3` (permanent regression guardrails).
 
 **Previously completed plans:** `docs/improvements_v3.md` (V3-1–V3-8), `docs/BACKPROP_BRIDGE_PLAN.md` (B1–B6), `docs/SERVING_LESSON_PLAN.md` (S1–S6), the V1 tasks (A1–A4, B1–B3), the v2 Release Plan (`docs/V2_PLAN.md`, V2-WP1–WP6), and `docs/CURRICULUM_PLAN.md` (WP0–WP9) are all ticked and pushed. Unapproved ideas for later live in `docs/Future_Ideas.md`.
 

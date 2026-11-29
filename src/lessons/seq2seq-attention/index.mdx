@@ -1,15 +1,6 @@
 {/* authored-by: Gemini Antigravity */}
-import { Eq } from '../../components/Eq';
-import { Predict } from '../../components/Predict';
-import { Callout, Deeper } from '../../components/Callout';
-import { Term } from '../../components/Term';
-import { Quiz } from '../../components/Quiz';
-import { LabJob, ForReal } from '../../components/LabJob';
-import { HistoryCard } from '../../components/HistoryCard';
 import { BottleneckWidget, AlignmentHeatmapWidget, ParallelismWidget, Seq2SeqLab } from './Widgets';
 import { questions } from './quiz';
-
-# Encoder–Decoder and Early Attention
 
 In Lesson 2, LSTMs and GRUs solved vanishing gradients. Suddenly neural networks could read a whole sentence without forgetting the opening subject. The next grand challenge was **<Term id="seq2seq">Sequence-to-Sequence (Seq2Seq)</Term>** transduction — machine translation, summarisation, speech-to-text — where the input and output don’t even have the same length or word order (`"the black cat"` → `"le chat noir"`).
 
@@ -36,17 +27,17 @@ Even with a `d = 16` summary vector, fixed-bottleneck accuracy plunges from **`1
 
 In 2015, Bahdanau, Cho & Bengio had the insight that changed AI forever: **why throw away $h_1, h_2, \dots, h_{S-1}$?!**
 
-Keep **all $S$ encoder hidden states** $\ca{h_1 \dots h_S}$ on the table. At every single decoder step $t$, let the decoder’s current state $\cb{s_t}$ ask a soft question over every source word, turn those compatibility scores into softmax weights $\cc{\alpha_{t,s}}$, and blend a fresh **context vector** $\cg{c_t}$ tailored to the exact word being translated right now (**<Term id="cross-attention">cross-attention</Term>**):
+Keep **all $S$ encoder hidden states** $\ca{h_1 \dots h_S}$ on the table. At every single decoder step $t$, let the decoder’s current state $\cb{s_t}$ ask a soft question over every source word, turn those compatibility scores into softmax weights $\cc{\alpha_{t,s}}$, and blend a fresh **context vector** $\cp{c_t}$ tailored to the exact word being translated right now (**<Term id="cross-attention">cross-attention</Term>**):
 
 <Eq
-  words="alignment shares  =  softmax( compatibility(decoder state, each encoder state) );   context  =  weighted sum of encoder states"
-  tex="\cc{\alpha_{t,s}} = \frac{\exp(e_{t,s} / \tau)}{\sum_{k=1}^{S} \exp(e_{t,k} / \tau)}, \qquad \cg{c_t} = \sum_{s=1}^{S} \cc{\alpha_{t,s}}\,\ca{h_s}"
+  words="\cc{\text{alignment shares}} = \operatorname{softmax}\!\big(\text{compatibility}(\cb{\text{decoder state}},\, \ca{\text{each encoder state}})\big); \quad \cp{\text{context}} = \text{weighted sum of } \ca{\text{encoder states}}"
+  tex="\cc{\alpha_{t,s}} = \frac{\exp(e_{t,s} / \tau)}{\sum_{k=1}^{S} \exp(e_{t,k} / \tau)}, \qquad \cp{c_t} = \sum_{s=1}^{S} \cc{\alpha_{t,s}}\,\ca{h_s}"
 >
   - $\ca{h_1 \dots h_S}$ — all $S$ encoder hidden states (memory grows linearly as $O(S \cdot d)$!)
   - $e_{t,s}$ — compatibility score between decoder query $\cb{s_t}$ and encoder state $\ca{h_s}$:
     - **Bahdanau (2015, additive):** $e_{t,s} = v^\top \tanh(W_s \cb{s_t} + W_h \ca{h_s} + b)$
     - **Luong (2015, multiplicative / dot-product):** $e_{t,s} = \cb{s_t}^\top \ca{h_s}$
-  - $\cg{c_t}$ — the custom context vector handed to the decoder at step $t$
+  - $\cp{c_t}$ — the custom context vector handed to the decoder at step $t$
 </Eq>
 
 <Predict
@@ -80,7 +71,7 @@ Compare all three architectures across sequence lengths `L = 64 → 2,048` below
 
 At `L = 512` tokens, **LSTM + Cross-Attention** still executes **`1,024` sequential steps (`85.07 ms`)**, while removing recurrence for a parallel **Transformer** drops sequential depth to **`1`** and forward-step latency to **`7.75 ms`** (**11× faster**!) — trading $O(L)$ serial waiting for $O(L^2)$ parallel matrix multiplications.
 
-<Callout kind="info" title="Sequence models complete: the bridge to transformers">
+<Callout kind="note" title="Sequence models complete: the bridge to transformers">
   You now know the exact historical chain that produced modern LLMs: **vanilla RNNs** introduced weight sharing across time but hit the $\rho^k$ vanishing wall (`rnns`); **LSTMs and GRUs** added a gated cell highway that conquered vanishing gradients (`lstms-grus`); **Encoder–Decoder + Cross-Attention** broke the fixed-vector bottleneck (`seq2seq-attention`) — leaving only $O(L)$ sequentiality standing in the way of **<ModuleRef id="transformers" />**, where attention replaces recurrence completely!
 </Callout>
 

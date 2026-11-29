@@ -1,13 +1,6 @@
 {/* authored-by: Gemini Antigravity */}
-import { Eq } from '../../components/Eq';
-import { Predict } from '../../components/Predict';
-import { Callout, Deeper } from '../../components/Callout';
-import { Term } from '../../components/Term';
-import { Quiz } from '../../components/Quiz';
 import { MetricBattleWidget, IvfExplorerWidget, LshCurveWidget, VectorIndexLab } from './Widgets';
 import { questions } from './quiz';
-
-# Similarity Search
 
 <LessonLink to="rag">Retrieval, in the RAG lesson</LessonLink>, starts with a question this lesson answers: given ten million vectors, how do you find the nearest ones without checking them all?
 
@@ -27,11 +20,11 @@ What happens when your database grows to **10 million** 1,536D embeddings?
 Before indexing anything, you have to pick a similarity score. Expand the squared Euclidean distance between two **unit-length** vectors ($\|\ca{a}\| = \|\cb{b}\| = 1$):
 
 <Eq
-  words="squared L2 distance on the unit sphere  =  2 × (1 − cosine similarity)"
-  tex="\|\ca{a} - \cb{b}\|^2 = \|\ca{a}\|^2 + \|\cb{b}\|^2 - 2\,\ca{a}\cdot\cb{b} = 2\bigl(1 - \cg{\cos(\ca{a}, \cb{b})}\bigr)"
+  words="\text{squared } L_2 \text{ distance on the unit sphere} = 2 \times \big(1 - \cc{\text{cosine similarity}}\big)"
+  tex="\|\ca{a} - \cb{b}\|^2 = \|\ca{a}\|^2 + \|\cb{b}\|^2 - 2\,\ca{a}\cdot\cb{b} = 2\bigl(1 - \cc{\cos(\ca{a}, \cb{b})}\bigr)"
 >
   - $\ca{a}, \cb{b}$ — two L2-normalised embedding vectors ($\|\ca{a}\| = \|\cb{b}\| = 1$)
-  - $\cg{\cos(\ca{a}, \cb{b})} = \ca{a}\cdot\cb{b}$ — cosine similarity (identical to the dot product when both vectors have length 1)
+  - $\cc{\cos(\ca{a}, \cb{b})} = \ca{a}\cdot\cb{b}$ — cosine similarity (identical to the dot product when both vectors have length 1)
 </Eq>
 
 That identity is why vector databases love normalising embeddings once at write time: on the unit sphere, **maximising Cosine similarity, maximising Dot Product, and minimising Euclidean distance always return the exact same top-$k$ list!** Without normalisation, long vectors hijack Dot Product — watch it happen live below.
@@ -71,9 +64,10 @@ Try sliding `nprobe` from `1` to `6` below.
 A classic alternative is **<Term id="lsh">Locality-Sensitive Hashing (SimHash)</Term>**: slice space with $b$ random hyperplanes through the origin and record a $b$-bit signature (`1` if on the positive side, `0` if negative). Two vectors separated by angle $\theta$ land on the same side of one random hyperplane with exact probability $1 - \theta / \pi$, so across $L$ independent $b$-bit tables:
 
 <Eq
-  words="P(candidate match in at least one table)  =  1 − (1 − (1 − θ/π)^b)^L"
-  tex="\cg{P_{\text{hit}}}(\theta) = 1 - \Bigl(1 - \bigl(1 - \tfrac{\ca{\theta}}{\pi}\bigr)^{\cb{b}}\Bigr)^{\cc{L}}"
+  words="\cp{P(\text{candidate match in at least one table})} = 1 - \Big(1 - \big(1 - \tfrac{\ca{\text{angle}}}{\pi}\big)^{\cb{\text{bits}}}\Big)^{\cc{\text{tables}}}"
+  tex="\cp{P_{\text{hit}}}(\ca{\theta}) = 1 - \Bigl(1 - \bigl(1 - \tfrac{\ca{\theta}}{\pi}\bigr)^{\cb{b}}\Bigr)^{\cc{L}}"
 >
+  - $\cp{P_{\text{hit}}}(\ca{\theta})$ — probability that two vectors separated by angle $\ca{\theta}$ collide in at least one hash table
   - $\ca{\theta}$ — angle between query and database vector in radians ($0$ to $\pi$)
   - $\cb{b}$ — hash bits per table (more bits = tighter buckets, fewer false positives)
   - $\cc{L}$ — independent hash tables (more tables = higher recall on close pairs)
@@ -83,9 +77,9 @@ Shape the collision S-curve below.
 
 <LshCurveWidget />
 
-<Callout kind="info" title="Honest benchmark: IVF vs LSH (and HNSW in production)">
+<Insight title="Honest benchmark: IVF vs LSH (and HNSW in production)">
   On our exact 600 × 16D benchmark (60 held-out queries), **IVF (`nlist = 32, nprobe = 6`)** hits **91.3% Recall@5** by scanning **24.5%** (**4.1× faster**), beating **LSH (`b = 6, L = 16`)**, which needs **29.3%** scan (**3.4× faster**) for **90.7% Recall@5**. Why? Because k-Means adapts its boundaries to real clusters instead of slicing blindly with random planes. Modern databases also use **HNSW** (a multi-layer proximity graph, like an expressway skip-list over vectors) for even higher recall at `< 1%` scan, plus **<Term id="product-quantization">Product Quantisation (PQ)</Term>** — splitting each 1,536D vector into 64 sub-vectors and replacing each sub-vector with a 1-byte centroid ID, crushing 10M vectors from **57.22 GiB** down to **0.60 GiB** (**96× smaller!**).
-</Callout>
+</Insight>
 
 ---
 

@@ -1,13 +1,6 @@
 {/* authored-by: Gemini Antigravity */}
-import { Eq } from '../../components/Eq';
-import { Predict } from '../../components/Predict';
-import { Callout, Deeper } from '../../components/Callout';
-import { Term } from '../../components/Term';
-import { Quiz } from '../../components/Quiz';
 import { PixelTensorWidget, ColorSpaceWidget, AliasingWidget, VisionPreprocessorLab } from './Widgets';
 import { questions } from './quiz';
-
-# Images as Tensors
 
 To your eyes, a photograph of a yellow sun over a green meadow is an effortless scene. To a computer — and to every neural network ever built — it is nothing but a giant brick of numbers.
 
@@ -26,13 +19,13 @@ Click around the `12×12` sprites below and mute individual channels. Notice how
 Notice the memory jump in the calculator at the bottom of the widget. A single uncompressed 4K UHD frame (`2160 × 3840 × 3`) is **24.88 MB** in `uint8` — and quadruples to **94.92 MiB** the instant you cast it to `FP32`! Likewise, a standard ImageNet training batch of `64 × 3 × 224 × 224` takes **36.75 MiB** in `FP32` versus **18.375 MiB** in `FP16` (just for the input batch, before storing a single intermediate feature map).
 
 <Eq
-  words="batch tensor memory  =  batch size × channels × height × width × bytes per number"
-  tex="\ca{\text{Bytes}} = \cb{N} \cdot \cc{C} \cdot \cg{H} \cdot \cp{W} \cdot \cv{b}"
+  words="\ca{\text{batch tensor memory}} = \cb{\text{batch size}} \times \cc{\text{channels}} \times \cp{\text{height}} \times \cp{\text{width}} \times \cv{\text{bytes per number}}"
+  tex="\ca{\text{Bytes}} = \cb{N} \cdot \cc{C} \cdot \cp{H} \cdot \cp{W} \cdot \cv{b}"
 >
   - $\ca{\text{Bytes}}$ — exact raw memory footprint (divide by $1024^2 = 1,048,576$ for MiB)
   - $\cb{N}$ — number of images in the mini-batch
-  - $\cc{C}$ — number of channels (`3` for RGB, `1` for grayscale)
-  - $\cg{H}, \cp{W}$ — image height and width in pixels
+  - $\cc{C}$ — number of channels (`3` for RGB, `1` for greyscale)
+  - $\cp{H}, \cp{W}$ — image height and width in pixels
   - $\cv{b}$ — bytes per scalar (`1` for `uint8`, `2` for `FP16`/`BF16`, `4` for `FP32`)
 </Eq>
 
@@ -40,16 +33,16 @@ Notice the memory jump in the calculator at the bottom of the widget. A single u
 
 ## 2. Colour spaces: why your eyes — and shadows — disagree with RGB
 
-Suppose you want to convert a colour image to grayscale. The obvious formula is the unweighted mean $(R + G + B)/3$. Wait — test that on pure Red `[255, 0, 0]`, pure Green `[0, 255, 0]`, and pure Blue `[0, 0, 255]`: naive averaging gives every single one of them the exact same grey (`85.0`)!
+Suppose you want to convert a colour image to greyscale. The obvious formula is the unweighted mean $(R + G + B)/3$. Wait — test that on pure Red `[255, 0, 0]`, pure Green `[0, 255, 0]`, and pure Blue `[0, 0, 255]`: naive averaging gives every single one of them the exact same grey (`85.0`)!
 
 Look at a pure green LED next to a pure blue LED at the same power: your eyes scream that green is dazzlingly brighter than blue. Human M-cones and L-cones peak right in the yellow-green band, so broadcast and vision standards use **<Term id="luminance">Rec. 709 luminance</Term>**:
 
 <Eq
-  words="perceived brightness  =  21% Red  +  72% Green  +  7% Blue"
-  tex="\ca{Y} = 0.2126\,\cb{R} + 0.7152\,\cg{G} + 0.0722\,\cc{B}"
+  words="\cp{\text{perceived brightness}} = 21\%\,\cv{\text{Red}} + 72\%\,\cc{\text{Green}} + 7\%\,\ca{\text{Blue}}"
+  tex="\cp{Y} = 0.2126\,\cv{R} + 0.7152\,\cc{G} + 0.0722\,\ca{B}"
 >
-  - $\ca{Y}$ — perceptual luminance (0 = black, 255 = pure white)
-  - $\cb{R}, \cg{G}, \cc{B}$ — red, green, and blue channel intensities
+  - $\cp{Y}$ — perceptual luminance (0 = black, 255 = pure white)
+  - $\cv{R}, \cc{G}, \ca{B}$ — red, green, and blue channel intensities
 </Eq>
 
 Under Rec. 709, pure Green has luminance **182.4**, pure Red **54.2**, and pure Blue just **18.4** — Green looks **9.9× brighter** to human eyes than Blue!
@@ -82,7 +75,7 @@ Try it yourself on all three patterns below.
 
 That catastrophic failure is **<Term id="aliasing">spatial aliasing</Term>**. Whenever an image contains detail finer than the new pixel spacing (above the Nyquist limit), blind point-sampling folds high-frequency stripes into bogus solid blocks or shimmering moiré fringes. The fix is to **low-pass filter (average) each $s \times s$ block first** before keeping one pixel per block — which is why real libraries (`PIL.Image.Resampling.BOX` / `LANCZOS`, `cv2.INTER_AREA`, PyTorch `antialias=True`) integrate neighbourhoods instead of striding blindly.
 
-<Callout kind="info" title="Why we normalise inputs to float — and why uint8 breaks z-scoring">
+<Callout kind="note" title="Why we normalise inputs to float — and why uint8 breaks z-scoring">
   Neural networks want centred, unit-scale inputs (`mean ≈ 0`, `SD ≈ 1`), typically using dataset channel means and standard deviations (such as ImageNet’s `mean = [0.485, 0.456, 0.406]`, `std = [0.229, 0.224, 0.225]`). That immediately creates **negative** pixel values — which an unsigned `uint8` tensor cannot store! Casting to `FP16` or `FP32` *before* subtracting the mean is mandatory.
 </Callout>
 

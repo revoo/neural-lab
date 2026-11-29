@@ -52,9 +52,15 @@ So "what does this connection do?" has a precise answer for any particular input
 The second question is called **<Term id="ablation">ablation</Term>**: switch a neuron off (force its output to zero) and measure the damage. Click a hidden neuron and press **Switch this neuron off**; the inspector tells you the accuracy with and without it. Or tick **Show importance** to label every hidden neuron with the accuracy it costs to lose it.
 
 <Eq
-  words="\text{importance of a neuron} = \text{accuracy with it} - \text{accuracy without it}"
+  words="\text{importance of neuron } j = \text{accuracy with it} - \text{accuracy with } \cb{\text{its output}} = 0"
   tex="\text{importance}(j) = \text{acc}(\text{network}) - \text{acc}(\text{network with } \cb{a_j} = 0)"
-/>
+>
+
+- $j$ — the **hidden neuron** being switched off (ablated)
+- $\cb{a_j}$ — neuron $j$'s **output activation**, clamped to zero during the ablation test
+- $\text{acc}(\ldots)$ — the network's **classification accuracy** on the dataset
+
+</Eq>
 
 <Predict
   question="Your 3-neuron circle network is at 100%. You switch off **one** of the three hidden neurons. Roughly what happens?"

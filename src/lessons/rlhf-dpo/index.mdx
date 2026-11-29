@@ -2,8 +2,6 @@
 import { RewardHackingExplorer, DpoLossExplorer, LiveDpoTrainer, AlignmentLab } from './Widgets';
 import { questions } from './quiz';
 
-# RLHF & Direct Preference Optimisation (DPO)
-
 A freshly pretrained language model has read much of the internet, yet it is a terrible assistant. Ask it *"Explain why the sky is blue"* and it might continue with *"Explain why the grass is green. Exercise 3: …"* because it was trained only to predict the next token of internet documents.
 
 **Supervised fine-tuning (SFT)** on curated question–answer pairs gets you surprisingly far — yet SFT only tells the model *one* acceptable way to answer. It never explicitly teaches the model what *not* to say, nor how to rank a crisp, accurate explanation above a sycophantic wall of fluff or a plausible-sounding myth.

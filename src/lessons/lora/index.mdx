@@ -2,8 +2,6 @@
 import { LowRankWorkshop, LoraMemoryCalc, LiveLoraTrainer, LoraBudgetLab } from './Widgets';
 import { questions } from './quiz';
 
-# LoRA & Low-Rank Fine-Tuning
-
 Suppose you have downloaded **Llama-3 8B** — 8 billion weights occupying **15 GiB** in BF16 — and you want to fine-tune it on your company’s support tickets or SQL dialect. You rent a shiny **80 GiB H100**, load the model, hit `train()`, and immediately crash with **`CUDA Out Of Memory`**.
 
 Wait — how can a **15 GiB** model overflow an **80 GiB** GPU before you even feed in a batch of text?
