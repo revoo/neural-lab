@@ -105,27 +105,6 @@ export const questions: Question[] = [
     ],
   },
   {
-    id: 'pg.ppo-clip',
-    kind: 'choice',
-    concepts: ['ppo'],
-    prompt: 'What does PPO’s clip actually do?',
-    options: [
-      {
-        text: 'When a sample’s probability ratio has already moved more than ε in the direction its advantage wants, that sample’s gradient is switched off, so reusing a batch can’t push the policy far from the one that collected it.',
-        correct: true,
-        why: 'Inside [1 − ε, 1 + ε] PPO is the ordinary policy gradient. Outside it, in the direction of improvement, the objective goes flat.',
-      },
-      {
-        text: 'It clips the gradient’s length, like gradient clipping in supervised learning.',
-        why: 'PPO clips the probability ratio inside the objective, per sample, and only on one side. Gradient-norm clipping is a different (and complementary) trick.',
-      },
-      {
-        text: 'It clips the rewards to the range [−1, 1].',
-        why: 'Reward clipping was used in DQN on Atari; PPO’s clip is on π_new(a)/π_old(a), not on rewards.',
-      },
-    ],
-  },
-  {
     id: 'pg.order',
     kind: 'order',
     concepts: ['actor-critic', 'policy-gradient'],

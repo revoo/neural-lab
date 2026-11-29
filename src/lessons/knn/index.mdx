@@ -10,7 +10,15 @@ What if you refuse to compress anything? Store the training dataset verbatim. Wh
 
 That algorithm is **<Term id="knn">k-nearest neighbours</Term>** (kNN). Training time is literally **zero** (it just remembers the data — which is why it's called a **lazy**, non-parametric learner). And because it makes no assumption that the boundary is a straight line or a circle, it can trace arbitrarily twisted shapes out of the box.
 
-Of course, there is no free lunch: because kNN relies 100% on distances, *anything* that corrupts distance breaks kNN immediately. Let's watch both its magic and its two fatal traps in action.
+Of course, there is no free lunch: because kNN relies 100% on distances, *anything* that corrupts distance breaks kNN immediately.
+
+<Analogy title="Polling the nearest houses on a pinboard">
+
+Imagine guessing which parish a newly built house belongs to without a map, using only a pinboard of already-labelled houses. You walk to the $k$ nearest pins and let them vote. Asking just $k = 1$ neighbour means a single quirky household on the border can mislead you; asking $k = 45$ pulls in half the town and washes out local streets. And if someone plotted north–south distance in metres while plotting east–west distance in kilometres, "nearest" would collapse along one axis.
+
+</Analogy>
+
+Let's watch both its magic and its two fatal traps in action.
 
 ## Distance, voting, and the bias–variance dial $k$
 

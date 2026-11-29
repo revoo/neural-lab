@@ -8,7 +8,13 @@ In <LessonLink to="knn">the k-nearest neighbours lesson</LessonLink>, k-nearest 
 
 Enter the undisputed workhorse of tabular machine learning: **<Term id="decision-tree">decision trees</Term>** — and the two ensemble families built out of them, **<Term id="random-forest">Random Forests</Term>** and **<Term id="gradient-boosting">Gradient Boosted Trees</Term>** (XGBoost, LightGBM, CatBoost).
 
-A decision tree plays Twenty Questions. At each node it asks one axis-aligned yes/no question ("is $x_1 \le 5.19$?"), splits the rows into a left bucket and a right bucket, and repeats until the buckets are pure or a depth limit stops it. Notice two superpowers that fall out for free:
+<Analogy title="A game of Twenty Questions">
+
+A decision tree plays Twenty Questions against a table of rows. Instead of measuring rulers or drawing tilted lines, each node asks one axis-aligned yes/no question — *"is $x_1 \le 5.19$?"* — sorting the rows into a left bucket and a right bucket, then repeating until the buckets are pure or a depth limit stops it. Because every question asks only *"above or below a single cutoff?"*, rescaling a column simply rescales its cutoff, and useless noise columns are quietly skipped.
+
+</Analogy>
+
+Notice two superpowers that fall out for free:
 
 - **Scale invariance:** multiply a column by 1,000, and every threshold simply multiplies by 1,000. The splits and predictions are identical to the last decimal place.
 - **Built-in feature selection:** if a column is pure random noise, splitting on it barely improves bucket purity, so the greedy search skips it.

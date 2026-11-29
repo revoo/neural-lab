@@ -1389,6 +1389,8 @@ const HINTS: Record<LabBriefId, string> = {
     "Each episode is 8 to 40 noisy steps. A Monte-Carlo return adds up the noise of every remaining step, so the push for an early step is mostly noise. Which estimator judges a step by its own reward plus the critic’s estimate of where it landed?",
 };
 
+const PG_BRIEFS = LAB_BRIEFS.slice(0, 2);
+
 export function PGLab() {
   const [save, setSave] = useState<LabSave>(() => loadLab());
   const [briefIdx, setBriefIdx] = useState(0);
@@ -1396,7 +1398,7 @@ export function PGLab() {
   const [showHint, setShowHint] = useState(false);
   const [showOpt, setShowOpt] = useState(false);
 
-  const brief = LAB_BRIEFS[briefIdx];
+  const brief = PG_BRIEFS[briefIdx];
   const entry = save[brief.id];
   const cfg = entry.cfg;
   const result =
@@ -1450,7 +1452,7 @@ export function PGLab() {
       wide
       caption={
         <>
-          Three briefs, one engine: a softmax policy trained by the policy
+          Two briefs, one engine: a softmax policy trained by the policy
           gradient. You choose <strong>what to subtract</strong> from the reward
           before pushing (the estimator) and <strong>how hard to push</strong>{" "}
           (the step size α). Critics and baselines all learn at rate β = 0.1.
@@ -1467,7 +1469,7 @@ export function PGLab() {
           setShowHint(false);
           setShowOpt(false);
         }}
-        options={LAB_BRIEFS.map((b, i) => ({
+        options={PG_BRIEFS.map((b, i) => ({
           value: i,
           label: `${save[b.id].solved ? "✓ " : ""}${b.title.split(" · ")[0]}`,
         }))}
@@ -1591,7 +1593,7 @@ export function PGLab() {
             </div>
             <div className="live-note">
               {result.pass
-                ? `It works: ${ESTIMATOR_LABELS[cfg.est].toLowerCase()} at α = ${cfg.alpha} reaches ${fmtScore(result.score)}. ${briefIdx < 2 ? "On to the next brief — or look for a better setting." : "That completes the lab."}`
+                ? `It works: ${ESTIMATOR_LABELS[cfg.est].toLowerCase()} at α = ${cfg.alpha} reaches ${fmtScore(result.score)}. ${briefIdx < PG_BRIEFS.length - 1 ? "On to the next brief — or look for a better setting." : "That completes the lab."}`
                 : result.score < brief.threshold * (isHall ? 0.5 : 0.75)
                   ? `Far off (${fmtScore(result.score)}). Look at the per-seed numbers: are most seeds failing, or do a few lucky seeds succeed while the rest get stuck?`
                   : `Close (${fmtScore(result.score)}), but not there. Is it the estimator or the step size that’s holding it back? Try neighbouring step sizes first.`}

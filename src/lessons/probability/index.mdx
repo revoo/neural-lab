@@ -136,7 +136,7 @@ Try both extremes in the lab, and press "Sample" a few times at each. At low tem
 
 ## Why this, and not something else?
 
-You've already broken two of the obvious rules in the explorer. Here are five rules side by side on the explorer's starting scores (cat 2.0, dog 1.0, fox 0.1, owl −1.0), judged by the three tests from <LessonLink to="vectors">the vectors lesson</LessonLink>: right meaning, nudgeable by training, cheap at scale.
+You've already broken two tempting rules in the explorer. Below, five ways of turning the explorer's raw scores (cat 2.0, dog 1.0, fox 0.1, owl −1.0) into probabilities face our three tests: valid meaning, clean gradients for training, and speed at scale.
 
 <Predict
   question="Pass each score through its own sigmoid, the S-curve that squashes any number into 0 to 1. What do the four results add up to?"
@@ -154,7 +154,7 @@ Only softmax is positive, adds up to 1, keeps every slope alive and ignores a sh
 
 ## Lab: Calibrate the Forecaster
 
-A forecaster gives each kind of weather a score. Compare the forecast with the observations. Think about which differences between the scores would make their bars line up.
+Your weather model assigns each sky condition a raw logit. Compare its softmax probabilities with the observed weather counts, and tune the score gaps — or the temperature — until the forecast bars line up with reality.
 
 <LabJob>Calibrate a weather model’s forecast against observations of sun, cloud, rain and snow.</LabJob>
 
@@ -162,7 +162,9 @@ A forecaster gives each kind of weather a score. Compare the forecast with the o
 
 <Deeper title="Debrief: read the gaps between scores" tag="Spoiler">
 
-Softmax keeps the ratios when you slide every score by the same amount. That means you can set the sun score to zero and still reach the same forecast. For the fixed scores here, a temperature of 1.7 gives the observation frequencies exactly. In the snow-free case, an exact match would require a zero numerator. A finite score can make the numerator tiny, but it stays positive.
+Because softmax depends only on *differences* between logits, sliding every score up or down by the same constant leaves the forecast unchanged — you can pin Sun to `0` and still match any target distribution cleanly. On the fixed-scores brief, turning the **temperature** up to `1.7` softens the model's overconfidence until it hits the observed weather shares on the nose.
+
+And in the snow-free forecast, notice why you can get arbitrarily close to zero snow without ever hitting *exact* zero: $e^{z}$ is strictly positive for every finite score $z$, so softmax can make a rare event vanishingly unlikely, never mathematically impossible.
 
 </Deeper>
 

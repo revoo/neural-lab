@@ -7,9 +7,7 @@ In <LessonLink to="llm-serving">Serving LLMs</LessonLink>, continuous batching, 
 
 Can you generate **several** tokens per weight read — without changing the big model’s output distribution by even a single bit?
 
----
-
-## 1. The junior drafts, the senior signs off
+## The junior drafts, the senior signs off
 
 Picture a senior editor whose desk is at the far end of a long corridor. Almost all their time goes on walking to the filing room (streaming weights out of VRAM), not reading. Checking five words once they arrive takes almost no longer than checking one.
 
@@ -59,9 +57,7 @@ $$P(\text{emit } y) \;=\; \min(p(y), q(y)) + \max(0, p(y) - q(y)) \;=\; p(y).$$
 Not an approximation — **exact equality** for every distribution $p$ and $q$ (verified to `< 1e-12` in our test suite).
 </MathExhibit>
 
----
-
-## 2. Watch it run on real trained models
+## Watch it run on real trained models
 
 No toy stand-in here: below are **two real character-level GPTs** trained on Grimm’s Fairy Tales — the same storyteller you will build yourself in <LessonLink to="tiny-gpt">Build and Train a Tiny GPT</LessonLink> — plus a zero-cost statistical rival:
 
@@ -73,9 +69,7 @@ Step through live rounds below on held-out fairy-tale openings. At temperature 0
 
 <SpeculativeStepper />
 
----
-
-## 3. Expected speed-up — and two honest twists
+## Expected speed-up — and two honest twists
 
 If every drafted token were accepted independently with probability $\alpha$ (the **<Term id="acceptance-rate">acceptance rate</Term>**) and each draft step cost a fraction $c$ of one target pass, then one round emits a geometric series of accepted tokens plus one guaranteed correction or bonus token:
 
@@ -94,9 +88,7 @@ Running all 48 `(drafter × k × temperature)` settings over 12 distinct held-ou
 1. **The i.i.d. formula over-predicts real tokens per pass — and position behaviour flips with temperature.** At greedy (`T = 0`, small GPT, `k = 5`), mid-word characters accept **79.6%** of the time while word starts after a space accept only **61.1%**, breaking streaks early (`E = 3.02` measured vs `3.31` predicted; at `k = 7`, `3.82` vs `4.23`). At `T = 1.0` sampling, the pattern **reverses**: word-start acceptance (**84–91%**) beats mid-word (**68–75%**) because both models spread mass across the same common starting letters, creating high distribution overlap $\sum \min(p, q)$.
 2. **On your own CPU, speculation makes wall-clock time *worse*.** Across all 48 settings in Node, real CPU wall-clock speed-up runs from **0.34× to 0.83×** — not a single setting beats 1.0×! Our 116 KiB target fits inside CPU cache and is **compute-bound**, so verifying $k$ tokens costs roughly $k$ times one token plus draft work. Our tiny pair teaches the *mechanism*, not production acceptance rates — and proves firsthand that speculative decoding pays **only in the memory-bound regime**.
 
----
-
-## 4. Lab: Tune the draft
+## Lab: Tune the draft
 
 <LabJob>You serve one user at a time on a memory-bound GPU and want faster replies without changing a single output token’s distribution. Choose between a smarter neural draft and a nearly free bigram table, pick lookahead k — and check what your own CPU stopwatch reports.</LabJob>
 
@@ -116,9 +108,7 @@ Production engines like vLLM expose this directly through `--speculative-config`
 
 <HistoryCard id="speculative-decoding" />
 
----
-
-## 5. In code
+## In code
 
 Fifteen lines of plain Python implement the exact accept/reject step and verify by Monte Carlo that 50,000 draws recover $p$ with error `0.0011`:
 
@@ -153,9 +143,7 @@ Empirical:  [0.4511, 0.2994, 0.1493, 0.1002]
 Max |err|:  0.0011
 ```
 
----
-
-## 6. Common misconceptions
+## Common misconceptions
 
 <Misconception title="“Speculative decoding is an approximation that trades quality for speed.”">
 It feels like letting a tiny model guess words must lower output quality. With the accept/reject rule and residual correction $\text{norm}(\max(0, p - q))$, the distribution of every emitted token equals the target model’s $p$ **identically** — greedy outputs match character for character, and stochastic outputs match $p$ to machine precision.
@@ -164,8 +152,6 @@ It feels like letting a tiny model guess words must lower output quality. With t
 <Misconception title="“A smarter draft model always gives a bigger speed-up.”">
 Net speed-up is $E / (k \cdot c + 1)$. Raising acceptance $\alpha$ only pays if it outruns the extra draft cost $k \cdot c$. In the lab above, a nearly free bigram table (`c = 0.01`) beat a much smarter 5,424-parameter neural draft (`c = 0.127`) at every temperature.
 </Misconception>
-
----
 
 ## Check your understanding
 

@@ -23,11 +23,15 @@ Line C wins clearly: on 200 fresh points from the same clusters, Line C scores *
 
 That single geometric idea is the **<Term id="svm">Support Vector Machine (SVM)</Term>**: draw the widest empty street you can fit between the two classes, and put your decision line straight down the middle of it.
 
+<Analogy title="The widest empty street">
+
+Picture laying a straight road between two neighbourhoods — circles on the north side, diamonds on the south — and pushing two parallel kerbs apart until they bump into the closest doorstep on each side. A narrow lane hugging one side gets crossed the moment a noisy measurement drifts slightly; the widest empty street buys the largest possible safety buffer on both sides. Better yet, only the few houses sitting directly on the kerbs pin the road in place — move a house three blocks back and the street does not budge by a millimetre.
+
+</Analogy>
+
 ## Support vectors: the few points that pin the whole street
 
-Picture laying down two parallel gutters on either side of the street, pushed apart until they bump into the closest points of each class. Nothing inside the street is allowed to touch a point. Once the gutters hit those nearest points, the street cannot grow any wider.
-
-Those points sitting right on the gutters are the **<Term id="support-vector">support vectors</Term>**. Every other point sits safely behind its gutter — and plays **zero role** in deciding where the street lies.
+Those points sitting right on the kerbs (or gutters) are the **<Term id="support-vector">support vectors</Term>**. Every other point sits safely behind its gutter — and plays **zero role** in deciding where the street lies.
 
 <MarginExplorer />
 

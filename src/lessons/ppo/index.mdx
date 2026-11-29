@@ -1,0 +1,185 @@
+{/* authored-by: Gemini Antigravity */}
+import { ClipObjective, BatchReuse, HallwayLab } from './Widgets'
+import { questions } from './quiz'
+
+## The problem: throwing away every batch after one step
+
+In <LessonLink to="policy-gradients">the policy-gradients lesson</LessonLink>, we built an agent that improves its own action probabilities directly, stabilised it with a baseline, and cut trajectory noise with an actor-critic. That recipe works — and it has one painfully expensive habit.
+
+Policy gradients are **on-policy**. The gradient formula averages over actions chosen by *the current policy*. The instant you take one gradient step, the weights have changed, so the batch of trajectories you just collected describes a policy that no longer exists. Strictly speaking, you must throw that whole batch in the bin and go interact with the world all over again.
+
+In a tiny hallway, throwing away experience is free. In robotics, games, or language-model post-training — where collecting one batch means running physics simulators, playing Dota 2 matches, or generating thousands of long model replies — throwing away every batch after a single gradient update burns time and GPUs at an eye-watering rate.
+
+The obvious temptation is to reuse each batch for ten or twenty gradient steps before collecting the next one. Do that naively, and the policy flies off a cliff. This lesson is about how to reuse experience safely — and why one remarkably simple fence, **<Term id="ppo">Proximal Policy Optimisation</Term>** (PPO), became the workhorse of deep reinforcement learning.
+
+## Importance sampling: borrowing yesterday's data
+
+Suppose you collected a batch of actions under an older policy $\pi_{\text{old}}$, and after a few gradient steps your policy has moved to $\pi_{\text{new}}$. Can you still estimate how well $\pi_{\text{new}}$ would have done using the old batch?
+
+Yes, by reweighting every tried action by its **probability ratio** $r = \pi_{\text{new}}(a \mid s) / \pi_{\text{old}}(a \mid s)$. If the new policy makes an action twice as likely as the old policy did, that sample counts twice as heavily; if the new policy makes it half as likely, it counts half as much. Statisticians call this **importance sampling**.
+
+<Analogy title="Auditing last week's survey after the crowd shifts">
+
+Suppose a cafe polled 100 regulars last week when half ordered espresso and half ordered tea, and recorded how much each customer tipped. This week, after a menu change, 80% order espresso and 20% order tea. You can still estimate this week's average tip from last week's slips by giving each espresso slip weight $0.8 / 0.5 = 1.6$ and each tea slip weight $0.2 / 0.5 = 0.4$.
+
+Now imagine last week only 2% ordered matcha, and by sheer luck one of those two customers left a huge tip. If you try to project what happens when 60% order matcha, that single lucky slip gets multiplied by $0.60 / 0.02 = 30$. One noisy anecdote hijacks the entire forecast. Importance reweighting is exact on paper, and brittle the moment the new distribution wanders far from the old one.
+
+</Analogy>
+
+The exact same hazard hits policy gradients. On epoch 1 of a fresh batch, $\pi_{\text{new}} = \pi_{\text{old}}$, so $r = 1$ everywhere and the weighted objective $r \cdot A$ has the exact same gradient as plain REINFORCE. On epochs 2, 3, …, 10, nothing tells the optimiser to stop pushing an action that happened to get lucky in a small noisy batch.
+
+<Predict
+  question="A three-action policy (Dull, Decent, Great — true average rewards 1, 2, 3, noise ±2) collects one small batch of 8 noisy tries. By bad luck, Decent happens to score best in this batch. If you take 10 unclipped gradient steps on that single batch (step size 1), what happens to the policy?"
+  options={[
+    'It nudges Decent up modestly (to around 50%) and keeps exploring Great',
+    'It squeezes almost all probability (around 96%) onto Decent, leaving Great at 2% where future batches rarely sample it',
+    'It cancels out the noise after 10 epochs and recovers Great',
+  ]}
+  answer={1}
+>
+
+With no fence on the ratio $r$, each epoch reinforces the same lucky draws until plain reuse dumps **96%** of the probability onto Decent, shrinking Great to **2%**. Worse than losing one step, a policy that almost never tries Great may stay trapped on Decent for dozens of future batches before it ever discovers its mistake.
+
+</Predict>
+
+## PPO's clipped fence
+
+Earlier trust-region methods (such as TRPO in 2015) kept the policy close to $\pi_{\text{old}}$ by solving a constrained second-order optimisation problem at every step — accurate, but fiddly to implement and slow to scale. In 2017, John Schulman and colleagues at OpenAI proposed a first-order alternative that fits in a single line of code: **Proximal Policy Optimisation (PPO)**. <Src href="https://arxiv.org/abs/1707.06347" />
+
+Instead of letting a sample pull forever, PPO wraps the probability ratio in a narrow fence $[1 - \varepsilon, 1 + \varepsilon]$ — typically $\varepsilon = 0.2$ — and takes the more pessimistic of the unclipped and clipped scores:
+
+<Eq
+  words="\text{PPO's objective for one sample} = \text{the smaller of } (\cc{\text{ratio}} \times \cb{\text{advantage}}) \text{ and } (\cc{\text{ratio kept within } 1 \pm \cp{\varepsilon}} \times \cb{\text{advantage}})"
+  tex="L^{\text{CLIP}} = \min\Big(\cc{r}\,\cb{A},\; \operatorname{clip}\big(\cc{r},\, 1 - \cp{\varepsilon},\, 1 + \cp{\varepsilon}\big)\,\cb{A}\Big), \qquad \cc{r} = \frac{\pi_{\text{new}}(a \mid s)}{\pi_{\text{old}}(a \mid s)}"
+>
+
+- $\cc{r}$ — the **probability ratio**: how much more (above 1) or less (below 1) likely the updated policy makes the action that was tried
+- $\cb{A}$ — the **advantage** of that sample (for example the critic's TD error, or the return minus a baseline)
+- $\cp{\varepsilon}$ — the **clip range**, typically 0.1–0.3: how far one batch is allowed to move any action's probability
+- $\min$ — take the more pessimistic of the two, so the clip can remove an incentive to go further, but never invent one
+
+</Eq>
+
+Watch the shape of that curve directly — and flip the advantage from positive to negative to see why the $\min$ matters:
+
+<ClipObjective />
+
+Read the fence carefully, because it is **lopsided on purpose**. When an action went better than usual ($A > 0$), PPO happily raises its probability up to $1 + \varepsilon$ times the old value, then flattens out so the gradient becomes zero and that sample stops pulling. Yet there is **no fence on the left**: if updates from other samples accidentally made a good action rarer ($r < 1 - \varepsilon$), the unclipped term $r \cdot A$ is smaller, so the full gradient stays switched on to pull the good action back up.
+
+Flip the sign to a bad action ($A < 0$) and the fence mirrors cleanly: PPO lowers its probability down to $1 - \varepsilon$, then stops, while keeping the full penalty active if an update ever makes a bad action more likely. Inside the window $[1 - \varepsilon, 1 + \varepsilon]$, PPO is simply the plain policy gradient.
+
+## Reusing one batch, fairly tested
+
+Theory aside, does the fence actually help when you train across many batches? Let's test both methods fairly on the three-action noisy problem: first inspect a single unlucky batch (batch 2) across 0 to 20 epochs, then look at the 100-seed sweep on the right where every step size gets its fair turn:
+
+<BatchReuse />
+
+Look at both halves of the widget, because together they tell the honest story:
+
+- **On a single unlucky batch (batch 2, 10 epochs, step size 1):** plain reuse overreacts to 8 noisy tries and squeezes **96%** of the probability onto Decent (expected reward **2.00**, Great left at 2%). PPO's clip switches off samples as soon as their ratios cross $[0.8, 1.2]$, stopping Decent at **52%** (expected reward **2.06**) and leaving plenty of room for the next batch to find Great.
+- **Over 100 seeds of 20 batches each:** if you hand-tune each method to its very best step size, plain reuse (`0.2` → **2.91**, 5 seeds stuck) is practically tied with PPO (`1.0` → **2.93**, 3 seeds stuck). What the clip buys is **forgiveness**. Plain reuse stays reliable only over step sizes `0.05` to `0.2` (3 settings) and collapses at `1.0` (**31 of 100 seeds stuck**). PPO stays reliable from `0.05` all the way to `2.0` (6 settings) — a **ten-times-wider** safe operating range.
+
+When your policy is a three-number table, searching for the exact learning rate takes a millisecond. When your policy is a multi-billion-parameter neural network, you cannot afford to rerun training fifty times to find a razor-thin sweet spot. That wide margin of forgiveness is why PPO took over deep RL.
+
+<Misconception>
+
+"PPO clips the gradient norm, or caps how large rewards can be." Neither. Gradient-norm clipping rescales the entire gradient vector once its Euclidean length exceeds a threshold (a general deep-learning stabiliser that you often *also* use alongside PPO), and reward clipping was a DQN Atari trick. PPO's clip acts **per sample** on the probability ratio $\pi_{\text{new}}(a \mid s) / \pi_{\text{old}}(a \mid s)$ inside the objective — switching off individual samples that have already moved far enough while leaving fresh or under-updated samples free to keep learning.
+
+</Misconception>
+
+## In code
+
+Comparing 10 epochs of plain importance-weighted reuse against PPO's clipped rule on a single unlucky 8-try batch takes twenty-five lines of plain Python:
+
+```python
+import math
+
+def softmax(z):
+    m = max(z)
+    ex = [math.exp(v - m) for v in z]
+    s = sum(ex)
+    return [v / s for v in ex]
+
+def reuse_batch(theta0, actions, advs, epochs=10, lr=1.0, eps=None):
+    p_old = softmax(theta0)
+    th = list(theta0)
+    for _ in range(epochs):
+        p = softmax(th)
+        g = [0.0] * len(th)
+        for a, A in zip(actions, advs):
+            r = p[a] / p_old[a]
+            # PPO's one-sided fence: drop samples that already moved past 1 ± eps
+            if eps is not None and ((A > 0 and r > 1 + eps) or (A < 0 and r < 1 - eps)):
+                continue
+            for i in range(len(th)):
+                g[i] += A * r * ((1.0 if i == a else 0.0) - p[i]) / len(actions)
+        th = [th[i] + lr * g[i] for i in range(len(th))]
+    return softmax(th)
+
+# An unlucky 8-try batch where Decent (action 1) looked best by chance
+actions = [0, 1, 1, 1, 2, 0, 2, 1]
+rewards = [0.4, 3.8, 2.9, 3.1, 1.5, 0.8, 2.1, 2.6]
+mean_r = sum(rewards) / len(rewards)
+advs = [r - mean_r for r in rewards]
+
+p_plain = reuse_batch([0.0, 0.0, 0.0], actions, advs, epochs=10, lr=1.0, eps=None)
+p_ppo   = reuse_batch([0.0, 0.0, 0.0], actions, advs, epochs=10, lr=1.0, eps=0.2)
+print("Plain reuse (10 epochs):", [round(x, 2) for x in p_plain])
+print("PPO clip 0.2 (10 epochs):", [round(x, 2) for x in p_ppo])
+```
+
+Running it prints:
+
+```text
+Plain reuse (10 epochs): [0.02, 0.96, 0.02]
+PPO clip 0.2 (10 epochs): [0.21, 0.53, 0.25]
+```
+
+One `if` statement is the entire difference between collapsing to 96% on the wrong action and staying balanced enough to keep exploring.
+
+## Lab: Tame the noisy hallway
+
+PPO's clip keeps updates from leaping too far, yet it can only be as good as the **advantage signal** $A_t$ fed into it. In real PPO implementations, that advantage comes from a critic (often via Generalised Advantage Estimation, which blends one-step TD errors with multi-step returns). Before handing a policy to PPO, you have to choose an advantage estimator that survives long, noisy trajectories.
+
+<LabJob>You are stabilising an agent walking an 8-square corridor where every step's reward is buried in ±2 noise. Pick the advantage estimator and step size α that reliably average at least 3.0 return across 20 fixed seeds — then compare your choice against the exhaustive 32-setting table.</LabJob>
+
+<HallwayLab />
+
+<Deeper title="Debrief: why only actor-critic cleared the bar" tag="Spoiler">
+
+Out of all **32 settings** tested exhaustively over 20 seeds, only **3 pass** — and **every single passing setting uses actor-critic (TD error)**.
+
+- **Monte-Carlo estimators (no baseline, running average, per-state $V(s)$):** all three top out between **2.5 and 2.9**. They do learn to walk toward the exit, yet because each episode lasts 8 to 40 steps with ±2 jitter per step, the full-episode return $G_t$ piles up future noise that no baseline can cancel. Every unlucky episode knocks early squares back off course.
+- **Actor-critic (one-step TD error):** judges each move immediately from $r + \gamma V(s') - V(s)$ — carrying one step's noise instead of forty. The exhaustive optimum is actor-critic at **$\alpha = 0.1$**, averaging **3.39** over the final 50 episodes (walking straight to the exit with a perfect policy gives **3.62**).
+
+That is why production PPO almost always pairs two ingredients together: a **critic-backed advantage estimator** to keep $A_t$ low-variance across long horizons, and the **clipped ratio fence** to let the actor safely take multiple gradient epochs on every collected batch.
+
+</Deeper>
+
+<ForReal>
+
+Production PPO stacks three small details on top of the core loop you just built: **Generalised Advantage Estimation (GAE)** to smoothly blend one-step TD errors with multi-step returns, **advantage normalisation** inside each minibatch (subtracting the batch mean and dividing by its standard deviation), and an optional **entropy bonus** (or, in LLM fine-tuning, a **KL penalty** to a frozen reference model) so the policy never collapses to a single repetitive answer too early.
+
+</ForReal>
+
+<HistoryCard id="ppo" />
+
+<Quiz questions={questions} />
+
+<Takeaways>
+
+- Plain policy gradients are **on-policy**: once you update the weights, the batch is stale. Throwing every batch away after one step wastes expensive rollouts.
+- **Importance sampling** reweights old samples by the probability ratio $r = \pi_{\text{new}}(a \mid s) / \pi_{\text{old}}(a \mid s)$, exact on epoch 1 ($r = 1$) but dangerous over multiple epochs when one lucky draw dominates.
+- **PPO's clipped surrogate** $L^{\text{CLIP}} = \min(r A, \operatorname{clip}(r, 1 - \varepsilon, 1 + \varepsilon) A)$ puts a **one-sided fence** around $r = 1$: it switches off samples that have already pushed far enough, while keeping full gradients to undo mistakes.
+- On our 100-seed benchmark, PPO's peak score (**2.93**) nearly matched tuned plain reuse (**2.91**); its real victory was **forgiveness** — staying stable across a **10× wider** range of step sizes (`0.05–2` vs `0.05–0.2`).
+- Clipping protects the step size, not the signal: on long noisy trajectories like the 8-square hallway, you still need low-variance advantages (actor-critic / GAE) to clear the bar.
+
+</Takeaways>
+
+<InTheWild>
+
+PPO became the default workhorse of deep reinforcement learning: OpenAI Five trained with PPO to beat world champions at Dota 2, robotics teams use it inside GPU physics simulators like Isaac Gym to train quadrupeds and humanoid walkers, and InstructGPT and early ChatGPT used PPO to align language models against learned human-preference reward models. Even newer LLM reasoning methods such as DeepSeek's **GRPO** (2024) keep PPO's exact clipped probability ratio while swapping out the expensive critic network for the group-average baseline you explored in <LessonLink to="policy-gradients">the policy-gradients lesson</LessonLink>.
+
+</InTheWild>
+
+With actor-critic advantages and PPO's clipped fence in place, a policy gradient will reliably climb whatever reward function you hand it — which makes the next trap painfully sharp: what happens when the reward itself has a loophole? Find out in <LessonLink to="reward-hacking">Lab: The Reward-Hacking Sandbox</LessonLink>.

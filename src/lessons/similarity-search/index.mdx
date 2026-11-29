@@ -2,18 +2,16 @@
 import { MetricBattleWidget, IvfExplorerWidget, LshCurveWidget, VectorIndexLab } from './Widgets';
 import { questions } from './quiz';
 
-Every embedding model you built in <LessonLink to="contrastive-learning">Contrastive Learning</LessonLink> turns a document, image or product into a high-dimensional vector — often 1,536 numbers long. When you put an LLM inside real software (such as <LessonLink to="rag">Retrieval-Augmented Generation</LessonLink>, coming up directly after this), the very first step is answering one search question at millisecond speed: *given ten million vectors, how do you find the nearest ones without checking them all?*
+In <LessonLink to="rag">Retrieval-Augmented Generation</LessonLink>, we will search a 67-sentence support manual for the **Kestrel K2** espresso machine by comparing every sentence against the customer's question in a plain loop. With 67 vectors, a loop takes microseconds.
 
-With a few dozen vectors you can simply compare the query with every vector in a loop. What happens when your database grows to **10 million** 1,536D embeddings — where distances behave strangely (<LessonLink to="high-dimensions">High-Dimensional Geometry</LessonLink>)?
+Now scale that support portal from one 67-sentence manual to **10 million** support manuals across every appliance ever sold, each turned by an embedding model (from <LessonLink to="contrastive-learning">Contrastive Learning</LessonLink>) into a 1,536-dimensional vector — where high-dimensional distances behave strangely (<LessonLink to="high-dimensions">High-Dimensional Geometry</LessonLink>). Two hardware walls hit at once:
 
-1. **Compute wall:** a brute-force scan computes `10,000,000 × 1,536 = 15.36 billion` multiply-adds *per single user query*!
-2. **Memory wall:** storing 10 million `FP32` 1,536D vectors eats **57.22 GiB of RAM** — blowing past a single GPU or typical server node before you even build an index.
+1. **Compute wall:** a brute-force scan executes `10,000,000 × 1,536 = 15.36 billion` multiply-adds for *one single user query*.
+2. **Memory wall:** storing 10 million `FP32` 1,536D vectors eats **57.22 GiB of RAM** — blowing past a typical server node before you even build an index.
 
-**<Term id="ann-search">Approximate Nearest Neighbour (ANN) search</Term>** trades a tiny sliver of recall (say `95%` instead of `100%`) for **10×–100× faster queries** and **4×–96× smaller RAM**. Every production vector database (FAISS, HNSWlib, pgvector, Qdrant) combines ideas you already know: **metric equivalence**, **partitioning and hashing** (building on k-Means clusters from <LessonLink to="clustering-pca">k-Means and PCA</LessonLink>), and **quantised compression** (from <LessonLink to="quantization">Floating-Point Formats & Quantisation</LessonLink>).
+**<Term id="ann-search">Approximate Nearest Neighbour (ANN) search</Term>** trades a tiny sliver of recall (say `95%` instead of `100%`) for **10×–100× faster queries** and **4×–96× smaller RAM**. Every production vector database (FAISS, HNSWlib, pgvector, Qdrant) builds on three ideas you already know: **metric equivalence**, **partitioning and hashing** (extending k-Means from <LessonLink to="clustering-pca">k-Means and PCA</LessonLink>), and **quantised compression** (from <LessonLink to="quantization">Floating-Point Formats &amp; Quantisation</LessonLink>).
 
----
-
-## 1. Cosine, Dot Product, and Euclidean: one hidden identity
+## Cosine, Dot Product, and Euclidean: one hidden identity
 
 Before indexing anything, you have to pick a similarity score. Expand the squared Euclidean distance between two **unit-length** vectors ($\|\ca{a}\| = \|\cb{b}\| = 1$):
 
@@ -25,39 +23,45 @@ Before indexing anything, you have to pick a similarity score. Expand the square
   - $\cc{\cos(\ca{a}, \cb{b})} = \ca{a}\cdot\cb{b}$ — cosine similarity (identical to the dot product when both vectors have length 1)
 </Eq>
 
-That identity is why vector databases love normalising embeddings once at write time: on the unit sphere, **maximising Cosine similarity, maximising Dot Product, and minimising Euclidean distance always return the exact same top-$k$ list!** Without normalisation, long vectors hijack Dot Product — watch it happen live below.
+That identity is why vector databases normalise embeddings once at write time: on the unit sphere, **maximising Cosine similarity, maximising Dot Product, and minimising Euclidean distance always return the exact same top-$k$ list.** Without normalisation, long vectors hijack Dot Product — watch it happen live below.
 
 <MetricBattleWidget />
 
----
+<Misconception title="Dot product, cosine similarity, and Euclidean distance do not agree on raw unnormalised vectors">
 
-## 2. IVF: partition the space with k-Means Voronoi cells
+Because libraries often let you toggle between `IP` (inner product), `COSINE`, and `L2`, it is easy to assume they are interchangeable nicknames for the same ranking. They only agree *after* every vector is scaled to unit length ($\|x\| = 1$). On raw vectors of varying magnitudes, a long off-topic vector can easily outscore a short exact match under Dot Product, and Euclidean distance penalises length mismatches that Cosine ignores. Always check whether your embedding model outputs unit-normalised vectors before picking an index metric.
 
-How do you avoid comparing a query against all 10 million vectors? **<Term id="ivf-index">IVF (Inverted File Index)</Term>** runs k-Means once at index time to divide the database into `nlist` Voronoi buckets around `nlist` centroids.
+</Misconception>
 
-At query time:
-1. Compare the query against just the `nlist` centroids (cheap!).
-2. Open only the **`nprobe`** closest buckets and brute-force *only* the vectors inside them.
+## IVF: partition the space with k-Means Voronoi cells
+
+<Analogy title="Postal codes and library aisles">
+
+No postal carrier walks past all ten million houses in a country just to find the one closest to your street. Instead, the country is carved into postal codes: look up your postal code first, then walk only down the streets inside that neighbourhood — plus one or two bordering postal codes if you live right near the boundary line.
+
+An **<Term id="ivf-index">Inverted File Index (IVF)</Term>** builds postal codes for high-dimensional vectors. It runs k-Means once at index time to carve the database into `nlist` Voronoi neighbourhoods around `nlist` centroids, then at query time compares your query against only those `nlist` centroids and opens the **`nprobe`** closest neighbourhoods.
+
+</Analogy>
+
+Here is the catch with living near a postal-code border — predict what happens when `nprobe = 1`:
 
 <Predict
   question="A query lands right near the boundary wall between two Voronoi buckets in a 12-bucket IVF index. You set nprobe = 1 (open only the single nearest bucket). What happens to Recall@5?"
   options={[
     'Still 100% because the closest centroid always contains the 5 closest points.',
-    'It misses neighbours sitting just across the Voronoi wall — on our 2D boundary query, nprobe = 1 catches only 1 of 5 true neighbours!',
+    'It misses neighbours sitting just across the Voronoi wall — on our 2D boundary query, nprobe = 1 catches only 1 of 5 true neighbours.',
     'It scans the entire database anyway.',
   ]}
   answer={1}
 >
-  Being closest to Centroid A does *not* stop a point sitting millimetres across the fence in Bucket B from being your closest neighbour! On our 2D boundary query below, `nprobe = 1` catches just **1/5**, while opening **1 extra bucket (`nprobe = 2`)** jumps straight to **5/5 (100%)** while still running **4.6× faster** than brute force!
+  Being closest to Centroid A does not stop a point sitting millimetres across the fence in Bucket B from being your closest neighbour. On our 2D boundary query below, `nprobe = 1` catches just **1/5**, while opening **1 extra bucket (`nprobe = 2`)** jumps straight to **5/5 (100%)** while still running **4.6× faster** than brute force.
 </Predict>
 
 Try sliding `nprobe` from `1` to `6` below.
 
 <IvfExplorerWidget />
 
----
-
-## 3. Random-Hyperplane LSH — and why data-aware IVF beats it
+## Random-Hyperplane LSH — and why data-aware IVF beats it
 
 A classic alternative is **<Term id="lsh">Locality-Sensitive Hashing (SimHash)</Term>**: slice space with $b$ random hyperplanes through the origin and record a $b$-bit signature (`1` if on the positive side, `0` if negative). Two vectors separated by angle $\theta$ land on the same side of one random hyperplane with exact probability $1 - \theta / \pi$, so across $L$ independent $b$-bit tables:
 
@@ -75,13 +79,21 @@ Shape the collision S-curve below.
 
 <LshCurveWidget />
 
-<Insight title="Honest benchmark: IVF vs LSH (and HNSW in production)">
-  On our exact 600 × 16D benchmark (60 held-out queries), counting **all** per-query dot products apples-to-apples, **IVF (`nlist = 32, nprobe = 6`)** hits **91.3% Recall@5** at **24.5% total work** (`32` centroid checks + `115` candidates = **4.1× faster**), beating **LSH (`b = 6, L = 16`)**, which needs **45.3% total work** (`96` hyperplane hash projections = `16.0%` plus `176` candidate checks = `29.3%`, **2.2× faster**) for **90.7% Recall@5**. Why? Because k-Means adapts its boundaries to real clusters instead of slicing blindly with random planes. Modern databases also use **HNSW** (a multi-layer proximity graph, like an expressway skip-list over vectors) for even higher recall at `< 1%` scan, plus **<Term id="product-quantization">Product Quantisation (PQ)</Term>** — splitting each 1,536D vector into 64 sub-vectors and replacing each sub-vector with a 1-byte centroid ID, crushing 10M vectors from **57.22 GiB** down to **0.60 GiB** (**96× smaller!** — plus a shared **1.57 MB** codebook for `64 × 256 × 24` FP32 centroids, negligible next to 0.60 GiB).
-</Insight>
+Now compare **IVF** against **LSH** honestly on our exact 600 × 16D benchmark (60 held-out queries), counting **every** per-query dot product apples-to-apples:
 
----
+- **IVF (`nlist = 32, nprobe = 6`):** reaches **91.3% Recall@5** at **24.5% total work** (`32` centroid checks + `115` candidates = **4.1× faster** than brute force).
+- **LSH (`b = 6, L = 16`):** needs **45.3% total work** (`96` hyperplane hash projections = `16.0%` plus `176` candidate checks = `29.3%`, **2.2× faster**) to reach **90.7% Recall@5**.
 
-## 4. Lab: Tune the Vector Index
+Why does IVF win almost two-to-one? Because k-Means learns where the real data clusters live instead of slicing space blindly with random planes.
+
+<Deeper title="How production databases go even faster and smaller: HNSW and Product Quantisation">
+  Modern vector databases stack two more tricks on top of IVF:
+
+  - **HNSW (Hierarchical Navigable Small World):** a multi-layer proximity graph — like an express highway network layered over local streets — that hops straight to the query's neighbourhood while touching `< 1%` of vectors at high recall.
+  - **<Term id="product-quantization">Product Quantisation (PQ)</Term>:** slice each 1,536D vector into 64 sub-vectors of 24 floats each, cluster each slice into 256 centroids, and replace every sub-vector with a 1-byte centroid ID. That shrinks 10 million vectors from **57.22 GiB** down to **0.60 GiB** (**96× smaller** — plus a shared **1.57 MB** codebook for `64 × 256 × 24` FP32 centroids, negligible beside 0.60 GiB).
+</Deeper>
+
+## Lab: Tune the Vector Index
 
 <LabJob>You run the retrieval tier behind a semantic search engine serving 10 million 1,536-dimensional embeddings. Tune Voronoi probing (`nlist`/`nprobe`) against a 25% compute cap, benchmark random-hyperplane LSH honestly against IVF, and quantise the index to fit inside a 16 GiB RAM node without losing retrieval quality.</LabJob>
 
@@ -89,23 +101,27 @@ Optimise IVF, multi-table LSH, and 10M-vector RAM compression while watching buc
 
 <VectorIndexLab />
 
-<Deeper title="Exhaustive lab takeaways">
-  - **Brief 1 (IVF under 25% compute, ≥ 90% Recall@5):** Out of 15 `(nlist, nprobe)` pairs, **`nlist = 32, nprobe = 6`** is the **unique** winner (**91.3%** Recall@5 at **24.5%** total work = **4.1×** speedup).
-  - **Brief 2 (LSH under 50% total dot-product work, ≥ 85% Recall@5):** Counting both the `b × L` hyperplane hash projections and candidate distances, **2 of 12** `(b, L)` pairs pass (`b = 4, L = 8` at `47.2%` and **`b = 6, L = 16`** at **`45.3%`** = `29.3%` candidates + `16.0%` hash projections, **2.2×** speedup, **90.7%** Recall@5) — honestly trailing IVF’s 4.1× on the same clustered data.
-  - **Brief 3 (10M × 1,536D under 16 GiB RAM at ≥ 95% recall):** FP32 (`57.22 GiB`) and FP16 (`28.61 GiB`) exceed RAM; PQ-64 (`0.60 GiB` + `1.57 MB` codebook, `96×`) and Binary (`1.79 GiB`, `32×`) drop below `95%` recall without a full-precision re-ranker (both on 1,536D literature reference curves and even more sharply on our live 16D quantisation test: `36.7%` and `19.3%`). **Scalar INT8 (`14.31 GiB`, 4× smaller, `98.5%` 1,536D reference / `98.3%` live measured 16D Recall@5)** is the unique passing format!
+<Deeper title="Debrief: what the three vector-index briefs show" tag="Spoiler">
+
+Each brief isolates one production knob — probing budget, hashing overhead, and RAM compression:
+
+- **Brief 1 (IVF under 25% compute, ≥ 90% Recall@5):** Out of 15 `(nlist, nprobe)` pairs, **`nlist = 32, nprobe = 6`** is the unique winner (**91.3%** Recall@5 at **24.5%** total work = **4.1×** speedup).
+- **Brief 2 (LSH under 50% total dot-product work, ≥ 85% Recall@5):** Counting both the `b × L` hyperplane hash projections and candidate distances, **2 of 12** `(b, L)` pairs pass (`b = 4, L = 8` at `47.2%` and **`b = 6, L = 16`** at **`45.3%`** = `29.3%` candidates + `16.0%` hash projections, **2.2×** speedup, **90.7%** Recall@5) — honestly trailing IVF's 4.1× on the same clustered data.
+- **Brief 3 (10M × 1,536D under 16 GiB RAM at ≥ 95% recall):** FP32 (`57.22 GiB`) and FP16 (`28.61 GiB`) exceed RAM; PQ-64 (`0.60 GiB` + `1.57 MB` codebook, `96×`) and Binary (`1.79 GiB`, `32×`) drop below `95%` recall without a full-precision re-ranker (both on 1,536D literature reference curves and even more sharply on our live 16D quantisation test: `36.7%` and `19.3%`). **Scalar INT8 (`14.31 GiB`, 4× smaller, `98.5%` 1,536D reference / `98.3%` live measured 16D Recall@5)** is the unique passing format.
+
 </Deeper>
 
 <ForReal>
 
-Production vector engines (**FAISS**, **Qdrant**, **Milvus**, **pgvector**) rarely pick just one technique — they compose them. A classic billion-scale FAISS index is `IVF65536,PQ64` (partition into 65,536 Voronoi cells, compress each vector to 64 PQ bytes so 1 billion vectors fit in ~64 GB RAM), often paired with a **two-stage re-ranker**: retrieve the top-200 approximate candidates from INT8/PQ/binary vectors in RAM, then fetch those 200 full-precision FP16/FP32 vectors from SSD to compute exact top-10 scores!
+Production vector engines (**FAISS**, **Qdrant**, **Milvus**, **pgvector**) rarely pick just one technique — they compose them. A classic billion-scale FAISS index is `IVF65536,PQ64` (partition into 65,536 Voronoi cells, compress each vector to 64 PQ bytes so 1 billion vectors fit in ~64 GB RAM), often paired with a **two-stage re-ranker**: retrieve the top-200 approximate candidates from INT8, PQ, or binary vectors in RAM, then fetch those 200 full-precision FP16/FP32 vectors from SSD to compute exact top-10 scores.
 
 </ForReal>
 
 <HistoryCard id="similarity-search" />
 
----
+## In code
 
-## 5. Verifying unit-norm equivalence & 10M RAM in NumPy
+Verifying the unit-sphere $L_2$/cosine identity and 10-million-vector RAM budgets takes a dozen lines of NumPy:
 
 ```python
 import numpy as np
@@ -130,10 +146,23 @@ for name, b_per_vec in [("FP32", D*4), ("FP16", D*2), ("INT8", D), ("PQ-64", 64)
 # PQ-64:   0.60 GiB  (  96x compression)
 ```
 
----
-
 ## Check your understanding
 
 <Quiz questions={questions} />
+
+<Takeaways>
+
+- Brute-force search across 10 million 1,536D vectors costs **15.36B** multiply-adds per query and **57.22 GiB** of FP32 RAM; **ANN search** trades a tiny slice of recall for 10×–100× speed and memory savings.
+- On L2-normalised unit vectors, **Cosine similarity**, **Dot Product**, and **Euclidean distance** (`‖a − b‖² = 2(1 − cos)`) produce the exact same top-$k$ ranking.
+- **IVF** uses k-Means Voronoi buckets and tunes `nprobe` so queries near cell borders still find nearby neighbours; because it adapts to data clusters, it beats random-hyperplane **LSH** (`4.1×` vs `2.2×` speedup at ~91% recall).
+- Compressing vectors to **INT8** cuts RAM 4× with ~98.5% recall; aggressive **PQ-64** (`96×`) or **Binary** (`32×`) compression is usually paired with a fast full-precision SSD re-ranker.
+
+</Takeaways>
+
+<InTheWild>
+
+Whenever an enterprise assistant searches ten million Slack threads, a shopping app runs visual search over a product catalogue, or a coding tool retrieves relevant functions across a monorepo in 15 milliseconds, a hybrid ANN index (`HNSW` or `IVF` + `INT8`/`PQ` + top-200 re-ranking) is doing the heavy lifting underneath.
+
+</InTheWild>
 
 Now that you can find the nearest needles in a ten-million-vector haystack in milliseconds, plug that retriever directly into a language model's prompt in <LessonLink to="rag">Retrieval-Augmented Generation</LessonLink>.

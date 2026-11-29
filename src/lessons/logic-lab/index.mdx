@@ -72,6 +72,12 @@ You just designed a handful of weights by thinking hard about four input combina
 
 So the real question isn't whether neurons *can* compute things — you've just proved they can. It's how a network can find good weights **on its own**, from examples. Keep the feeling of nudging those weights by hand, watching rows flip from ✕ to ✓. That automatic adjustment begins with a single neuron that learns its own line: <LessonLink to="perceptron">the perceptron</LessonLink>.
 
+<Misconception title="There is no single 'correct' wiring for a neural circuit">
+
+When a puzzle has a clean truth table like XOR, it is natural to expect one canonical set of weights. Yet even in this tiny 2-hidden-neuron workbench, completely different internal circuits — `A ∧ ¬B` plus `B ∧ ¬A`, or `OR` plus `NAND`, or swapped hidden neurons with flipped signs — produce the exact same truth table. Real neural networks have that same symmetry multiplied billions of times, which is why two identically trained models learn different internal weights while agreeing on almost every input.
+
+</Misconception>
+
 <Quiz questions={questions} />
 
 <Takeaways>

@@ -2,21 +2,28 @@
 import { LowRankWorkshop, LoraMemoryCalc, LiveLoraTrainer, LoraBudgetLab } from './Widgets';
 import { questions } from './quiz';
 
-Suppose you have downloaded **Llama-3 8B** — 8.03 billion weights occupying **14.96 GiB** (`16.06 GB`) in BF16 — and you want to fine-tune it on your company’s support tickets or SQL dialect. You rent a shiny **80 GiB H100**, load the model, hit `train()`, and immediately crash with **`CUDA Out Of Memory`**.
+Suppose you have downloaded **Llama-3 8B** — 8.03 billion weights occupying **14.96 GiB** (`16.06 GB`) in BF16 — and you want to fine-tune it on your company's support tickets or SQL dialect. You rent an **80 GiB H100**, load the model, hit `train()`, and immediately crash with `CUDA Out Of Memory`.
 
-Wait — how can a **14.96 GiB** model overflow an **80 GiB** GPU before you even feed in a batch of text?
+How can a **14.96 GiB** model overflow an **80 GiB** GPU before a single word of your data arrives?
 
-Because *training* with mixed-precision <Term id="adam">AdamW</Term> does not store just the BF16 weights (2 bytes/param). For every trainable weight, it also keeps an FP32 master copy (4 bytes), a BF16 gradient (2 bytes), and Adam’s two FP32 moving averages $m$ and $v$ (8 bytes) — **16 bytes per trainable parameter**, or **119.7 GiB** for Llama-3 8B (and **1,052 GiB** for 70B!). Worse still, if you serve 50 customers, storing 50 separate full fine-tunes means 50 × 14.96 GiB = **748 GiB** (**803 GB**) of checkpoints!
+Running a model only needs its weights — 2 bytes each, or about 15 GiB for Llama-3 8B. Training it with mixed-precision <Term id="adam">AdamW</Term> needs a whole workbench beside every weight you plan to change: a high-precision FP32 copy for tiny updates (4 bytes), the gradient (2 bytes), and Adam's two FP32 running averages $m$ and $v$ (8 bytes). That multiplies the memory bill eightfold — 16 bytes per trainable parameter, or **119.7 GiB** for Llama-3 8B (and **1,052 GiB** for 70B). Worse still, serving 50 separate customer fine-tunes means storing 50 × 14.96 GiB = **748 GiB** (**803 GB**) of full checkpoints.
 
-**Low-Rank Adaptation (<Term id="lora">LoRA</Term>)** solves both problems with one linear-algebra observation: *when you adapt a pretrained model to a new task, the change you make to each weight matrix is tiny in rank, even when the matrix itself is huge.*
+**Low-Rank Adaptation (<Term id="lora">LoRA</Term>)** solves both problems with one linear-algebra observation: *when you adapt a pretrained model to a new task, the change you make to each weight matrix has tiny rank, even when the matrix itself is huge.*
 
----
+## The low-rank hypothesis: factoring $\Delta W = B A$
 
-## 1. The low-rank hypothesis: factoring $\Delta W = B A$
+<Analogy title="Transparent overlays on a printed reference manual">
 
-When you fine-tune a $d \times d$ weight matrix $W_0$, the final weights are simply $W = W_0 + \Delta W$. Full fine-tuning treats all $d^2$ entries of $\Delta W$ as completely independent numbers — for a single $4,096 \times 4,096$ Llama-3 layer, that is **16.8 million** trainable numbers in one matrix alone.
+Imagine a 10,000-page engineering handbook that already explains almost everything about the world, and fifty clients each want it tailored to their own terminology.
 
-But what if the task shift $\Delta W$ really only pushes inputs along $r = 16$ directions instead of all $4,096$? Then instead of storing the whole $d \times d$ update $\Delta W$, we freeze $W_0$ completely and factor $\Delta W$ into two skinny rectangles — a **down-projection** $A \in \mathbb{R}^{r \times d_{\text{in}}}$ and an **up-projection** $B \in \mathbb{R}^{d_{\text{out}} \times r}$:
+- **Full fine-tuning** reprints and stores fifty brand-new 10,000-page editions — and forces you to clear a massive drafting table just to edit one.
+- **LoRA** locks the original handbook inside a glass case (frozen weights $W_0$) and lays thin **transparent annotation sheets** over the handful of pages that need adjustment. Each client only stores their own thin stack of overlays, and the drafting table only needs room for the overlays, not the whole book.
+
+</Analogy>
+
+When you fine-tune a $d \times d$ weight matrix $W_0$, the adapted weights are simply $W = W_0 + \Delta W$. Full fine-tuning treats all $d^2$ entries of $\Delta W$ as independent knobs — for one $4,096 \times 4,096$ Llama-3 layer, that is **16.8 million** trainable numbers in a single matrix.
+
+Suppose the task shift $\Delta W$ only pushes inputs along $r = 16$ directions instead of all $4,096$. Then we freeze $W_0$ completely and factor $\Delta W$ into two skinny rectangles — a **down-projection** $A \in \mathbb{R}^{r \times d_{\text{in}}}$ and an **up-projection** $B \in \mathbb{R}^{d_{\text{out}} \times r}$:
 
 <Eq
   words="\ca{\text{adapted output}} = \cb{\text{frozen pretrained layer}} + \frac{\cg{\text{scale }\alpha}}{\cp{\text{rank }r}} \times \cc{\text{up-matrix }B} \times \cv{\text{down-matrix }A} \times \text{input}"
@@ -27,33 +34,33 @@ But what if the task shift $\Delta W$ really only pushes inputs along $r = 16$ d
 - $\cb{W_0}$ — the **frozen pretrained weight matrix** ($d_{\text{out}} \times d_{\text{in}}$, zero gradients or Adam states)
 - $\cv{A}$ — the **trainable down-projection** ($r \times d_{\text{in}}$), initialised with small Gaussian noise
 - $\cc{B}$ — the **trainable up-projection** ($d_{\text{out}} \times r$), initialised to exact zeros
-- $\cp{r}$ — the **bottleneck rank** (e.g. $8$, $16$, or $32$ — far smaller than $d = 4{,}096$)
+- $\cp{r}$ — the **bottleneck rank** (for example $8$, $16$, or $32$ — far smaller than $d = 4{,}096$)
 - $\cg{\alpha}$ — the **constant scaling factor** so tuning $r$ stays roughly scale-invariant
 
 </Eq>
 
-Count the trainable parameters on a $4,096 \times 4,096$ matrix at $r = 16$:
-- **Full matrix $\Delta W$:** $4,096 \times 4,096 = 16,777,216$ parameters.
-- **LoRA ($A$ and $B$):** $16 \times (4,096 + 4,096) = 131,072$ parameters — **128× fewer!**
+Count the trainable numbers on one $4,096 \times 4,096$ matrix at $r = 16$:
 
-And crucially, **LoRA only works because real fine-tuning updates have low intrinsic rank.** Test the difference yourself on two 12×12 matrices below: a structured task shift vs pure random noise.
+- **Full matrix $\Delta W$:** $4,096 \times 4,096 = 16,777,216$ parameters.
+- **LoRA ($A$ and $B$):** $16 \times (4,096 + 4,096) = 131,072$ parameters — **128× fewer**.
+
+Crucially, **LoRA only works because real fine-tuning updates have low intrinsic rank.** Test the difference yourself on two 12×12 matrices below: a structured task shift versus pure random noise.
 
 <LowRankWorkshop />
 
-Notice the sanity check when you drag $r$ past 6 on a 12×12 matrix: $24r$ actually *exceeds* $144$! LoRA only compresses a matrix when $r$ is well below $\tfrac{1}{2}\min(d_{\text{in}}, d_{\text{out}})$ — which is wildly true in LLMs ($r = 16$ vs $d = 4,096$).
+Notice the sanity check when you drag $r$ past 6 on a 12×12 matrix: $24r$ actually *exceeds* $144$. LoRA only compresses a matrix when $r$ stays well below $\tfrac{1}{2}\min(d_{\text{in}}, d_{\text{out}})$ — which holds by two orders of magnitude in LLMs ($r = 16$ versus $d = 4,096$).
 
----
+## Where the VRAM actually goes — LoRA vs QLoRA
 
-## 2. Where the VRAM actually goes — LoRA vs QLoRA
-
-Now plug that parameter reduction into the mixed-precision AdamW memory budget. Because $W_0$ is **frozen**, we store zero master weights, zero gradients, and zero Adam $m, v$ states for 99.5% of the network!
+Plug that parameter cut into the mixed-precision AdamW workbench. Because $W_0$ is frozen, we store zero master weights, zero gradients, and zero Adam $m, v$ states for 99.5% of the network.
 
 On **Llama-3 8B** (with $r = 16$ applied to all linear projections — attention $Q, K, V, O$ plus MLP Gate, Up, Down):
-- **Full fine-tuning:** 8.03B trainable params → **119.7 GiB** total (**59.8 GiB** in Adam states alone!) and a **14.96 GiB** checkpoint per task.
-- **LoRA (BF16 base):** **41.9M** trainable params (**0.52%**) → **15.6 GiB** total (**0.31 GiB** Adam states — **193× smaller!**) and an **80 MiB** adapter file.
-- **<Term id="qlora">QLoRA</Term> (4-bit base):** store the frozen $W_0$ in 4-bit (from <LessonLink to="quantization">Floating-Point Formats & Quantisation</LessonLink>) while keeping tiny BF16 adapters → **4.8 GiB** total on 8B, and just **40.1 GiB** on **Llama-3 70B** (down from **1,052 GiB** — a **26×** reduction that puts 70B fine-tuning on a single GPU!).
 
-Explore Llama-3 8B and 70B across methods, ranks and target layers below.
+- **Full fine-tuning:** 8.03B trainable params → **119.7 GiB** total (**59.8 GiB** in Adam states alone) and a **14.96 GiB** checkpoint per task.
+- **LoRA (BF16 base):** **41.9M** trainable params (**0.52%**) → **15.6 GiB** total (**0.31 GiB** Adam states — **193× smaller**) and an **80 MiB** adapter file.
+- **<Term id="qlora">QLoRA</Term> (4-bit base):** store the frozen $W_0$ in 4-bit (from <LessonLink to="quantization">Floating-Point Formats &amp; Quantisation</LessonLink>) while keeping tiny BF16 adapters → **4.8 GiB** total on 8B, and **40.1 GiB** on **Llama-3 70B** (down from **1,052 GiB** — a **26×** reduction that puts 70B fine-tuning on a single GPU).
+
+Explore Llama-3 8B and 70B across methods, ranks, and target layers below.
 
 <LoraMemoryCalc />
 
@@ -62,14 +69,18 @@ Once training finishes, matrix addition is linear:
 
 $$W_{\text{merged}} \;=\; W_0 \;+\; \frac{\alpha}{r}\, B A.$$
 
-You add $\frac{\alpha}{r}BA$ directly into $W_0$ **offline** before deployment, producing an ordinary weight matrix with **zero** extra inference FLOPs and **zero** extra latency. Alternatively, if you serve 100 different customer fine-tunes from one GPU, you keep one shared frozen $W_0$ in VRAM and store 100 tiny 80 MiB `(A, B)` adapters alongside it — dynamically applying each customer’s adapter on the fly!
+You add $\frac{\alpha}{r}BA$ directly into $W_0$ offline before deployment, producing an ordinary weight matrix with zero extra inference FLOPs and zero extra latency. Alternatively, if you serve 100 different customer fine-tunes from one GPU, you keep one shared frozen $W_0$ in VRAM and store 100 tiny 80 MiB `(A, B)` adapters alongside it, applying each customer's adapter on the fly.
 </Deeper>
 
----
+<Misconception title="LoRA does not speed up inference — and low rank cannot cram arbitrary new world knowledge">
 
-## 3. The zero-initialisation puzzle: why $B = 0$ and $A \sim \mathcal{N}$?
+Two common myths surround LoRA. First, **LoRA does not make inference faster**: once merged ($W_0 + \frac{\alpha}{r}BA$), the layer is the exact same $d \times d$ matrix as before (exact same FLOPs and memory bandwidth), and serving unmerged multi-tenant adapters actually adds a small extra compute step. Second, **low rank is best for steering behaviour, format, and domain style**, not memorising millions of brand-new facts from scratch. Teaching a model a completely new language or massive corpus pushes past a small rank bottleneck, where higher ranks, full continued pretraining, or retrieval (<LessonLink to="rag">RAG</LessonLink>) outperform rank-8 adapters.
 
-Here is a subtle detail that trips up almost everyone implementing LoRA from scratch. At step 0, we want the adapter to add **zero** to the pretrained model ($\Delta W_0 = BA = 0$) so training starts smoothly from the pretrained weights without scrambling them.
+</Misconception>
+
+## The zero-initialisation puzzle: why $B = 0$ and $A \sim \mathcal{N}$?
+
+One quiet implementation detail trips up almost everyone building LoRA from scratch. At step 0, we want the adapter to add **zero** to the pretrained model ($\Delta W_0 = BA = 0$) so training starts cleanly from the pretrained weights without scrambling them.
 
 <Predict
   question="You want B·A = 0 at step 0 so your pretrained model starts untouched. What happens if you initialise BOTH A = 0 and B = 0?"
@@ -81,39 +92,41 @@ Here is a subtle detail that trips up almost everyone implementing LoRA from scr
   answer={1}
 >
 
-By the chain rule, $\partial L / \partial B \propto e\,(Ax)^\top$ and $\partial L / \partial A \propto B^\top (ex^\top)$. If **both** $A = 0$ and $B = 0$, then $Ax = 0$ makes $\partial L / \partial B = 0$ **and** $B^\top = 0$ makes $\partial L / \partial A = 0$! Neither matrix can ever leave zero. Setting $B = 0$ while drawing $A$ from a Gaussian keeps $BA = 0$ at step 0 yet gives $B$ an immediate non-zero gradient on step 1.
+By the chain rule, $\partial L / \partial B \propto e\,(Ax)^\top$ and $\partial L / \partial A \propto B^\top (ex^\top)$. If **both** $A = 0$ and $B = 0$, then $Ax = 0$ makes $\partial L / \partial B = 0$ **and** $B^\top = 0$ makes $\partial L / \partial A = 0$. Neither matrix can ever leave zero. Setting $B = 0$ while drawing $A$ from a Gaussian keeps $BA = 0$ at step 0 while giving $B$ a non-zero gradient immediately on step 1.
 
 </Predict>
 
-Watch all three initialisation rules run live on a real frozen 8×8 layer adapted to a rank-3 shift below. Compare the step-0 loss and step-0 gradient norms `‖∇A‖` and `‖∇B‖` across all three rules!
+Watch all three initialisation rules run live on a real frozen 8×8 layer adapted to a rank-3 shift below. Compare the step-0 loss and step-0 gradient norms `‖∇A‖` and `‖∇B‖` across all three rules.
 
 <LiveLoraTrainer />
 
-Notice an honest quirk on our tiny 8×8 linear problem: **Both random** spikes step-0 loss from `0.541` up to **`0.866`**, yet still recovers cleanly over 80 steps because a single linear layer has a convex quadratic landscape. On a real 32-layer pretrained Transformer, corrupting every attention and MLP matrix with random noise at step 0 destroys the delicate internal representations learned over trillions of tokens — which is why **`B = 0, A ~ N`** is non-negotiable in practice.
+Notice an honest quirk on our tiny 8×8 linear problem: **Both random** spikes step-0 loss from `0.541` up to **`0.866`**, yet still recovers cleanly over 80 steps because a single linear layer has a convex quadratic landscape. On a 32-layer pretrained Transformer, injecting random noise into every attention and MLP matrix at step 0 scrambles delicate representations learned over trillions of tokens — which is why **`B = 0, A ~ N`** is non-negotiable in practice.
 
----
+## Lab: Spend your LoRA rank budget where the shift lives
 
-## 4. Lab: Spend your LoRA rank budget where the shift lives
+Standard LoRA assigns the exact same rank $r$ to every layer. Yet in real fine-tuning, early layers often need almost no change (basic syntax already transfers), while middle reasoning layers and output heads carry most of the task shift — the insight behind **AdaLoRA** and per-layer rank allocation.
 
-Standard LoRA assigns the exact same rank $r$ to every layer. Yet in real fine-tuning, early layers often need almost no change (basic syntax already transfers), while middle reasoning layers and output heads carry most of the task shift — the insight behind **AdaLoRA** and rank-allocation methods.
-
-Below, three 8×8 layers of a pretrained model face a domain shift. You have a budget of **≤ 80 trainable parameters** (vs 192 for full fine-tuning) and must drive average residual MSE down to **≤ 0.005**. Watch how both uniform choices fail (`[1, 1, 1]` gets `0.0148` MSE; `[2, 2, 2]` costs 96 params), inspect each layer’s singular-value bars, and find the asymmetric allocation that solves it — and see if you can hit the exhaustive optimum across all 125 combinations!
+Below, three 8×8 layers of a pretrained model face a domain shift. You have a budget of **≤ 80 trainable parameters** (versus 192 for full fine-tuning) and must drive average residual MSE down to **≤ 0.005**. Both uniform choices fail (`[1, 1, 1]` lands at `0.0148` MSE; `[2, 2, 2]` costs 96 params). Inspect each layer's singular-value bars to see where the shift actually lives, and test whether you can find the exhaustive optimum across all 125 combinations.
 
 <LabJob>Fine-tune a large model on your company's documents with one GPU. You can only afford a few trainable parameters, so decide which layers get them. The live code line shows the same allocation as a real `peft` configuration.</LabJob>
 
 <LoraBudgetLab />
 
----
+<Deeper title="Debrief: why asymmetric rank wins" tag="Spoiler">
+
+Across all **125** rank triples `(r₁, r₂, r₃)`, only **10** meet both the `≤ 80` parameter cap and the `≤ 0.005` MSE target — and **neither** uniform choice (`[1, 1, 1]` or `[2, 2, 2]`) passes. Layer 1's shift is almost negligible, whereas Layer 2 carries three strong singular directions and Layer 3 carries two. Spending rank `0` on Layer 1 frees enough budget to place `[0, 3, 2]` right at **80 parameters**, achieving the exhaustive minimum residual MSE of **`0.0009`** — more than five times tighter than the threshold.
+
+</Deeper>
 
 <ForReal>
 
-LoRA is the default way to fine-tune open models on modest hardware. Hugging Face's `peft` library sets it up with a `LoraConfig`, and its `rank_pattern` option gives different layers different ranks, exactly the allocation you made here. QLoRA (2023) adds a 4-bit frozen base model, which is how people fine-tune 65B-parameter models on a single 48 GB GPU.
+LoRA is the default way to fine-tune open models on modest hardware. Hugging Face's `peft` library sets it up with a `LoraConfig`, and its `rank_pattern` option gives different layers different ranks, the exact allocation you made here. QLoRA (2023) adds a 4-bit frozen base model, letting teams fine-tune 65B–70B models on a single 48–80 GB GPU.
 
 </ForReal>
 
 <HistoryCard id="lora" />
 
-## 5. Ten lines of Python for exact LoRA & QLoRA VRAM budgets
+## In code
 
 You can verify our exact Llama-3 8B and 70B parameter counts and fine-tuning VRAM footprints in ten lines of plain Python:
 
@@ -138,10 +151,24 @@ Running it prints:
 70.6B r=16: trainable=207.1M (0.29%) | Full=1052.0 GiB | LoRA=134.6 GiB | QLoRA=40.1 GiB
 ```
 
----
-
 ## Check your understanding
 
 <Quiz questions={questions} />
 
-Weights and adapters are only half the GPU memory story: once a model starts generating a long conversation, a second memory monster takes over — <LessonLink to="kv-cache">KV Caching & Memory-Bound Decoding</LessonLink>.
+<Takeaways>
+
+- Full mixed-precision AdamW fine-tuning needs **16 bytes per trainable parameter** (weights + FP32 master copy + gradients + Adam $m, v$), turning a **14.96 GiB** model into **119.7 GiB** of VRAM.
+- **LoRA** freezes $W_0$ and trains two skinny rank-$r$ matrices $B$ and $A$ ($\Delta W = \frac{\alpha}{r}BA$), cutting Llama-3 8B trainable weights to **0.52%** (`41.9M`), VRAM to **15.6 GiB**, and adapter checkpoints to **80 MiB**.
+- **QLoRA** stores the frozen base in 4-bit precision, bringing Llama-3 70B fine-tuning from **1,052 GiB** down to **40.1 GiB** on one GPU.
+- Initialising $B = 0$ and $A \sim \mathcal{N}$ preserves $\Delta W_0 = 0$ at step 0 while keeping step-1 gradients alive; setting both to zero freezes training permanently.
+- Merging $\frac{\alpha}{r}BA$ back into $W_0$ removes all inference overhead — or keeping adapters unmerged lets one base model hot-swap dozens of customer specialisations.
+
+</Takeaways>
+
+<InTheWild>
+
+Multi-tenant AI platforms such as Lorax and vLLM's multi-LoRA router serve hundreds of customer-specific fine-tunes from a single GPU by holding one shared frozen base model in VRAM and swapping tiny 80 MiB adapters per request. The same low-rank trick dominates image-generation fine-tuning too, where lightweight LoRA adapters teach Stable Diffusion or Flux a new artistic style or product in minutes.
+
+</InTheWild>
+
+Weights and adapters are only half the GPU memory story: once a model starts generating a long conversation, a second memory monster takes over — <LessonLink to="kv-cache">KV Caching &amp; Memory-Bound Decoding</LessonLink>.

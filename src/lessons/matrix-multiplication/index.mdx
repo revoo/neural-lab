@@ -129,7 +129,7 @@ The most common use is adding a bias: a `(128,)` vector added to a `(32, 128)` b
 
 ## Why this, and not something else?
 
-There's more than one way to push a batch of examples through a stack of layers. Take the example from the shape rule above, a batch of 32 images of 784 pixels, through a small network of 784 → 128 → 10, and judge each way by the three tests from <LessonLink to="vectors">the vectors lesson</LessonLink>: right meaning, nudgeable by training, cheap at scale.
+There is more than one way to feed a batch of 32 images (784 pixels each) through a 784 → 128 → 10 network. Compare batched matrix multiplication against pushing examples one by one or collapsing the layers without a bend — scored on our three tests of meaning, differentiability, and scale.
 
 <Predict
   question="You push the 32 images through one at a time instead of as one batch. How many more multiply-adds does that take?"
@@ -147,7 +147,7 @@ That's why every neural network library runs its layers as batched matrix multip
 
 ## Lab: Build the Pipeline
 
-Every tile expects a particular number of inputs. The output width of each tile has to fit the input width of the one that follows. What happens to the batch dimension as you add layers?
+Each tile in a network expects a fixed input width and hands off a fixed output width, like interlocking pipe fittings. Connect them end to end so a batch of images flows cleanly into ten class scores — and notice what happens to the batch size at every stage.
 
 <LabJob>Wire a digit reader to turn a batch of images into ten scores per image. Once it works, see how cheaply you can build it.</LabJob>
 
@@ -155,9 +155,9 @@ Every tile expects a particular number of inputs. The output width of each tile 
 
 <Deeper title="Debrief: the cost of a working chain" tag="Spoiler">
 
-The search tried all 1,110 chains of up to three tiles. Eight reached the score shape. With every hidden layer at least 64 wide, the smallest chain uses 50,816 weights: 784 → 64 → 10. A 10-wide layer in the middle still counts as a hidden layer, so a chain like 784 → 10 → 64 → 10 doesn't qualify, however cheap: it squeezes every image through 10 numbers. With two hidden layers, both at least 64 wide, the cheapest batch takes 1,908,736 multiply-adds (784 → 64 → 128 → 10).
+Out of all **1,110** chains of up to three tiles, only **8** line up the inner dimensions all the way to the 10-score output. Requiring every hidden layer to stay at least 64 wide puts the leanest chain at **50,816** weights (`784 → 64 → 10`): sneaking a narrow 10-wide bottleneck in the middle (`784 → 10 → 64 → 10`) is cheaper in weights, yet it squeezes every image down to ten numbers before expanding back up, which disqualifies it. With two hidden layers of width ≥ 64, the cheapest batch costs **1,908,736** multiply-adds (`784 → 64 → 128 → 10`) — showing how quickly the first input-facing layer dominates the bill.
 
-For the grid, the shortest recipe takes three tiles and there are three such recipes. Doubling commutes with both the shear and the turn, so you can move it through the chain. Swapping the shear and the turn changes where the marked diagonal lands.
+On the grid puzzle, three 3-tile recipes work. Uniform doubling commutes with both the shear and the turn so it can slide anywhere in the chain, whereas swapping the shear and the turn moves the marked diagonal — a concrete demonstration that $AB \ne BA$.
 
 </Deeper>
 
@@ -214,6 +214,12 @@ That's the ideal workload for a GPU, which is essentially thousands of small ari
 The cost is easy to estimate from shapes: an $(n \times K) @ (K \times m)$ product needs $n \cdot K \cdot m$ multiply-adds. For the transformer projection preset in the shape lab, that's $8 \times 512 \times 768 \times 3072 \approx 9.7$ billion — for one layer, on one batch. We'll come back to these numbers when we study inference and hardware.
 
 </Deeper>
+
+<Misconception title="Matrix multiplication is not element-wise multiplication — and A @ B is not B @ A">
+
+Two habits from ordinary scalar arithmetic cause endless bugs in tensor code. First, in NumPy and PyTorch, `A * B` multiplies matching cells one by one, whereas `A @ B` runs the row-meets-column matrix product; mixing them up on square matrices produces silent wrong answers with zero shape errors. Second, multiplying matrices composes two transformations in order, so swapping `A @ B` to `B @ A` generally changes both the output numbers and even whether the inner dimensions match at all.
+
+</Misconception>
 
 <Quiz questions={questions} />
 

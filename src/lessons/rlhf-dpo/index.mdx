@@ -2,25 +2,29 @@
 import { RewardHackingExplorer, DpoLossExplorer, LiveDpoTrainer, AlignmentLab } from './Widgets';
 import { questions } from './quiz';
 
-A freshly pretrained language model has read much of the internet, yet it is a terrible assistant. Ask it *"Explain why the sky is blue"* and it might continue with *"Explain why the grass is green. Exercise 3: …"* because it was trained only to predict the next token of internet documents.
+A freshly pretrained language model has read much of the internet, yet it is a clumsy assistant. Ask it *"Explain why the sky is blue"* and it might continue with *"Explain why the grass is green. Exercise 3: …"* because it was trained only to predict the next token of internet documents.
 
-**Supervised fine-tuning (SFT)** on curated question–answer pairs gets you surprisingly far — yet SFT only tells the model *one* acceptable way to answer. It never explicitly teaches the model what *not* to say, nor how to rank a crisp, accurate explanation above a sycophantic wall of fluff or a plausible-sounding myth.
+**Supervised fine-tuning (SFT)** on curated question–answer pairs gets you surprisingly far — yet SFT only shows the model *one* acceptable reply per prompt. It never tells the model what *not* to say, nor how to rank a crisp, accurate answer above a sycophantic wall of fluff or a plausible myth.
 
-That is where **preference alignment** comes in: **<Term id="rlhf">RLHF</Term>** (Reinforcement Learning from Human Feedback) and its remarkably clean mathematical cousin, **<Term id="dpo">Direct Preference Optimisation (DPO)</Term>**.
+That is where **preference alignment** enters: **<Term id="rlhf">RLHF</Term>** (Reinforcement Learning from Human Feedback) and its direct algebraic cousin, **<Term id="dpo">Direct Preference Optimisation (DPO)</Term>**.
 
----
+## Why preferences beat scores — and why RLHF needs a KL leash
 
-## 1. Why preferences beat scores — and why RLHF needs a KL leash
+In <ModuleRef id="rl" /> an agent learned a <LessonLink to="policy-gradients">policy</LessonLink> by chasing rewards, kept its updates safe with <LessonLink to="ppo">PPO</LessonLink>, and revealed in the <LessonLink to="reward-hacking">reward-hacking lab</LessonLink> what happens when the reward has even a tiny loophole. RLHF is that exact machine with a language model as the policy and a learned model of human preferences as the reward.
 
-In <ModuleRef id="rl" /> an agent learned a <LessonLink to="policy-gradients">policy</LessonLink>, a rule for choosing actions, by chasing rewards, and the <LessonLink to="reward-hacking">reward-hacking lab</LessonLink> showed what happens when the reward is slightly wrong. RLHF is the same machine with a language model as the policy and a learned model of human preferences as the reward.
+<Analogy title="An optometrist's lens flipper — and chess Elo">
 
-Ask ten humans to rate an assistant reply from 1 to 10 and they disagree wildly (one person’s 7 is another person’s 9). Show them **two** replies side by side and ask *"Which one is better? ($y_w \succ y_l$)"*, and agreement jumps sharply.
+An optometrist never puts a single lens in front of your eye and asks, *"Please rate that lens on a scale from 1 to 10."* Humans are terrible at assigning consistent absolute numbers — one person's 7 is another person's 9. Instead, the optometrist flips two lenses back and forth and asks a far cleaner question: *"Better one, or better two?"*
 
-The classic **RLHF** pipeline turns those pairwise votes into an assistant in two steps:
+Turning those head-to-head choices ($y_w \succ y_l$) into a single continuous rating scale is the exact same maths behind **chess Elo**: if player $A$ is rated higher than player $B$, their win probability is a sigmoid of the rating gap.
 
-1. **Train a proxy reward model $\hat{r}_\phi(x, y)$** using the **Bradley–Terry model** — the exact same probability rule used for chess Elo ratings:
+</Analogy>
+
+The classic **RLHF** pipeline turns pairwise human choices into an assistant in two steps:
+
+1. **Train a proxy reward model $\hat{r}_\phi(x, y)$** using the **Bradley–Terry model** — the chess-Elo probability rule:
    $$P(y_w \succ y_l \mid x) \;=\; \sigma\!\big(\hat{r}_\phi(x, y_w) - \hat{r}_\phi(x, y_l)\big).$$
-2. **Optimise the language model $\pi_\theta$ to score high on $\hat{r}_\phi$ — while keeping it on a leash** so it cannot wander arbitrarily far from the SFT reference policy $\pi_{\text{ref}}$:
+2. **Optimise the language model $\pi_\theta$ to score high on $\hat{r}_\phi$ — while keeping it on a leash** so it cannot wander arbitrarily far from the starting SFT reference policy $\pi_{\text{ref}}$:
 
 <Eq
   words="\text{RLHF objective} = \cb{\text{expected proxy reward}} - \cp{\text{leash strength }\beta} \times \ca{\text{KL divergence from SFT reference}}"
@@ -33,7 +37,7 @@ The classic **RLHF** pipeline turns those pairwise votes into an assistant in tw
 
 </Eq>
 
-Why do we need that <Term id="kl-divergence">KL</Term> leash $\beta$? Because of **Goodhart’s Law**: *when a learned proxy score becomes the target of intense optimisation, the optimiser finds glitches that score huge on the proxy while being awful to real humans* — **<Term id="reward-hacking">reward hacking</Term>**.
+Why do we need that <Term id="kl-divergence">KL</Term> leash $\beta$? Because of **Goodhart's Law**: *when a learned proxy score becomes the target of intense optimisation, the optimiser uncovers glitches that score huge on the proxy while looking awful to real humans* — **<Term id="reward-hacking">reward hacking</Term>**.
 
 <Predict
   question="Our proxy reward model scores normal answers accurately, but has a hidden bug: it gives +5.0 to a sycophantic glitch string that real humans rate −2.8 (only 0.2% likely — probability 0.002 — under SFT). If we shrink the KL penalty β from 1.1 down to 0.1, what happens?"
@@ -45,23 +49,21 @@ Why do we need that <Term id="kl-divergence">KL</Term> leash $\beta$? Because of
   answer={1}
 >
 
-The exact optimum of KL-regularised RLHF weights each reply by $\pi_{\text{ref}}(y)\,\exp(\hat{r}(y)/\beta)$. When $\beta = 0.1$, $\exp(5.0 / 0.1) = \exp(50) \approx 5 \times 10^{21}$, which obliterates a tiny $0.002$ ($0.2\%$) reference probability and hands 100% of the model’s output to the glitch string!
+The exact optimum of KL-regularised RLHF weights each reply by $\pi_{\text{ref}}(y)\,\exp(\hat{r}(y)/\beta)$. When $\beta = 0.1$, $\exp(5.0 / 0.1) = \exp(50) \approx 5 \times 10^{21}$, which overwhelms a tiny $0.002$ ($0.2\%$) reference probability and hands 100% of the model's output to the glitch string.
 
 </Predict>
 
-See that exact mathematical crash happen live below. Our 8-reply model solves the RLHF objective **in closed form** ($\pi^*(y) \propto \pi_{\text{ref}}(y)\exp(\hat{r}(y)/\beta)$) — drag $\beta$ down from **4.0** past the **sweet spot at $\beta = 1.1$ (+2.36 true helpfulness)** all the way to **0.10 (−2.80)**.
+Watch that exact mathematical crash happen live below. Our 8-reply model solves the RLHF objective **in closed form** ($\pi^*(y) \propto \pi_{\text{ref}}(y)\exp(\hat{r}(y)/\beta)$) — drag $\beta$ down from **4.0** past the **sweet spot at $\beta = 1.1$ (+2.36 true helpfulness)** all the way to **0.10 (−2.80)**.
 
 <RewardHackingExplorer />
 
-Look at that inverted-U curve: it reproduces from first-principles algebra the exact **over-optimisation curve** observed in frontier RLHF runs (Gao et al., 2022). Up to KL ≈ `0.48 nats`, optimising the proxy genuinely makes the assistant much better (`+1.34 → +2.36`). Past that point, optimising harder actively **destroys** true quality while every reward-model dashboard flashes green!
+That inverted-U curve reproduces from first-principles algebra the exact **over-optimisation curve** measured in frontier RLHF runs (Gao et al., 2022). Up to KL ≈ `0.48 nats`, optimising the proxy genuinely improves the assistant (`+1.34 → +2.36`). Past that point, optimising harder destroys true quality while every reward-model dashboard flashes green.
 
----
+## The DPO trick: cancelling out the reward model
 
-## 2. The DPO trick: cancelling out the reward model completely
+Classical RLHF is heavy engineering: you train a separate reward model, hold four large models in GPU memory during PPO (policy, reference, reward model, and value critic), and tune fragile RL hyperparameters.
 
-Classical RLHF is notoriously tricky to engineer: you must train a separate reward model, hold four large models in GPU memory during PPO (policy, reference, reward model, value critic), and tune fragile RL hyperparameters.
-
-In 2023, Rafailov et al. noticed something astonishing about the exact closed-form optimum we just plotted:
+In 2023, Rafael Rafailov and colleagues noticed something startling hiding inside the exact closed-form optimum we just plotted:
 
 $$\pi^*(y \mid x) \;=\; \frac{1}{Z(x)}\, \pi_{\text{ref}}(y \mid x)\, \exp\!\left(\frac{r(x, y)}{\beta}\right).$$
 
@@ -69,9 +71,9 @@ Take the logarithm of both sides and solve for $r(x, y)$:
 
 $$r(x, y) \;=\; \beta \log\frac{\pi^*(y \mid x)}{\pi_{\text{ref}}(y \mid x)} \;+\; \beta \log Z(x).$$
 
-Now substitute that expression into the Bradley–Terry preference probability $P(y_w \succ y_l) = \sigma(r(x, y_w) - r(x, y_l))$. Look what happens to the ugly, intractable normalisation term $\beta \log Z(x)$: because $Z(x)$ depends only on the prompt $x$ and **not** on the reply $y$, it **cancels out completely**!
+Now plug that expression into the Bradley–Terry preference probability $P(y_w \succ y_l) = \sigma(r(x, y_w) - r(x, y_l))$. Look what happens to the intractable normalisation term $\beta \log Z(x)$: because $Z(x)$ depends only on the prompt $x$ and *not* on the reply $y$, it **cancels out completely**.
 
-What remains is **Direct Preference Optimisation (DPO)** — a single supervised loss directly on the language model $\pi_\theta$, with **no reward model and no RL loop**:
+What remains is **Direct Preference Optimisation (DPO)** — a single supervised loss directly on the language model $\pi_\theta$, with no separate reward model and no RL loop:
 
 <Eq
   words="\text{DPO loss} = -\log \sigma\big(\cp{\beta}\,\ca{\text{winner log-ratio}} - \cp{\beta}\,\cb{\text{loser log-ratio}}\big)"
@@ -84,54 +86,65 @@ What remains is **Direct Preference Optimisation (DPO)** — a single supervised
 
 </Eq>
 
-Call the bracketed implicit reward margin $\Delta = \beta\log\frac{\pi_\theta(y_w \mid x)}{\pi_{\text{ref}}(y_w \mid x)} - \beta\log\frac{\pi_\theta(y_l \mid x)}{\pi_{\text{ref}}(y_l \mid x)}$. Take its derivative and you uncover why DPO feels so natural: the gradient pushes $\log \pi_\theta(y_w)$ **up** and $\log \pi_\theta(y_l)$ **down**, multiplied by a self-weighting factor **$\sigma(-\Delta)$**! When the model ranks a pair **backwards** ($\Delta < 0$), $\sigma(-\Delta)$ approaches 1 (push hard!); once the model already clearly prefers $y_w$ ($\Delta \gg 0$), $\sigma(-\Delta)$ fades toward 0 (leave it alone!).
+Call the bracketed implicit reward margin $\Delta = \beta\log\frac{\pi_\theta(y_w \mid x)}{\pi_{\text{ref}}(y_w \mid x)} - \beta\log\frac{\pi_\theta(y_l \mid x)}{\pi_{\text{ref}}(y_l \mid x)}$. Differentiate the loss and the update rule reads like common sense: make the winning reply more likely and the losing reply less likely, in proportion to how wrong the model currently is — weighted by **$\sigma(-\Delta)$**. If the model currently prefers the bad reply ($\Delta < 0$), it gets a firm nudge; if it already prefers the good one by a wide margin ($\Delta \gg 0$), the update quietly shrinks to almost nothing.
 
-Notice one subtle quirk built right into that margin $\Delta$: because DPO only cares about the **difference** between the winner and loser log-ratios, you can drive the loss close to zero even while **both** $\pi_\theta(y_w)$ and $\pi_\theta(y_l)$ fall below $\pi_{\text{ref}}$, as long as the loser drops *faster* than the winner. In practice this is called **likelihood displacement** — probability mass leaks away from the preferred reply onto other completions that were never even in the pair, so monitoring absolute winner probability alongside DPO loss matters.
+Notice one subtle quirk built right into that margin $\Delta$: because DPO only measures the **difference** between the winner and loser log-ratios, you can drive the loss near zero even while **both** $\pi_\theta(y_w)$ and $\pi_\theta(y_l)$ fall below $\pi_{\text{ref}}$, as long as the loser drops *faster* than the winner. In practice this is called **likelihood displacement** — probability mass leaks away from the preferred reply onto other completions that never even appeared in the pair, so monitoring absolute winner probability alongside DPO loss matters.
 
-Explore the implicit rewards, margin, gradient weight — and click **Likelihood displacement!** to catch that quirk in the act.
+Explore the implicit rewards, margin, gradient weight — and click **Likelihood displacement!** below to catch that quirk directly.
 
 <DpoLossExplorer />
 
+<Misconception title="DPO still has a KL leash — even without a reinforcement learning loop">
+
+Because DPO replaces PPO with a clean supervised cross-entropy formula, it is easy to assume DPO dropped the KL constraint altogether. It didn't. The reference policy $\pi_{\text{ref}}$ and strength $\beta$ sitting inside both log-ratios *are* the exact KL regulariser derived algebraically from the RLHF objective. Set $\beta$ too small and DPO will still drift far away from SFT and overfit noisy preference labels.
+
+</Misconception>
+
 <Deeper title="DPO vs online RL (PPO / GRPO): an honest trade-off">
-If DPO is so much simpler than PPO, why do frontier labs still run online RL (PPO, GRPO) for reasoning models? Because **DPO is offline**: it learns only from a fixed pre-collected dataset of $(y_w, y_l)$ pairs. As the policy improves, it starts generating *new* mistakes that never appeared in the offline preference file. Online RLHF — and verifiable-reward RL like GRPO on maths and code — continually samples fresh outputs from the *current* policy and scores them on the fly. Both methods share the exact same KL-regularised core mathematics you just explored!
+If DPO is so much simpler than PPO, why do frontier labs still run online RL (PPO, GRPO) for reasoning models? Because **DPO is offline**: it learns only from a fixed pre-collected dataset of $(y_w, y_l)$ pairs. As the policy improves, it starts generating *new* mistakes that never appeared in the offline preference file. Online RLHF — and verifiable-reward RL like GRPO on maths and code — continually samples fresh outputs from the *current* policy and scores them on the fly. Both methods share the exact same KL-regularised core mathematics you just explored.
 </Deeper>
 
----
-
-## 3. Why rejecting losers beats SFT on winners alone
+## Why rejecting losers beats SFT on winners alone
 
 You might wonder: if we have clean pairs $(y_w, y_l)$, why not just run ordinary supervised fine-tuning on the winners $y_w$ and throw away the losers $y_l$?
 
-Compare both live below on our 8-reply problem. SFT raises the winners — which passively steals probability mass from everything else — yet it never specifically targets the dangerous sycophantic hacks. **DPO** actively pushes rejected hacks downward, slashing hack probability much further while achieving higher true helpfulness at similar KL drift.
+Compare both live below on our 8-reply problem. SFT raises the winners — which passively pulls probability mass away from everything else — yet it never specifically targets the dangerous sycophantic hacks. **DPO** actively pushes rejected hacks downward, slashing hack probability much further while reaching higher true helpfulness at similar KL drift.
 
 <LiveDpoTrainer />
 
----
+## Lab: Tune the alignment pipeline
 
-## 4. Lab: Tune the alignment pipeline
+Step into the post-training seat across three alignment briefs:
 
-Now step into the post-training seat across three realistic alignment briefs:
 1. **Brief 1 · Tame a hackable reward model:** you only have the proxy RM (no DPO yet). Find a KL leash $\beta$ that boosts true helpfulness without tripping the reward-hacking cliff.
 2. **Brief 2 · Clean preference pairs:** combine DPO, $\beta$, and training steps to push true helpfulness past **2.85** while driving hack probability below **0.5%**.
-3. **Brief 3 · Noisy human raters:** some raters fell for the sycophantic bullet-spam reply! Keep the model helpful and honest despite the noisy labels.
+3. **Brief 3 · Noisy human raters:** some raters fell for the sycophantic bullet-spam reply. Keep the model helpful and honest despite the noisy labels.
 
-Every legal grid combination is verified exhaustively.
+Every legal grid combination is checked exhaustively.
 
 <LabJob>Ship a chatbot update when the reward model loves flattery and bullet spam. Tune the alignment step so real helpfulness goes up without the model learning to game its judge. The live code line shows the same settings in Hugging Face TRL.</LabJob>
 
 <AlignmentLab />
 
----
+<Deeper title="Debrief: what the three alignment briefs prove" tag="Spoiler">
+
+Each brief isolates one real failure mode of post-training:
+
+- **Brief 1 (Proxy reward model + KL leash):** Only **2 of 7** leash values keep the policy on the safe side of Goodhart's peak; **`β = 1.0`** peaks at **2.356** true helpfulness before tighter optimisation plunges into the glitch string.
+- **Brief 2 (Clean preference pairs):** **3 of 47** settings clear both the `2.85` helpfulness bar and `< 0.5%` hack cap — all using **DPO**, because passive SFT on winners never pushes rejected hacks down hard enough (`DPO β = 0.25, 200 steps` hits **3.003** true helpfulness).
+- **Brief 3 (Noisy raters):** **17 of 47** settings pass when some human raters reward sycophancy; a slightly firmer KL leash (`DPO β = 0.5, 200 steps`, **3.07** true helpfulness) keeps noisy flips from pulling the model off course.
+
+</Deeper>
 
 <ForReal>
 
-This is the post-training step behind every chat assistant. Hugging Face's TRL library implements both families: DPO with `DPOConfig(beta=…)`, and reward-model RL methods (such as RLOO) whose `beta` is the same KL leash you tuned. The failure you met first, a policy that games its reward model, is called **reward over-optimisation**, and labs measure it exactly as here: proxy reward keeps rising while true quality falls.
+This is the post-training step behind every chat assistant. Hugging Face's TRL library implements both families: DPO with `DPOConfig(beta=…)`, and reward-model RL methods (such as RLOO) whose `beta` is the same KL leash you tuned. The failure you met first, a policy that games its reward model, is called **reward over-optimisation**, and labs measure it just as here: proxy reward keeps rising while true quality falls.
 
 </ForReal>
 
 <HistoryCard id="alignment" />
 
-## 5. Twelve lines of Python for DPO’s loss & self-weighting gradient
+## In code
 
 You can verify our exact DPO implicit rewards, margin, loss, and self-weighting factor $\sigma(-\Delta)$ in twelve lines of plain Python:
 
@@ -162,12 +175,25 @@ Wrong : [-0.5, 0.5, -1.0, 1.313, 0.731]
 Right : [0.75, -1.25, 2.0, 0.127, 0.119]
 ```
 
-Notice how the gradient weight drops **6×** (from `0.731` down to `0.119`) once the model already prefers the chosen answer!
-
----
+Notice how the gradient weight drops **6×** (from `0.731` down to `0.119`) once the model already prefers the chosen answer.
 
 ## Check your understanding
 
 <Quiz questions={questions} />
 
-Preference alignment teaches a model what answers people like. What happens when we let a model spend extra compute *thinking* before it answers — and train it with rewards a checker can verify? That is <LessonLink to="reasoning">Reasoning Models & Test-Time Compute</LessonLink>.
+<Takeaways>
+
+- Pairwise human comparisons ($y_w \succ y_l$) are far more consistent than absolute 1–10 scores, and Bradley–Terry turns them into a reward scale via the sigmoid of score differences.
+- **RLHF** maximises proxy reward minus a **KL leash** $\beta D_{\text{KL}}(\pi \| \pi_{\text{ref}})$; loosening $\beta$ too far triggers Goodhart **reward over-optimisation**, where proxy reward rises while true helpfulness crashes.
+- **DPO** substitutes the closed-form KL-regularised optimum into Bradley–Terry, cancelling the intractable partition function $Z(x)$ so alignment becomes one supervised loss with no separate reward model or RL loop.
+- DPO updates scale by $\sigma(-\Delta)$ (pushing hard on misranked pairs, easing off on aligned ones) and actively suppress rejected replies — though engineers must still watch for **likelihood displacement**.
+
+</Takeaways>
+
+<InTheWild>
+
+Open-weight chat models such as Llama-3 Instruct, Zephyr, and Tulu routinely combine SFT with several rounds of iterative DPO (sampling fresh outputs from the latest checkpoint to narrow the offline-vs-online gap), while frontier labs pair preference alignment with online RL against verifiable checkers for coding and mathematics.
+
+</InTheWild>
+
+Preference alignment teaches a model what answers people like. What happens when we let a model spend extra compute *thinking* before it answers — and train it with rewards a checker can verify? That is <LessonLink to="reasoning">Reasoning Models &amp; Test-Time Compute</LessonLink>.

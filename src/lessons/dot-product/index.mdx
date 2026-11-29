@@ -184,7 +184,7 @@ Which one should you use? Neither is "correct". Use the raw dot product when mag
 
 ## Why this, and not something else?
 
-The weighted sum was the first thing we tried, so it's fair to ask whether something else would do better. Judge each rival by the three tests from <LessonLink to="vectors">the vectors lesson</LessonLink>: does it mean the right thing, can training nudge it, and is it cheap at scale?
+The weighted sum was the first formula we reached for, so it's worth asking whether a simpler scoring rule could replace it. We'll put each rival through the same three tests introduced in <LessonLink to="vectors">Vectors</LessonLink> — whether it captures real agreement, responds smoothly to training, and runs fast on a GPU.
 
 The test: the ten emails from the lab below, plus one real email that looks like spam, "Sam, tickets for Saturday!!!", with 4 links, 6 exclamation marks and your name twice. Every rival scores the same counts `[links, exclamation marks, mentions of your name]`, and a ranking is right when all five spam emails score above every real one.
 

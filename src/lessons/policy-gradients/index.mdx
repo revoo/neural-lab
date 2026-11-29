@@ -1,5 +1,5 @@
 {/* authored-by: Claude Opus 5.5 */}
-import { AliasedCorridor, PushExplorer, HallwayRace, ClipObjective, BatchReuse, PGLab } from './Widgets'
+import { AliasedCorridor, PushExplorer, HallwayRace, PGLab } from './Widgets'
 import { questions } from './quiz'
 
 ## The problem: an argmax can only ever pick one thing
@@ -157,39 +157,9 @@ The honest result has two parts. Actor-critic wins clearly: an average return of
 
 The per-state baseline, though, does *not* beat no baseline here: 0.97 against 1.37, a difference smaller than the noise between seeds. That isn't a contradiction of the push explorer. In this hallway the trouble isn't an offset that every action shares, it's noise in every step's reward, and the column on the right shows it: the spread of the number multiplying the push is 6.1 with no baseline, still 5.4 with one, and only 2.3 with the critic's one-step TD error. A baseline cancels what's common to all actions; only bootstrapping cancels the noise of the future.
 
-## PPO: reusing experience without falling off a cliff
-
-Policy gradients are **on-policy**: the formula is an average over actions *the current policy* picks. As soon as you update the policy, the batch you collected describes a policy that no longer exists. So the plain recipe is: collect a batch, take one gradient step, throw the batch away. In robotics, games or language-model training, where each batch costs real time or money, that's painfully wasteful.
-
-The obvious fix is to take several steps on the same batch. To keep the maths honest you weight each sample by the **probability ratio** $r = \pi_{\text{new}}(a) / \pi_{\text{old}}(a)$: if the new policy makes an action twice as likely as the policy that collected it, that sample counts twice. At the start of each batch the ratio is 1 and this is exactly the ordinary policy gradient. The danger is what happens next. The objective rewards making good-looking actions ever more likely, and nothing says stop — even though "good-looking" came from a handful of noisy samples, and the further the policy moves, the less the old batch says about it.
-
-John Schulman and colleagues' **<Term id="ppo">Proximal Policy Optimisation</Term>** (PPO, 2017) adds a fence:
-
-<Eq
-  words="\text{PPO's objective for one sample} = \text{the smaller of } (\cc{\text{ratio}} \times \cb{\text{advantage}}) \text{ and } (\cc{\text{ratio kept within } 1 \pm \cp{\varepsilon}} \times \cb{\text{advantage}})"
-  tex="L^{\text{CLIP}} = \min\Big(\cc{r}\,\cb{A},\; \operatorname{clip}\big(\cc{r},\, 1 - \cp{\varepsilon},\, 1 + \cp{\varepsilon}\big)\,\cb{A}\Big), \qquad \cc{r} = \frac{\pi_{\text{new}}(a \mid s)}{\pi_{\text{old}}(a \mid s)}"
->
-
-- $\cc{r}$ — the **probability ratio**: how much more (above 1) or less (below 1) likely the updated policy makes the action that was tried
-- $\cb{A}$ — the **advantage** of that sample (for example the TD error, or the return minus a baseline)
-- $\cp{\varepsilon}$ — the **clip range**, typically 0.1–0.3: how far one batch is allowed to move any probability
-- $\min$ — take the more pessimistic of the two, so the clip can remove an incentive but never add one
-
-</Eq>
-
-<ClipObjective />
-
-Read the fence carefully, because it's lopsided on purpose. It only stops a sample from pulling *further in the direction it already pulled*. If an update accidentally made a good action rarer, or a bad action more common, the full gradient is still there to undo the mistake. Inside the fence, PPO is the plain policy gradient.
-
-Does it help? Here's a three-action policy reusing a batch of 8 noisy tries for up to 20 epochs:
-
-<BatchReuse />
-
-The single batch makes the danger vivid: on an unlucky draw, plain reuse squeezes 96% of the probability onto the wrong action, and with Great now chosen 2% of the time, it may take a long time to find out. The table on the right is the fair comparison, over 100 seeds of 20 batches each: at its best step size, plain reuse (2.91, 5 seeds stuck) is about as good as PPO at its best (2.93, 3 stuck). What the clip buys is **forgiveness**. Plain reuse stays good only for step sizes from 0.05 to 0.2 and falls apart above that (31 of 100 seeds stuck at step size 1), while PPO stays good from 0.05 all the way to 2, a range ten times wider. With a neural network and millions of parameters, where you can't afford to search for the perfect step size, that robustness is the whole point.
-
 ## Lab: Stabilise the policy gradient
 
-Now you're the one keeping a policy gradient upright. Three briefs, one engine: a softmax policy, trained by pushing on its logits. Your two levers are **what to subtract from the reward before pushing** — nothing, one running average of everything, a separate learned value per state, or the actor-critic's TD error — and **the step size**.
+Now you're the one keeping a policy gradient upright. Two briefs, one engine: a softmax policy, trained by pushing on its logits. Your two levers are **what to subtract from the reward before pushing** — nothing, one running average of everything, a separate learned value per state, or the actor-critic's TD error — and **the step size**.
 
 Each brief has more than one setting that works; each also retires one of the estimators. All runs are averaged over 20 fixed seeds, and once you've solved a brief you can see every one of the 32 settings tried exhaustively.
 
@@ -197,21 +167,19 @@ Each brief has more than one setting that works; each also retires one of the es
 
 <PGLab />
 
-<Deeper title="Debrief: what the three briefs were testing" tag="Spoiler">
+<Deeper title="Debrief: what the two briefs were testing" tag="Spoiler">
 
 **Brief 1 · Everybody gets paid** (9 of 32 settings pass). With every reward near +50 and no baseline, the first button pressed gets a push of 50 × ⅔ ≈ 33 times the step size, and at any useful step size the agent marries it. The best no-baseline setting scores 60% on our 20 seeds, and that number is pure luck: those 20 seeds happen to press the 51-coin button first 12 times. Over 200 seeds the same setting picks the right button only 67 times, about a third. Any baseline at all fixes it, and with only one room, "one running average", "per-state" and "actor-critic" are the same thing.
 
 **Brief 2 · Four rooms, four payscales** (6 of 32 pass). One running average settles near +10, the average over the rooms. In the +40 room every press still looks wonderful, in the −20 room every press looks dreadful, and the agent is back to marrying its first choice in each room. It does *worse* than no baseline at all (52% at best, against 59%). A baseline per room, which is what the critic V(s) gives you, is what works. In one-step problems the actor-critic's TD error r − V(s) *is* that per-room advantage, so those two rows are the same algorithm, number for number.
 
-**Brief 3 · The long noisy hallway** (3 of 32 pass, all actor-critic). The Monte-Carlo estimators all top out between 2.5 and 2.9: they learn to walk to the exit, but their noisy updates keep knocking the policy off course. Only the TD error, with one step's noise in it instead of up to forty, clears 3.0. The optimum is actor-critic at α = 0.1, which averages 3.39 over the last 50 episodes; walking perfectly would give 3.62.
-
-Notice the pattern across the briefs: there was never one magic setting, but each brief had a *reason* some estimators couldn't work, and that reason told you which family to pick before you touched the step size.
+Notice the pattern: there was never one magic step size, yet each brief had a clear *reason* some estimators couldn't work, and that reason told you which family to pick before you touched the step size.
 
 </Deeper>
 
 <ForReal>
 
-Policy gradients with a baseline are how large language models are fine-tuned with reinforcement learning. RLHF used PPO, whose value estimate is a learned baseline, and newer methods such as GRPO and RLOO use the average reward of several samples for the same prompt as the baseline, exactly the variance-reduction idea of this lab. Online recommenders and ad systems use the same family of methods to learn from clicks.
+Policy gradients with a baseline are how large language models are fine-tuned with reinforcement learning. Online recommenders and ad systems use the same family of methods to learn from clicks, and modern reasoning methods such as GRPO and RLOO use the average reward of several samples for the same prompt as a per-situation baseline — the exact variance-reduction idea you just tested in Brief 2.
 
 </ForReal>
 
@@ -285,14 +253,13 @@ The policy never settles exactly on 0.586: each episode's update is a noisy samp
 - The expected push is the true gradient, but single samples are noisy. Subtracting a **baseline** removes the part that's common to all actions, adds zero bias, and here cut the variance 2,029-fold.
 - What should multiply the push is the **advantage**: how much better it went than usual. A per-state value $V(s)$ is the right baseline when situations pay differently.
 - **Actor-critic** judges each step by its TD error $r + \gamma V(s') - V(s)$, trading a little bias for far less noise; in the noisy hallway it beat Monte-Carlo returns clearly, while a plain baseline didn't help.
-- **PPO** reuses each batch for several epochs but switches off any sample whose probability ratio has already moved more than ε its way. At its best step size it matched the plain method; its gift was staying stable across a ten-times-wider range of step sizes.
 
 </Takeaways>
 
 <InTheWild>
 
-PPO became the workhorse of deep reinforcement learning: OpenAI Five played Dota 2 with it, and it trained the policy in the RLHF pipeline behind InstructGPT and the first ChatGPT — the pipeline coming up in <ModuleRef id="finetuning" />, where the "action" is a whole answer and the reward comes from a learned reward model. There the critic is another large network, which doubles the memory bill. DeepSeek's **GRPO** (2024) drops it: for each prompt it samples a group of answers and uses the group's average reward as the baseline (dividing by the group's spread, too). That's exactly Brief 2's lesson — a baseline *per situation*, here estimated by sampling the same prompt several times instead of learning V(s).
+Policy gradients and actor-critic methods sit underneath almost every modern RL system where actions are continuous (robot joints, autonomous control) or gigantic (choosing tokens from a 100,000-word vocabulary). In language-model post-training, the critic often doubles the GPU memory bill because it is a second giant network; DeepSeek's **GRPO** (2024) drops the critic by sampling a group of answers per prompt and using the group's average reward as the baseline — Brief 2's per-situation baseline, estimated on the fly.
 
 </InTheWild>
 
-Policy gradients will cheerfully maximise whatever number you hand them. That's their great strength, and, if the number isn't quite what you meant, their great danger. Next: <LessonLink to="reward-hacking">Lab: The Reward-Hacking Sandbox</LessonLink>.
+We still have one expensive flaw left: plain policy gradients are strictly on-policy, forcing you to throw away every batch after a single update. How do you reuse a batch safely without sending the policy off a cliff? That is the job of <LessonLink to="ppo">PPO &amp; Safe Policy Updates</LessonLink>.

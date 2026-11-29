@@ -132,7 +132,7 @@ Along a contour, $f$ doesn't change: $\Delta f = 0$. From the formula above, tha
 
 ## Why this, and not something else?
 
-The gradient moves every knob at once. Two simpler ideas are worth racing against it: improve one knob at a time, or try random directions and keep whatever helps. The race is run on a tilted bowl, the explorer's narrow valley turned by 30° so that the valley runs diagonally. Each method gets the same budget, 60 runs of the model, and its own best step size, found by searching a grid; the random method is averaged over 20 fixed seeds. Then the same race is run with 100 knobs. The verdicts use the three tests from <LessonLink to="vectors">the vectors lesson</LessonLink>: right meaning, nudgeable by training, cheap at scale.
+The gradient moves every knob at once. Two simpler rivals are worth racing against it: improve one knob at a time, or try random directions and keep whatever helps. Both race on a tilted bowl (the explorer's narrow valley turned by 30° so the valley runs diagonally) with the same budget of 60 model runs and each method's own grid-searched best step size (averaged over 20 fixed seeds for random search), first with 2 knobs and then with 100 — scored by our three tests of signal quality, smooth training, and scale.
 
 <Predict
   question="On the two-knob tilted bowl, with 60 runs each and each method at its best step size, which method ends lowest?"
@@ -150,7 +150,7 @@ So the gradient isn't the best possible move in every small problem. It wins at 
 
 ## Lab: Which Knob, and How Far?
 
-The model has a loss landscape with several directions to choose from. The probe tells you the slope in each direction. Now you have to turn those readings into an actual move.
+Standing on a multi-dimensional loss bowl, your probe reads out the slope along every knob. Turning those readings into actual downhill steps — and discovering directions where the bowl stays nearly flat — is the whole craft of gradient-based optimisation.
 
 <LabJob>Find a low loss with as few turns as possible. Then see if you can move while keeping the loss nearly constant.</LabJob>
 
@@ -158,13 +158,15 @@ The model has a loss landscape with several directions to choose from. The probe
 
 <Deeper title="Debrief: walking on a tilted bowl" tag="Spoiler">
 
-The shortest one-knob route takes 17 turns. For combined moves, two was the best found by searching fixed lengths from 0.01 to 2 in steps of 0.01 while pointing downhill at every step. Other directions can meet that budget too.
+Turning one knob at a time zig-zags across the tilted valley and needs at least **17 turns** to reach the target. Combining all knobs into a single downhill gradient move cuts that dramatically: searching fixed step lengths from `0.01` to `2` in steps of `0.01` reaches the target in just **2 moves** (and several neighbouring directions also hit that budget).
 
-A perpendicular move has zero slope at the start. As the bowl curves, the loss still changes. The third knob gives you a nearly flat direction here, so a whole unit of movement raises the loss by only 0.0005.
+Stepping perpendicular to the gradient starts with zero slope, yet as the bowl curves away from its tangent line the loss still bends upward. Adding the third knob exposes a nearly flat ridge direction — moving a full unit along it nudges the loss by only `0.0005`.
 
 </Deeper>
 
 <ForReal>A training algorithm must decide both where to point and how far to move. The gradient gives it a direction at the current setting, and the learning rate controls the size of the update.</ForReal>
+
+<HistoryCard id="gradients" />
 
 You've just taken the kind of downhill step that <LessonLink to="gradient-descent">gradient descent</LessonLink> automates. Its descent golf lab includes the history of <LessonLink to="gradient-descent">Cauchy’s 1847 rule</LessonLink>.
 

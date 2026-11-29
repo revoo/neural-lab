@@ -7,9 +7,7 @@ Your chatbot feels snappy when you test it by yourself. In <LessonLink to="kv-ca
 
 Then comes launch day. Two hundred people hit send within the same second. What breaks first, and how do real serving engines turn one GPU into a multi-user service?
 
----
-
-## 1. Launch day: three latencies and one idle chip
+## Launch day: three latencies and one idle chip
 
 Suppose you serve those 200 messages the obvious way: one request at a time, in arrival order, each running at full single-user speed on our H100.
 
@@ -47,9 +45,7 @@ Because the first token arrives right when prefill finishes and the remaining ou
 - $\cb{\text{TPOT}}$ — **mean time per output token**: average gap between consecutive generated tokens.
 </Eq>
 
----
-
-## 2. The bus that waits for its last passenger
+## The bus that waits for its last passenger
 
 We already saw in <LessonLink to="kv-cache">the KV cache lesson</LessonLink> that serving several users together reads the model weights *once* for the whole batch. So why not just group incoming requests into batches of 16?
 
@@ -80,9 +76,7 @@ Even at its searched optimum, static batching leaves **64.7%** of slot-steps hat
 
 Every analogy has a limit, and ours shows up right in the table above. Unlike a real bus passenger, a new user cannot step straight into decode: they must first **prefill** their prompt. Look at continuous batching’s TPOT p95 in the race: it crept up from **16.6 ms** to **76.9 ms** because newly arriving prompts interrupted active decodes. What happens when someone pastes a whole book?
 
----
-
-## 3. One trolley holds up the whole queue
+## One trolley holds up the whole queue
 
 Picture the only open checkout at a supermarket. Six shoppers with three-item baskets are breezing through, and then someone rolls up with a heaped trolley — a **16,384-token document**.
 
@@ -112,9 +106,7 @@ Look closely at what the roofline numbers just did — it is much subtler than �
 - **Above the ridge point (`256`–`4,096` tokens):** each chunk is already **compute-bound**. Streaming the 16.06 GB weights is hidden behind Tensor Core arithmetic, so splitting the 16k prompt into 256-token chunks drops worst chatter TPOT **53×** (from **2,019 ms** to **37.9 ms**) while adding only **37 ms** to the document’s TTFT (**2,035 ms → 2,072 ms**) — and actually *raising* total throughput (**177.9 → 215.4 tok/s**) because chat decodes piggyback inside the compute-bound chunks for free!
 - **Below the ridge point (`64` tokens):** chunks fall back into the **memory-bound** regime. Now re-reading all 16 GB of weights 256 times *does* hurt, and the document’s TTFT more than doubles to **4,552 ms**.
 
----
-
-## 4. `malloc` for the KV cache: paging and prefix sharing
+## `malloc` for the KV cache: paging and prefix sharing
 
 Batching and chunking solve scheduling — until you hit the memory wall.
 
@@ -161,9 +153,7 @@ On our RTX 4090, switching from contiguous max-length slabs to paged blocks lift
 Every technique above decides *which* tokens run together and *where* their KV blocks live. **FlashAttention** optimises the attention kernel *inside* a single step: instead of materialising the $n \times n$ attention matrix in slow HBM, it tiles $Q$, $K$, and $V$ through fast on-chip SRAM. Production engines combine FlashAttention with PagedAttention so attention reads scattered blocks directly into SRAM without extra HBM round trips.
 </Deeper>
 
----
-
-## 5. Lab: The Serving Desk
+## Lab: The Serving Desk
 
 <LabJob>You are on call for launch day. One RTX 4090 (24 GiB), Llama-3 8B FP16, and three recorded mornings of traffic. Configure batching, chunking, KV paging and prefix caching so users meet both TTFT and TPOT SLOs — then push goodput to the ceiling.</LabJob>
 
@@ -183,9 +173,7 @@ Every knob on this desk maps onto a real `vllm serve` flag (`--max-num-seqs`, `-
 
 <HistoryCard id="llm-serving-desk" />
 
----
-
-## 6. In code
+## In code
 
 A **continuous-batching scheduler with chunked prefill** takes just 25 lines of plain Python — a waiting queue, a running set, a per-step token budget, decode-first priority, and immediate retirement:
 
@@ -233,9 +221,7 @@ step 6: decode=1 prefill=  0 retired=[3]
 
 Watch step 2: request 2 prefills alongside request 1’s decode inside the same 512-token budget, and in steps 4–5 request 3’s 640-token prompt splits cleanly into 512 + 128.
 
----
-
-## 7. Common misconceptions
+## Common misconceptions
 
 <Misconception title="“A bigger batch is always better.”">
 Batching amortises reading the weights, so total throughput climbs — until two ceilings hit. First, TPOT rises as more KV caches are streamed each step, and once batch size crosses the roofline ridge point every extra user directly slows everyone else down. Second, in most real deployments KV VRAM runs out long before compute does, triggering preemptions if concurrency is pushed too high.
@@ -244,8 +230,6 @@ Batching amortises reading the weights, so total throughput climbs — until two
 <Misconception title="“PagedAttention makes the attention maths faster.”">
 Following a block table actually adds a small amount of indirection to the attention kernel. The huge throughput gain comes from **memory density**: removing reserved-but-unused slabs lets 5–10× more sequences sit in VRAM simultaneously, raising the batch size in the memory-bound decode regime.
 </Misconception>
-
----
 
 ## Check your understanding
 

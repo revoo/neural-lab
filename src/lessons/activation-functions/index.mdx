@@ -133,6 +133,53 @@ Remember <LessonLink to="chain-rule">the chain-rule lesson</LessonLink>: the lea
 
 That's the story of the past few decades in one picture. Early networks used sigmoid and tanh, whose flat ends starved deep networks of learning signal. ReLU's slope is exactly the same everywhere it's active, so the signal passes through without fading — one of the key ingredients that made deep networks trainable around 2010–2012. Modern transformers mostly use smooth variants of ReLU like GELU and SiLU, which behave similarly but without the sharp corner.
 
+## In code
+
+You can verify linear collapse — and watch two ReLU hinges solve XOR — in twenty lines of pure Python:
+
+```python
+def matvec(W, x):
+    return [sum(w * xi for w, xi in zip(row, x)) for row in W]
+
+def matmul(A, B):
+    return [[sum(a * b for a, b in zip(row, col)) for col in zip(*B)] for row in A]
+
+def relu(v):
+    return [max(0.0, z) for z in v]
+
+W1 = [[1.0, -1.0], [-1.0, 1.0]]
+W2 = [[0.5, 1.5], [1.0, -0.5]]
+W3 = [[2.0, 1.0]]
+x  = [0.8, -0.3]
+
+# Three linear layers collapse identically into one combined matrix W3 @ W2 @ W1
+three_steps = matvec(W3, matvec(W2, matvec(W1, x)))
+W_combined  = matmul(W3, matmul(W2, W1))
+one_step    = matvec(W_combined, x)
+with_relu   = matvec(W3, relu(matvec(W2, relu(matvec(W1, x)))))
+print(f"Linear 3-layer: {three_steps[0]:.4f}  |  1 combined layer: {one_step[0]:.4f}")
+print(f"With ReLU:      {with_relu[0]:.4f}")
+
+# Two ReLU hinges solve XOR cleanly: max(0, x1 - x2) + max(0, x2 - x1)
+for x1, x2 in [(0, 0), (0, 1), (1, 0), (1, 1)]:
+    h1 = max(0.0,  x1 - x2)
+    h2 = max(0.0, -x1 + x2)
+    print(f"XOR({x1}, {x2}) -> hidden [{h1:.0f}, {h2:.0f}] -> {h1 + h2:.0f}")
+```
+
+Running it prints:
+
+```text
+Linear 3-layer: -0.5500  |  1 combined layer: -0.5500
+With ReLU:      2.2000
+XOR(0, 0) -> hidden [0, 0] -> 0
+XOR(0, 1) -> hidden [0, 1] -> 1
+XOR(1, 0) -> hidden [1, 0] -> 1
+XOR(1, 1) -> hidden [0, 0] -> 0
+```
+
+In PyTorch, you drop an activation between linear layers directly: `nn.Sequential(nn.Linear(2, 4), nn.ReLU(), nn.Linear(4, 1))`. Remove `nn.ReLU()`, and the two linear layers mathematically collapse back into one.
+
 <Misconception>
 
 "The activation function is what makes a neuron 'decide' or 'fire', so it's mainly about producing yes/no outputs." That's where the idea came from historically, and it's still true in the output layer of a classifier. But in the hidden layers, the activation's real job is different: it's the thing that **stops the layers from collapsing into one**. A hidden ReLU neuron isn't making a decision for anyone. It's providing a bend that the layers after it can build shapes out of.

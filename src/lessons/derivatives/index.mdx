@@ -156,7 +156,7 @@ That one line is the whole justification for gradient descent. It says the deriv
 
 ## Why this, and not something else?
 
-At the start of this lesson we said that trying lots of settings and keeping the best is hopeless for a million knobs. Here are the numbers. Judge each method by the three tests from <LessonLink to="vectors">the vectors lesson</LessonLink>: right meaning, nudgeable by training, cheap at scale. The goal for the searches: every knob within 0.05 of its best value, where each knob ranges from 0 to 1.
+At the start of this lesson we claimed that trying settings by trial and error falls apart as soon as you have many knobs. Here is the bill for reaching within 0.05 of the best value on knobs ranging from 0 to 1, measured against our three tests — right signal, smooth learning, and cost at scale.
 
 <Predict
   question="With 10 knobs and a grid of 10 values for each, how many runs of the model does it take to try every setting?"
@@ -174,7 +174,7 @@ Searching grows by a factor of ten with every knob. Slopes grow by a fixed amoun
 
 ## Lab: The Sensitivity Probe
 
-The slope tells you how much an output moves when you nudge its input. In this lab you can ask for the output at any setting. The curve itself stays hidden, so every estimate starts with a choice about where to look.
+Now the curve itself is hidden behind a black box: you can only ask for its output at inputs you pick. Measure its sensitivity right where your colleague plans to run it — and discover why spacing your probes carelessly can lie both on a sharp corner and on low-precision hardware.
 
 <LabJob>A colleague hands you a black box. Measure its sensitivity where they plan to run it.</LabJob>
 
@@ -182,9 +182,9 @@ The slope tells you how much an output moves when you nudge its input. In this l
 
 <Deeper title="Debrief: how close should the probes be?" tag="Spoiler">
 
-Putting the probes on either side of a smooth point lets some of the curvature cancel. At the corner, that same trick averages the two different slopes. Measure each side on its own.
+On a smooth curve, placing two probes symmetrically around your point ($x - h$ and $x + h$) lets the left and right curvature errors cancel out, giving a sharp estimate with surprisingly modest steps. Try that exact same centred trick right on a kink, though, and you blend two different slopes into a bogus average — at a corner you have to probe each side on its own.
 
-The lower-precision machine adds another limit. In a search over powers of ten, centred steps of 0.01 and 0.001 both met the tolerance. At a step of $10^{-7}$, rounding error was already too large. Look for the valley in the error plot.
+Low-precision arithmetic adds a floor on the other side. Sweeping powers of ten, centred steps of `0.01` and `0.001` sit right in the sweet spot and clear the tolerance, whereas shrinking all the way to $10^{-7}$ lets floating-point rounding swamp the signal. That U-shaped valley in the error plot is the classic trade-off between curvature error and round-off noise.
 
 </Deeper>
 
@@ -216,6 +216,12 @@ Computers store numbers like `1.2345678901234567` with about 16 significant digi
 So there are two competing errors. Large $h$: the curve bends between your two points (*truncation error*). Tiny $h$: rounding noise dominates (*round-off error*). The best $h$ sits in between — around $10^{-8}$ for a one-sided difference, $10^{-5}$ or $10^{-6}$ for the central difference above. It's a small, concrete example of a theme that will return when we discuss low-precision formats like FP16 and BF16: the gap between mathematics and the numbers a machine can actually represent.
 
 </Deeper>
+
+<Misconception title="A zero derivative does not automatically mean you hit the minimum">
+
+Because valleys have zero slope at the bottom, it is easy to treat $f'(x) = 0$ as proof that you found the best answer. Zero slope only means the curve is **locally flat** right where you are standing — which happens at the bottom of a valley, at the top of a hill, and on a flat terrace (like $x^3$ at $x = 0$) where the curve keeps dropping on the far side. In higher dimensions, flat saddle points vastly outnumber true minima.
+
+</Misconception>
 
 <Quiz questions={questions} />
 

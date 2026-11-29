@@ -30,7 +30,15 @@ In <ModuleRef id="optimization" short /> you watched gradient descent walk downh
 
 </Eq>
 
-When does that one-shot matrix inverse go wrong? When two input features move almost in lockstep during training — **collinearity** (say, two temperature sensors mounted side by side on the same turbine, agreeing to $\rho = 0.999$ in lab calibration until one sensor drifts slightly in deployment). Then $X^\top X$ becomes nearly singular, its condition number explodes, and OLS invents inflated opposing weights whose errors cancel on training data — and even on strictly **i.i.d.** test data with the exact same $\rho = 0.999$, those opposing errors still cancel so i.i.d. test MSE barely moves! The trap springs the moment the correlation loosens slightly in production. To expose that fragility, the widget below evaluates on a mildly shifted test set whose correlation relaxes to **`0.85 × ρ`**:
+When does that one-shot matrix inverse go wrong? When two input features move almost in lockstep during training — **collinearity**. Then $X^\top X$ becomes nearly singular, its condition number explodes, and OLS invents inflated opposing weights whose errors cancel on training data — and even on strictly **i.i.d.** test data with the exact same $\rho = 0.999$, those opposing errors still cancel so i.i.d. test MSE barely moves. The trap springs the moment the correlation loosens slightly in production.
+
+<Analogy title="Two thermometers taped side by side">
+
+Mount two temperature sensors next to each other on the same turbine and they agree to $\rho = 0.999$ during lab calibration. Ask unregularised OLS to split the credit between them and it can assign wildly opposing weights — say $+50$ to sensor A and $-47$ to sensor B — because $+50 - 47 = +3$ still fits the calibration bench. The afternoon one sensor drifts by half a degree in deployment, those opposing weights stop cancelling and the prediction lurches off scale. Ridge ($\lambda > 0$) breaks the tie by penalising large weights, nudging both sensors to share the load evenly.
+
+</Analogy>
+
+To expose that fragility, the widget below evaluates on a mildly shifted test set whose correlation relaxes to **`0.85 × ρ`**:
 
 <NormalEqWidget />
 

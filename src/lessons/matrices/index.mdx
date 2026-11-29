@@ -132,7 +132,7 @@ Graphics programmers solve the same problem differently: they add an extra dimen
 
 ## Why this, and not something else?
 
-A matrix is one way to get several scores from one input. Here are two others, judged by the three tests from <LessonLink to="vectors">the vectors lesson</LessonLink> (right meaning, nudgeable by training, cheap at scale), on the panel of judges and the email `[4, 5, 0]` from the start of this lesson.
+A matrix isn't the only way to turn one input vector into several scores. Stack it up against two alternatives — a plain Python loop and a lookup table — on the panel of judges and the email `[4, 5, 0]` from the opening, using our usual three tests (meaning, trainability, and speed at scale).
 
 <Predict
   question="Instead of a matrix, you store all three judges’ scores for every possible email, with each count running from 0 to 9. How many numbers is that, against the matrix’s 9?"
@@ -150,7 +150,7 @@ The loop is the same maths in a slower package, and the table memorises instead 
 
 ## Lab: Untangle the Data
 
-Imagine a sorting gate with a fixed divider down the middle. You can move the whole cloud of points by changing the grid beneath it. Watch what happens to the points nearest the divider when you turn a column.
+Picture a sorting gate with a fixed vertical divider down the middle: filled dots need to land on the right, rings on the left. You cannot move the divider, only reshape the space beneath the points by steering the matrix's columns. Watch how the points closest to the gate respond as you rotate or shear the grid.
 
 <LabJob>Build a transformation that sends the filled dots to the right of the vertical axis and the rings to the left.</LabJob>
 
@@ -158,11 +158,11 @@ Imagine a sorting gate with a fixed divider down the middle. You can move the wh
 
 <Deeper title="Debrief: what can a straight grid separate?" tag="Spoiler">
 
-The exhaustive search tried every matrix on the controls’ grid. Of 43,046,721 matrices, 5,248,800 separate the first cloud. Keeping the area factor between 0.9 and 1.1 leaves 355,886. Moving a point up or down has no effect on which side of a vertical gate it reaches, but it does affect how much area a grid cell covers.
+An exhaustive sweep over all **43,046,721** matrices on the grid finds **5,248,800** that separate the first cloud — and **355,886** that also keep the area factor within `[0.9, 1.1]`. Stretching points vertically never changes which side of a vertical gate they land on, yet it changes the determinant (area scaling), which is why you can tidy up the area without losing your split.
 
-In the shifted cloud, a ring and a filled dot lie on the same ray from the origin. A matrix sends both along the same new ray. Sliding the whole picture lets the divider fall between them.
+In the shifted cloud, a ring and a filled dot sit along the exact same ray from the origin. Because every matrix keeps the origin nailed in place, it sends both points onto the same new ray — until you add a translation (shift) to slide the divider between them.
 
-At the opposite corners, join each pair of matching marks. Their segments share a midpoint. After *any* matrix and shift they still share it, so a straight cut between them is impossible. Clamping negative coordinates to zero breaks that constraint. Try switching the kink off after you find a split and watch the shared midpoint come back.
+Finally, on the opposite-corners puzzle, draw segments joining each pair of matching marks: those two segments cross at the same midpoint. Any matrix plus shift keeps straight segments straight and preserves their shared midpoint, making a straight cut impossible. Switching on the ReLU kink (clamping negative coordinates to zero) folds one quadrant flat and breaks that symmetry — toggle the kink off once you solve it and watch the shared midpoint snap straight back.
 
 </Deeper>
 

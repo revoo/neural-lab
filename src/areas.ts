@@ -117,6 +117,7 @@ export const LESSON_AREA: Record<string, Area> = {
   mdps: 'rl',
   'q-learning': 'rl',
   'policy-gradients': 'rl',
+  ppo: 'rl',
   'reward-hacking': 'rl',
   lora: 'inference',
   'rlhf-dpo': 'reasoning',

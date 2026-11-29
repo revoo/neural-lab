@@ -25,6 +25,12 @@ Sequential thinking is the simplest lever, and in the stand-in it's powerful: ac
 
 Why would that help a real network? Because each written token is fed back in. A step written down is a result the model can read instead of recompute, and a long answer spreads a hard problem over many forward passes instead of one. Thinking tokens are, quite literally, more computation.
 
+<Analogy title="Mental arithmetic versus scratch paper">
+
+Try multiplying $748 \times 639$ purely in your head: every carry digit crowds the same narrow working memory, so one slip breaks the whole product. Hand yourself a pencil and a scrap of paper and the same brain solves it calmly, because each written partial product stays parked on the page for the next line to read. For a language model, thinking tokens are that scratch paper — external memory that turns one rushed forward pass into a chain of smaller, checkable passes.
+
+</Analogy>
+
 ## Answering many times
 
 The parallel lever: sample $N$ answers (with some randomness, as in <LessonLink to="sampling">the sampling lesson</LessonLink>) and pick one. How you pick decides everything.

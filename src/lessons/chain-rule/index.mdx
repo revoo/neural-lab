@@ -128,7 +128,7 @@ This "multiply along paths, add across paths" rule is the complete story. Every 
 
 ## Why this, and not something else?
 
-Training needs the slope of the loss for every weight. There are three ways to get them, judged by the three tests from <LessonLink to="vectors">the vectors lesson</LessonLink> (right meaning, nudgeable by training, cheap at scale) and counted in runs of the whole pipeline.
+Training needs the loss slope for every weight in the pipeline. Three ways of getting those slopes — finite nudges, walking forward, and walking backwards — line up below against our three tests (exactness, trainability, and cost at million-weight scale), measured in whole-pipeline runs.
 
 <Predict
   question="A pipeline has a million weights. Finding each weight’s slope by nudging it and re-running the pipeline: how many runs is that, for one training step?"
@@ -146,7 +146,7 @@ One run per weight, plus one to start from: 1,000,001. Walking the chain rule ba
 
 ## Lab: Find the Slipping Gear
 
-A turn near the start of a pipeline may barely reach the end. Inspect the slope of each stage and trace what happens to a small change on its way downstream.
+In a chain of gears, a turn near the start only reaches the output if every downstream link passes motion through. Probe each stage's local slope to spot which gear has slipped — and trace why walking backwards saves work.
 
 <LabJob>Find the knob that moves the output furthest, then use a single adjustment to reach a new target.</LabJob>
 
@@ -154,7 +154,7 @@ A turn near the start of a pipeline may barely reach the end. Inspect the slope 
 
 <Deeper title="Debrief: keep the downstream product" tag="Spoiler">
 
-Each sensitivity needs the slopes of the stages that follow it. Calculating each separately takes ten multiplications. Reusing the downstream products takes seven. The final knob needs only its own local slope. Moving backwards, the downstream product grows by one factor at a time.
+Each knob's sensitivity is the product of its own slope and every stage after it. Recomputing those products separately from scratch costs **10 multiplications**, whereas starting at the output and reusing the running downstream product as you walk left cuts the work to **7 multiplications** — and on a million-weight network that same reuse shrinks a million runs down to about three. Notice how the last knob needs only its own local slope, and each step backwards multiplies in just one new factor.
 
 </Deeper>
 
