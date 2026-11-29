@@ -73,7 +73,7 @@ export function NormalEqWidget() {
       wide
       caption={
         <>
-          Two features predicting <code>y = 1.5x₁ + 1.5x₂ + noise</code> (40 training points, 200 shifted test points). Increase feature correlation from <code>0</code> to <code>0.999</code>: watch the condition number of <code>XᵀX</code> jump from 1.6 to 3,091, gradient descent slow from 4 steps to 500+, and unregularised OLS split into unstable weights that Ridge snaps straight back to truth.
+          Two features predicting <code>y = 1.5x₁ + 1.5x₂ + noise</code> (40 training points at correlation <code>ρ</code>, 200 shifted test points at correlation <code>0.85 × ρ</code> to simulate mild sensor drift). Increase training correlation from <code>0</code> to <code>0.999</code>: watch the condition number of <code>XᵀX</code> jump from 1.6 to 3,091, gradient descent slow from 4 steps to 500+, and unregularised OLS split into fragile weights that Ridge snaps straight back to truth.
         </>
       }
     >
@@ -108,7 +108,7 @@ export function NormalEqWidget() {
           <BarRow label="Exact OLS: (XᵀX)⁻¹Xᵀy" w={res.wOls} color="var(--c-b)" />
           <BarRow label={`Exact Ridge: (XᵀX + ${lambda.toFixed(1)}I)⁻¹Xᵀy`} w={res.wRidge} color="var(--c-c)" />
           <div style={{ fontSize: 12.5, color: 'var(--text-muted)', lineHeight: 1.5 }}>
-            Notice how OLS still gets low <em>training</em> MSE ({res.trainMseOls.toFixed(3)}) even at correlation 0.999 — because two opposing errors cancel when x₁ ≈ x₂. The moment the correlation loosens slightly on test data, those split weights hurt test MSE ({res.testMseOls.toFixed(3)} vs Ridge’s {res.testMseRidge.toFixed(3)}).
+            Notice how OLS still gets low <em>training</em> MSE ({res.trainMseOls.toFixed(3)}) even at correlation 0.999 — and would also look fine on strictly i.i.d. test data — because opposing weight errors cancel whenever x₁ ≈ x₂. The moment deployment correlation loosens to <code>0.85 × ρ</code>, those split weights hurt test MSE ({res.testMseOls.toFixed(3)} vs Ridge’s {res.testMseRidge.toFixed(3)}).
           </div>
         </div>
       </div>

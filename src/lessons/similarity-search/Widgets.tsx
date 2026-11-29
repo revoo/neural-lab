@@ -416,6 +416,12 @@ export function VectorIndexLab() {
   const b3All = useMemo(() => COMP_SPECS.map((s) => ({ spec: s, r: evalAnnBrief3(s.id) })), []);
 
   const curPass = briefId === 'ivf' ? r1.pass : briefId === 'lsh' ? r2.pass : r3.pass;
+  const curOptimal =
+    briefId === 'ivf'
+      ? r1.pass
+      : briefId === 'lsh'
+        ? r2.pass && st.bits === 6 && st.tables === 16
+        : r3.pass;
 
   const tweenedIvf = useTweenedArray([r1.recall5, r1.scanFrac], 240);
   const tweenedLsh = useTweenedArray([r2.recall5, r2.scanFrac], 240);
@@ -428,7 +434,7 @@ export function VectorIndexLab() {
     const ev = evalAnnBrief1(nl, np);
     setSt((p) => ({ ...p, nlist: nl, nprobe: np }));
     log.push(
-      `B1 IVF: nlist=${nl}, nprobe=${np} → Recall@5 ${pct1(ev.recall5)}, scan ${pct1(ev.scanFrac)} (${ev.speedup.toFixed(1)}×, ${ev.pass ? 'PASS' : 'FAIL'})`,
+      `B1 IVF: nlist=${nl}, nprobe=${np} → Recall@5 ${pct1(ev.recall5)}, total work ${pct1(ev.scanFrac)} (${ev.speedup.toFixed(1)}×, ${ev.pass ? 'PASS' : 'FAIL'})`,
       ev.pass ? 'good' : undefined,
     );
   };
@@ -439,7 +445,7 @@ export function VectorIndexLab() {
     const ev = evalAnnBrief2(b, t);
     setSt((p) => ({ ...p, bits: b, tables: t }));
     log.push(
-      `B2 LSH: b=${b}, L=${t} → Recall@5 ${pct1(ev.recall5)}, scan ${pct1(ev.scanFrac)} (${ev.speedup.toFixed(1)}×, ${ev.pass ? 'PASS' : 'FAIL'})`,
+      `B2 LSH: b=${b}, L=${t} → Recall@5 ${pct1(ev.recall5)}, total work ${pct1(ev.scanFrac)} (${pct1(ev.candScanFrac)} cands + ${pct1(ev.hashWorkFrac)} hash = ${ev.speedup.toFixed(1)}×, ${ev.pass ? 'PASS' : 'FAIL'})`,
       ev.pass ? 'good' : undefined,
     );
   };
@@ -448,7 +454,7 @@ export function VectorIndexLab() {
     const ev = evalAnnBrief3(fmt);
     setSt((p) => ({ ...p, fmt }));
     log.push(
-      `B3 RAM: ${fmt} → ${ev.gib.toFixed(2)} GiB (${ev.ratio.toFixed(0)}×), recall ${pct1(ev.typicalRecall)} (${ev.pass ? 'PASS' : 'FAIL'})`,
+      `B3 RAM: ${fmt} → ${ev.gib.toFixed(2)} GiB (${ev.ratio.toFixed(0)}×), 1,536D ref ${pct1(ev.typicalRecall)} / 16D live ${pct1(ev.measured16dRecall)} (${ev.pass ? 'PASS' : 'FAIL'})`,
       ev.pass ? 'good' : undefined,
     );
   };
@@ -469,17 +475,17 @@ export function VectorIndexLab() {
   const statusText = useMemo(() => {
     if (briefId === 'ivf') {
       return r1.pass
-        ? `Unique IVF sweet spot: Recall@5 ${pct1(r1.recall5)} (≥ 90%) at ${pct1(r1.scanFrac)} scan (${r1.speedup.toFixed(1)}× faster than brute force).`
-        : `Recall@5 ${pct1(r1.recall5)} (need ≥ 90%) · scan work ${pct1(r1.scanFrac)} (limit 25%) · ${r1.speedup.toFixed(1)}× speedup.`;
+        ? `Unique IVF sweet spot: Recall@5 ${pct1(r1.recall5)} (≥ 90%) at ${pct1(r1.scanFrac)} total work (${r1.speedup.toFixed(1)}× faster than brute force).`
+        : `Recall@5 ${pct1(r1.recall5)} (need ≥ 90%) · total work ${pct1(r1.scanFrac)} (limit 25%) · ${r1.speedup.toFixed(1)}× speedup.`;
     }
     if (briefId === 'lsh') {
       return r2.pass
-        ? `Unique LSH sweet spot: Recall@5 ${pct1(r2.recall5)} (≥ 85%) at ${pct1(r2.scanFrac)} scan (${r2.speedup.toFixed(1)}× speedup).`
-        : `Recall@5 ${pct1(r2.recall5)} (need ≥ 85%) · candidate scan ${pct1(r2.scanFrac)} (limit 35%) · ${r2.speedup.toFixed(1)}× speedup.`;
+        ? `Passing LSH config: Recall@5 ${pct1(r2.recall5)} (≥ 85%) at ${pct1(r2.scanFrac)} total work (${pct1(r2.candScanFrac)} cands + ${pct1(r2.hashWorkFrac)} hash = ${r2.speedup.toFixed(1)}× speedup).`
+        : `Recall@5 ${pct1(r2.recall5)} (need ≥ 85%) · total work ${pct1(r2.scanFrac)} (${pct1(r2.candScanFrac)} cands + ${pct1(r2.hashWorkFrac)} hash, limit 50%) · ${r2.speedup.toFixed(1)}× speedup.`;
     }
     return r3.pass
-      ? `Unique passing format: ${r3.gib.toFixed(2)} GiB (≤ 16.0 GiB, ${r3.ratio.toFixed(0)}× smaller than FP32) at ${pct1(r3.typicalRecall)} recall.`
-      : `${r3.gib.toFixed(2)} GiB (limit 16.0 GiB) · typical recall ${pct1(r3.typicalRecall)} (need ≥ 95.0%).`;
+      ? `Unique passing format: ${r3.gib.toFixed(2)} GiB (≤ 16.0 GiB, ${r3.ratio.toFixed(0)}× smaller than FP32) at ${pct1(r3.typicalRecall)} 1,536D ref / ${pct1(r3.measured16dRecall)} live 16D recall.`
+      : `${r3.gib.toFixed(2)} GiB (limit 16.0 GiB) · 1,536D ref recall ${pct1(r3.typicalRecall)} (need ≥ 95.0%) · live 16D Recall@5 ${pct1(r3.measured16dRecall)}.`;
   }, [briefId, r1, r2, r3]);
 
   const lshCurvePath = useMemo(() => {
@@ -498,7 +504,7 @@ export function VectorIndexLab() {
       title="Lab: Tune the Vector Index"
       caption={
         <>
-          Inspect Voronoi bucket occupancy, per-query Recall@5 tiles, LSH collision S-curves, and 10M-vector RAM compression live across three exhaustive briefs.
+          Inspect Voronoi bucket occupancy, per-query Recall@5 tiles, LSH collision S-curves (counting both <code>b × L</code> hash projections and candidate distances), and 10M-vector RAM compression live across three exhaustive briefs.
         </>
       }
       briefs={ANN_LAB_BRIEFS.map((b, i) => ({
@@ -511,7 +517,7 @@ export function VectorIndexLab() {
       onSelect={setActiveIdx}
       progress={progress}
       passing={curPass}
-      optimal={curPass}
+      optimal={curOptimal}
       status={statusText}
       hint={hint}
       actions={
@@ -623,28 +629,32 @@ export function VectorIndexLab() {
             )}
 
             {briefId === 'ram' && (
-              <table className="num-table" style={{ width: '100%', fontSize: 12 }}>
-                <thead>
-                  <tr>
-                    <th>Format</th>
-                    <th>B / vec</th>
-                    <th>10M RAM</th>
-                    <th>Recall kept</th>
-                    <th>Pass</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {b3All.map(({ spec, r }) => (
-                    <tr key={spec.id} style={{ fontWeight: spec.id === st.fmt ? 600 : 400 }}>
-                      <td>{spec.label}</td>
-                      <td>{spec.bytesPerVec.toLocaleString()}</td>
-                      <td>{r.gib.toFixed(2)} GiB</td>
-                      <td>{pct1(r.typicalRecall)}</td>
-                      <td style={{ color: r.pass ? 'var(--c-good)' : 'var(--c-bad)' }}>{r.pass ? 'PASS' : 'FAIL'}</td>
+              <div style={{ overflowX: 'auto' }}>
+                <table className="num-table" style={{ width: '100%', fontSize: 12 }}>
+                  <thead>
+                    <tr>
+                      <th>Format</th>
+                      <th>B / vec</th>
+                      <th>10M RAM</th>
+                      <th>1,536D ref recall</th>
+                      <th>Measured 16D</th>
+                      <th>Pass</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {b3All.map(({ spec, r }) => (
+                      <tr key={spec.id} style={{ fontWeight: spec.id === st.fmt ? 600 : 400 }}>
+                        <td>{spec.label}</td>
+                        <td>{spec.bytesPerVec.toLocaleString()}</td>
+                        <td>{r.gib.toFixed(2)} GiB</td>
+                        <td>{pct1(r.typicalRecall)}</td>
+                        <td>{pct1(r.measured16dRecall)}</td>
+                        <td style={{ color: r.pass ? 'var(--c-good)' : 'var(--c-bad)' }}>{r.pass ? 'PASS' : 'FAIL'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </div>
         ),
@@ -680,7 +690,7 @@ export function VectorIndexLab() {
             </div>
             <div style={{ padding: 8, borderRadius: 8, border: '1px solid var(--border)', background: 'var(--bg-sunken)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 4 }}>
-                <span>Scan work (ceiling ≤ 25% · {r1.speedup.toFixed(1)}×)</span>
+                <span>Total work (ceiling ≤ 25% · {r1.speedup.toFixed(1)}×)</span>
                 <strong style={{ fontFamily: 'var(--mono)', color: r1.scanFrac <= 0.25 ? 'var(--c-good)' : 'var(--c-bad)' }}>{pct1(r1.scanFrac)}</strong>
               </div>
               <div style={{ position: 'relative', height: 9, borderRadius: 5, background: 'var(--bg)', border: '1px solid var(--border)', overflow: 'hidden' }}>
@@ -757,12 +767,15 @@ export function VectorIndexLab() {
             </div>
             <div style={{ padding: 8, borderRadius: 8, border: '1px solid var(--border)', background: 'var(--bg-sunken)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 4 }}>
-                <span>Candidate scan (ceiling ≤ 35% · {r2.speedup.toFixed(1)}×)</span>
-                <strong style={{ fontFamily: 'var(--mono)', color: r2.scanFrac <= 0.35 ? 'var(--c-good)' : 'var(--c-bad)' }}>{pct1(r2.scanFrac)}</strong>
+                <span>Total work (ceiling ≤ 50% · {r2.speedup.toFixed(1)}×)</span>
+                <strong style={{ fontFamily: 'var(--mono)', color: r2.scanFrac <= 0.5 ? 'var(--c-good)' : 'var(--c-bad)' }}>{pct1(r2.scanFrac)}</strong>
               </div>
               <div style={{ position: 'relative', height: 9, borderRadius: 5, background: 'var(--bg)', border: '1px solid var(--border)', overflow: 'hidden' }}>
-                <div style={{ height: '100%', width: `${Math.min(100, tweenedLsh[1] * 100)}%`, background: r2.scanFrac <= 0.35 ? 'var(--c-good)' : 'var(--c-bad)' }} />
-                <div style={{ position: 'absolute', top: 0, bottom: 0, left: '35%', width: 2, background: 'var(--text)' }} />
+                <div style={{ height: '100%', width: `${Math.min(100, tweenedLsh[1] * 100)}%`, background: r2.scanFrac <= 0.5 ? 'var(--c-good)' : 'var(--c-bad)' }} />
+                <div style={{ position: 'absolute', top: 0, bottom: 0, left: '50%', width: 2, background: 'var(--text)' }} />
+              </div>
+              <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4, fontFamily: 'var(--mono)' }}>
+                {pct1(r2.candScanFrac)} candidates + {pct1(r2.hashWorkFrac)} ({st.bits * st.tables} hyperplane dots)
               </div>
             </div>
           </div>
@@ -826,6 +839,9 @@ export function VectorIndexLab() {
               <span style={{ padding: '4px 8px', borderRadius: 6, background: 'var(--bg)', border: `1px solid ${r3.gib <= 16 ? 'var(--c-good)' : 'var(--c-bad)'}`, fontWeight: 600 }}>
                 {r3.gib.toFixed(2)} GiB
               </span>
+              {r3.codebookNote && (
+                <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>({r3.codebookNote})</span>
+              )}
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 10 }}>
@@ -843,7 +859,7 @@ export function VectorIndexLab() {
               </div>
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 4 }}>
-                  <span>Typical recall retention (floor ≥ 95%)</span>
+                  <span>1,536D reference recall (floor ≥ 95%)</span>
                   <strong style={{ fontFamily: 'var(--mono)', color: r3.typicalRecall >= 0.95 ? 'var(--c-good)' : 'var(--c-bad)' }}>
                     {pct1(r3.typicalRecall)}
                   </strong>
@@ -851,6 +867,9 @@ export function VectorIndexLab() {
                 <div style={{ position: 'relative', height: 12, borderRadius: 5, background: 'var(--bg)', border: '1px solid var(--border)', overflow: 'hidden' }}>
                   <div style={{ height: '100%', width: `${Math.min(100, tweenedRec3 * 100)}%`, background: r3.typicalRecall >= 0.95 ? 'var(--c-good)' : 'var(--c-bad)' }} />
                   <div style={{ position: 'absolute', top: 0, bottom: 0, left: '95%', width: 2, background: 'var(--text)' }} />
+                </div>
+                <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4, fontFamily: 'var(--mono)' }}>
+                  Live measured Recall@5 on our 600 × 16D dataset: <strong>{pct1(r3.measured16dRecall)}</strong>
                 </div>
               </div>
             </div>

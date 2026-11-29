@@ -196,15 +196,17 @@ export type AlignmentResult = {
   argmaxAcc: number;
   /** Max absolute pre-softmax score |e_{t,s}| (checks numerical stability) */
   maxAbsLogit: number;
+  /** Intermediate tensor entries materialised while scoring: T*S (Luong GEMM) vs T*S*H (Bahdanau 3D tanh) */
+  scoreTensorFloats: number;
   /** Context vectors c_t = sum_s alpha_{t,s} h_s */
   contexts: number[][];
 };
 
 /**
  * Compute exact cross-attention alignment matrix for either:
- * - Luong (dot-product): e_{t,s} = (s_t · h_s) / tau
- * - Bahdanau (additive): e_{t,s} = (v^T tanh(W_s s_t + W_h h_s)) / tau
- *   with clean matched-channel alignment weights so both produce real interpretable alignments!
+ * - Luong (dot-product): e_{t,s} = (s_t · h_s) / tau — one GEMM, T x S score matrix
+ * - Bahdanau (additive): e_{t,s} = (v^T tanh(W_s s_t + W_h h_s + b)) / tau — 3D T x S x H hidden tensor
+ * Both scoring rules are calibrated fairly to unit match scale so neither is artificially handicapped.
  */
 export function computeCrossAttention(kind: ScoreKind, tau: number): AlignmentResult {
   const T = TARGET_TOKENS.length;
@@ -217,6 +219,7 @@ export function computeCrossAttention(kind: ScoreKind, tau: number): AlignmentRe
   let goldSum = 0;
   let argmaxOk = 0;
   let maxAbsLogit = 0;
+  const bahdanauZeroShift = Math.tanh(3.0 * 1.5);
 
   for (let t = 0; t < T; t++) {
     const q = DEC_QUERIES[t];
@@ -227,11 +230,10 @@ export function computeCrossAttention(kind: ScoreKind, tau: number): AlignmentRe
       if (kind === 'luong') {
         for (let k = 0; k < D; k++) score += q[k] * h[k];
       } else {
-        // Genuine Bahdanau (2015) additive MLP: v^T tanh(W_s s_t + W_h h_s + b)
-        // With coincidence threshold b = -1.2, a hidden neuron fires strongly (+0.83)
-        // only when BOTH query q_k and encoder state h_k are active in channel k!
+        // Fair Bahdanau (2015) additive MLP: v^T tanh(W_s s_t + W_h h_s + b) with v_k = 0.5, W = 3I, b = -4.5
+        // (plus constant baseline offset per channel so non-matching channels contribute ~0 and a matched pair ~+0.95).
         for (let k = 0; k < D; k++) {
-          score += 0.55 * (Math.tanh(1.5 * (q[k] + h[k] - 1.2)) + 0.9468);
+          score += 0.5 * (Math.tanh(3.0 * (q[k] + h[k] - 1.5)) + bahdanauZeroShift);
         }
       }
       const scaled = score / tau;
@@ -261,6 +263,7 @@ export function computeCrossAttention(kind: ScoreKind, tau: number): AlignmentRe
     meanGoldWeight: goldSum / T,
     argmaxAcc: argmaxOk / T,
     maxAbsLogit,
+    scoreTensorFloats: kind === 'luong' ? T * S : T * S * D,
     contexts,
   };
 }
@@ -342,7 +345,7 @@ export const LAB_ALIGN_TAUS = [0.05, 0.15, 0.40, 1.0] as const;
 
 export function evalSeqBrief2(kind: ScoreKind, tau: number) {
   const res = computeCrossAttention(kind, tau);
-  // Require sharp gold alignment >= 0.85, 100% argmax match, AND safe logits <= 15 (no overflow!)
+  // Require sharp gold alignment >= 0.85, 100% argmax match, AND safe logits <= 15 (no saturation spike!)
   const pass = res.meanGoldWeight >= 0.85 && res.argmaxAcc >= 0.99 && res.maxAbsLogit <= 15.0;
   return {
     kind,
@@ -350,6 +353,7 @@ export function evalSeqBrief2(kind: ScoreKind, tau: number) {
     meanGoldWeight: res.meanGoldWeight,
     argmaxAcc: res.argmaxAcc,
     maxAbsLogit: res.maxAbsLogit,
+    scoreTensorFloats: res.scoreTensorFloats,
     pass,
   };
 }
@@ -358,7 +362,7 @@ export const LAB_LAT_ARCHS: SeqArchId[] = ['fixed-lstm', 'lstm-attn', 'transform
 export const LAB_LAT_LS = [64, 512, 2048] as const;
 
 export function evalSeqBrief3(arch: SeqArchId) {
-  // SLA on L = 512 training documents: <= 20 ms/step AND O(1) direct token path!
+  // SLA on L = 512 training documents (illustrative training latency model): <= 20 ms/step AND O(1) direct token path!
   const m = computeArchMetrics(arch, 512);
   const pass = m.trainLatencyMs <= 20.0 && m.maxPathLen === 1;
   return { ...m, pass };
@@ -388,12 +392,14 @@ export function seqLabExhaustive(brief: SeqBriefId) {
         all.push(evalSeqBrief2(k, tau));
       }
     }
-    const passing = all.filter((r) => r.pass).sort((a, b) => b.meanGoldWeight - a.meanGoldWeight);
+    const passing = all
+      .filter((r) => r.pass)
+      .sort((a, b) => a.scoreTensorFloats - b.scoreTensorFloats || b.meanGoldWeight - a.meanGoldWeight);
     return {
       total: all.length,
       passingCount: passing.length,
       bestLabel: passing[0]
-        ? `${passing[0].kind} τ=${passing[0].tau} (gold ${(100 * passing[0].meanGoldWeight).toFixed(1)}%, max|e|=${passing[0].maxAbsLogit.toFixed(1)})`
+        ? `${passing[0].kind} τ=${passing[0].tau} (gold ${(100 * passing[0].meanGoldWeight).toFixed(1)}%, ${passing[0].scoreTensorFloats} floats)`
         : 'none',
     };
   }
@@ -428,22 +434,22 @@ export function seqLabHint(
   if (brief === 'align') {
     const r = evalSeqBrief2(state.b2Kind, state.b2Tau);
     if (r.pass) {
-      return `Mean gold alignment weight is ${(100 * r.meanGoldWeight).toFixed(1)}% with max |logit| = ${r.maxAbsLogit.toFixed(2)} (safely under 15).`;
+      if (state.b2Kind === 'bahdanau') {
+        return `Sharp, safe alignment (${(100 * r.meanGoldWeight).toFixed(1)}% gold, max |logit| = ${r.maxAbsLogit.toFixed(2)}). Optional goal: Bahdanau materialises a 3D T×S×H hidden tensor (${r.scoreTensorFloats} floats) — compare how much intermediate memory dot-product scoring needs.`;
+      }
+      return `Mean gold alignment weight is ${(100 * r.meanGoldWeight).toFixed(1)}% with max |logit| = ${r.maxAbsLogit.toFixed(2)} (≤ 15) and only a 2D T×S score matrix (${r.scoreTensorFloats} floats, one GEMM).`;
     }
     if (r.maxAbsLogit > 15) {
       return `Scores are so peaked that max |logit| hits ${r.maxAbsLogit.toFixed(2)} (over the 15.0 stability cap — risking softmax saturation and extreme 1/τ gradient norms). A gentler temperature keeps attention well-conditioned.`;
-    }
-    if (state.b2Kind === 'bahdanau' && r.meanGoldWeight < 0.85) {
-      return `Mean gold weight is only ${(100 * r.meanGoldWeight).toFixed(1)}% — notice how tanh squashes the additive score margin between the right word and distractors, leaving weights smeared across the heatmap.`;
     }
     return `Mean gold alignment is ${(100 * r.meanGoldWeight).toFixed(1)}% (need ≥ 85%) because high temperature flattens the softmax distribution across unrelated source words.`;
   }
   const r = evalSeqBrief3(state.b3Arch);
   if (r.pass) {
-    return `Step latency is ${r.trainLatencyMs.toFixed(2)} ms (≤ 20 ms) with direct O(1) path length and serial depth ${r.seqDepth}.`;
+    return `Modelled training-step latency is ${r.trainLatencyMs.toFixed(2)} ms (≤ 20 ms) with direct O(1) path length and serial depth ${r.seqDepth}.`;
   }
   if (r.maxPathLen > 1) {
-    return `Max path length is ${r.maxPathLen} (bottlenecked through sequential states) and serial depth ${r.seqDepth} pushes latency to ${r.trainLatencyMs.toFixed(2)} ms.`;
+    return `Max path length is ${r.maxPathLen} (bottlenecked through sequential states) and serial depth ${r.seqDepth} pushes modelled latency to ${r.trainLatencyMs.toFixed(2)} ms.`;
   }
   return `Direct attention fixes path length (= 1), yet the recurrent loop still forces ${r.seqDepth.toLocaleString()} serial steps on GPU (${r.trainLatencyMs.toFixed(2)} ms vs 20 ms SLA). What removes the sequential loop completely?`;
 }

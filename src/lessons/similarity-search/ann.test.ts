@@ -73,22 +73,39 @@ describe('similarity-search: Lab (Tune the Vector Index) exhaustive checks', () 
     expect(ex.passing).toBe(1);
   });
 
-  it('Brief 2 (LSH 16D): unique passing config b=6, L=16 (90.7% Recall@5, 29.3% scan)', () => {
+  it('Brief 2 (LSH 16D): counts b×L hash projections + candidates; 2/12 pass, b=6 L=16 wins lowest total work (45.3%)', () => {
     const r = evalAnnBrief2(6, 16);
     expect(r.pass).toBe(true);
     expect(r.recall5).toBeCloseTo(0.9067, 3);
-    expect(r.scanFrac).toBeCloseTo(0.293, 2);
+    expect(r.candScanFrac).toBeCloseTo(0.293, 2);
+    expect(r.hashWorkFrac).toBeCloseTo(0.16, 3);
+    expect(r.scanFrac).toBeCloseTo(0.453, 2);
+    expect(r.speedup).toBeCloseTo(2.21, 1);
     expect(benchmarkLsh16D(6, 1).recall5).toBeCloseTo(0.123, 2);
 
     const ex = annLabExhaustive('lsh');
     expect(ex.total).toBe(12);
-    expect(ex.passing).toBe(1);
+    expect(ex.passing).toBe(2);
+    expect(ex.summary).toContain('b=6 bits, L=16 tables');
   });
 
-  it('Brief 3 (10M x 1536D <= 16 GiB, >= 95% recall): unique Scalar INT8 (14.31 GiB)', () => {
-    expect(evalAnnBrief3('fp32').pass).toBe(false);
-    expect(evalAnnBrief3('pq64').pass).toBe(false);
-    expect(evalAnnBrief3('int8').pass).toBe(true);
+  it('Brief 3 (10M x 1536D <= 16 GiB, >= 95% recall): unique Scalar INT8 (14.31 GiB) and pins real 16D quantisation Recall@5', () => {
+    const fp32 = evalAnnBrief3('fp32');
+    const fp16 = evalAnnBrief3('fp16');
+    const int8 = evalAnnBrief3('int8');
+    const pq64 = evalAnnBrief3('pq64');
+    const bin = evalAnnBrief3('binary');
+
+    expect(fp32.pass).toBe(false);
+    expect(fp32.measured16dRecall).toBeCloseTo(1.0, 3);
+    expect(fp16.measured16dRecall).toBeCloseTo(1.0, 3);
+    expect(int8.pass).toBe(true);
+    expect(int8.measured16dRecall).toBeCloseTo(0.983, 3);
+    expect(pq64.pass).toBe(false);
+    expect(pq64.measured16dRecall).toBeCloseTo(0.367, 3);
+    expect(pq64.codebookNote).toContain('1.57 MB');
+    expect(bin.pass).toBe(false);
+    expect(bin.measured16dRecall).toBeCloseTo(0.193, 3);
     expect(annLabExhaustive('ram')).toMatchObject({ total: 5, passing: 1 });
   });
 });

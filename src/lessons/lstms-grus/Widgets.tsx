@@ -20,6 +20,7 @@ import {
   LAB_GATE_LEVELS,
   lstmLabExhaustive,
   lstmLabHint,
+  RACE_LAGS,
   runGatedRace,
   simulateLstmCorridor,
   type CellKind,
@@ -233,7 +234,7 @@ export function RaceAndParamsWidget() {
   const [inputDim, setInputDim] = useState<number>(16);
   const [hiddenDim, setHiddenDim] = useState<number>(16);
 
-  const raceRows = useMemo(() => [3, 8, 14].map((lag) => runGatedRace(lag)), []);
+  const raceRows = useMemo(() => RACE_LAGS.map((lag) => runGatedRace(lag)), []);
 
   const rnnP = cellParamCount('rnn', inputDim, hiddenDim);
   const gruP = cellParamCount('gru', inputDim, hiddenDim);
@@ -246,7 +247,7 @@ export function RaceAndParamsWidget() {
       caption={
         tab === 'race' ? (
           <>
-            Real BPTT training averaged across 3 fixed seeds on noisy delayed recall (<code>±0.9</code> distractors). Plain RNN (even given extra width <code>H = 4</code>) collapses from <strong>100% → 79.6% → 50.9%</strong> at lag 14, while both <strong>GRU (H = 3)</strong> and <strong>LSTM (H = 3)</strong> hold <strong>100.0%</strong> across all lags!
+            Fair BPTT race averaged across 3 fixed seeds on noisy delayed recall (<code>±0.9</code> distractors, 90 epochs, Adam + grad clip 1.0, each cell given its best learning rate from <code>{'{0.01, 0.03, 0.06, 0.10}'}</code>). Giving Vanilla RNN (<code>H = 4</code>) Adam and orthogonal <code>W_h</code> init rescues it completely through lags 8 and 20 (<strong>100.0%</strong>), before it finally cracks at lag 50 (<strong>{(100 * raceRows[2].rnnAcc).toFixed(1)}%</strong>), while <strong>LSTM (H = 3)</strong> holds <strong>{(100 * raceRows[2].lstmAcc).toFixed(1)}%</strong> and <strong>GRU (H = 3)</strong> holds <strong>{(100 * raceRows[2].gruAcc).toFixed(1)}%</strong>.
           </>
         ) : (
           <>
@@ -276,13 +277,13 @@ export function RaceAndParamsWidget() {
               </div>
               {(
                 [
-                  ['Vanilla RNN (H=4)', row.rnnAcc, row.rnnAcc >= 0.9 ? 'var(--c-a)' : 'var(--c-bad)'],
-                  ['GRU (H=3, 3× gates)', row.gruAcc, 'var(--accent)'],
-                  ['LSTM (H=3, 4× gates)', row.lstmAcc, 'var(--c-good)'],
+                  [`RNN (H=4, lr=${row.rnnLr})`, row.rnnAcc, row.rnnAcc >= 0.9 ? 'var(--c-a)' : 'var(--c-bad)'],
+                  [`GRU (H=3, lr=${row.gruLr})`, row.gruAcc, 'var(--accent)'],
+                  [`LSTM (H=3, lr=${row.lstmLr})`, row.lstmAcc, 'var(--c-good)'],
                 ] as [string, number, string][]
               ).map(([label, acc, col]) => (
-                <div key={label} style={{ display: 'grid', gridTemplateColumns: '155px 1fr 56px', alignItems: 'center', gap: 10, fontSize: 12.5, marginBottom: 4 }}>
-                  <span>{label}</span>
+                <div key={label} style={{ display: 'grid', gridTemplateColumns: 'minmax(130px, 165px) 1fr 52px', alignItems: 'center', gap: 8, fontSize: 12.5, marginBottom: 4 }}>
+                  <span style={{ whiteSpace: 'nowrap' }}>{label}</span>
                   <div style={{ height: 12, borderRadius: 6, background: 'var(--bg)', border: '1px solid var(--border)', overflow: 'hidden' }}>
                     <div style={{ width: `${(100 * acc).toFixed(1)}%`, height: '100%', background: col }} />
                   </div>

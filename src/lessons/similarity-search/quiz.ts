@@ -48,7 +48,7 @@ export const questions: Question[] = [
     id: 'ann.lsh-vs-ivf',
     kind: 'choice',
     concepts: ['ivf-index', 'lsh'],
-    prompt: 'On our 600 × 16D clustered benchmark, IVF reached 91.3% Recall@5 scanning 24.5% of vectors, while random-hyperplane LSH needed 29.3% scan for 90.7% Recall@5. Why does IVF usually beat LSH on real embeddings?',
+    prompt: 'On our 600 × 16D clustered benchmark, IVF reached 91.3% Recall@5 at 24.5% total dot-product work, while random-hyperplane LSH needed 45.3% total work (29.3% candidate scan + 16.0% for 96 hash projections) for 90.7% Recall@5. Why does IVF usually beat LSH on real embeddings?',
     options: [
       {
         text: 'IVF adapts its Voronoi partitions to the actual cluster geometry via k-Means, whereas LSH draws data-oblivious random hyperplanes that frequently slice straight through dense clusters.',

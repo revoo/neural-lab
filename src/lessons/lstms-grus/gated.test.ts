@@ -11,7 +11,9 @@ import {
   initLstm,
   lstmLabExhaustive,
   lstmLossAndGrad,
+  RACE_BEST_LRS,
   runGatedRace,
+  runGatedRaceGridSearch,
   simulateLstmCorridor,
 } from './gated';
 
@@ -111,22 +113,33 @@ describe('Module 11 Lesson 2: LSTMs and GRUs', () => {
     expect(cellParamCount('lstm', 16, 16)).toBe(2112);
   });
 
-  it('pins fair 3-seed race: Vanilla RNN collapses at lag 14 while GRU & LSTM hold 100%', () => {
-    const lag3 = runGatedRace(3);
+  it('pins fair 3-seed Adam + orthogonal-Wh race across lags 8, 20, and 50 and verifies LR grid search', () => {
     const lag8 = runGatedRace(8);
-    const lag14 = runGatedRace(14);
+    const lag20 = runGatedRace(20);
+    const lag50 = runGatedRace(50);
 
-    expect(lag3.rnnAcc).toBeCloseTo(1.0, 3);
-    expect(lag3.gruAcc).toBeCloseTo(1.0, 3);
-    expect(lag3.lstmAcc).toBeCloseTo(1.0, 3);
-
-    expect(lag8.rnnAcc).toBeCloseTo(0.796, 2);
+    // Fair tuning + orthogonal Wh rescues Vanilla RNN completely at lags 8 and 20
+    expect(lag8.rnnAcc).toBeCloseTo(1.0, 3);
     expect(lag8.gruAcc).toBeCloseTo(1.0, 3);
     expect(lag8.lstmAcc).toBeCloseTo(1.0, 3);
 
-    expect(lag14.rnnAcc).toBeLessThan(0.55);
-    expect(lag14.gruAcc).toBeCloseTo(1.0, 3);
-    expect(lag14.lstmAcc).toBeCloseTo(1.0, 3);
+    expect(lag20.rnnAcc).toBeCloseTo(1.0, 3);
+    expect(lag20.gruAcc).toBeCloseTo(1.0, 3);
+    expect(lag20.lstmAcc).toBeCloseTo(1.0, 3);
+
+    // At lag 50, even fairly tuned orthogonal-init Vanilla RNN drops to 64.8% while gated cells stay strong
+    expect(lag50.rnnAcc).toBeCloseTo(0.6481, 3);
+    expect(lag50.gruAcc).toBeCloseTo(1.0, 3);
+    expect(lag50.lstmAcc).toBeCloseTo(0.8426, 3);
+
+    // Re-verify full LR grid search at lag 50 matches cached RACE_BEST_LRS
+    const searched50 = runGatedRaceGridSearch(50);
+    expect(searched50.rnnLr).toBe(RACE_BEST_LRS[50].rnn);
+    expect(searched50.gruLr).toBe(RACE_BEST_LRS[50].gru);
+    expect(searched50.lstmLr).toBe(RACE_BEST_LRS[50].lstm);
+    expect(searched50.rnnAcc).toBeCloseTo(lag50.rnnAcc, 6);
+    expect(searched50.gruAcc).toBeCloseTo(lag50.gruAcc, 6);
+    expect(searched50.lstmAcc).toBeCloseTo(lag50.lstmAcc, 6);
   });
 
   it('verifies exhaustive Lab: Wire the Gated Cell counts and unique optimums', () => {

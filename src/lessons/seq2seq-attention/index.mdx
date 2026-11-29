@@ -52,7 +52,7 @@ Keep **all $S$ encoder hidden states** $\ca{h_1 \dots h_S}$ on the table. At eve
   Because French places colour adjectives *after* the noun, cross-attention automatically learns off-diagonal alignments: when generating **“noir”**, Luong attention (`τ = 0.15`) puts **`98.8%`** of its weight straight onto **“black”**, achieving **`100%`** argmax accuracy and **`96.0%`** mean gold weight across the whole sentence!
 </Predict>
 
-Click any French target word in the alignment matrix below and switch between **Luong dot-product** and **Bahdanau additive** scoring:
+Click any French target word in the alignment matrix below and switch between **Luong dot-product** and **Bahdanau additive** scoring. Both align the sentence sharply at `τ = 0.15` (**`96.0%`** vs **`92.2%`** mean gold weight); the real practical win for dot-product scoring is hardware cost — Bahdanau’s additive MLP materialises a 3D $(T \times S \times H)$ intermediate `tanh` tensor, whereas Luong computes all scores in a single matrix multiply (`GEMM`) with a 2D $(T \times S)$ score matrix ($H\times$ smaller intermediate memory):
 
 <AlignmentHeatmapWidget />
 
@@ -65,14 +65,14 @@ Cross-attention solved the fixed-vector bottleneck (`max path length` dropped fr
 - Both the encoder LSTM and decoder LSTM still run **one token at a time** ($h_t$ cannot start until $h_{t-1}$ finishes), forcing **$2L$ sequential steps** during training — starving modern GPUs of parallelism!
 - In 2017, Vaswani et al. asked the logical next question in ***Attention Is All You Need***: *if attention already gives every token an $O(1)$ direct link to every other token, why keep the slow sequential RNN at all?!*
 
-Compare all three architectures across sequence lengths `L = 64 → 2,048` below:
+Compare all three architectures across sequence lengths `L = 64 → 2,048` in our illustrative forward-pass training latency model below:
 
 <ParallelismWidget />
 
-At `L = 512` tokens, **LSTM + Cross-Attention** still executes **`1,024` sequential steps (`85.07 ms`)**, while removing recurrence for a parallel **Transformer** drops sequential depth to **`1`** and forward-step latency to **`7.75 ms`** (**11× faster**!) — trading $O(L)$ serial waiting for $O(L^2)$ parallel matrix multiplications.
+In this timing model at `L = 512` tokens, **LSTM + Cross-Attention** still executes **`1,024` sequential steps (`85.07 ms`)**, while removing recurrence for a parallel **Transformer** drops training sequential depth to **`1`** and modelled forward-step latency to **`7.75 ms`** (**11× faster**!) — trading $O(L)$ serial waiting for $O(L^2)$ parallel matrix multiplications. (One important caveat: that $O(1)$ parallelism applies to **training** and prompt prefill, where every token is already known; at **inference** time, autoregressive Transformer decoding still generates one token per step in $O(L)$ sequential passes — a bottleneck we tackle directly in <LessonLink to="kv-cache">KV Caching</LessonLink>.)
 
 <Callout kind="note" title="Sequence models complete: the bridge to transformers">
-  You now know the exact historical chain that produced modern LLMs: **vanilla RNNs** introduced weight sharing across time but hit the $\rho^k$ vanishing wall (`rnns`); **LSTMs and GRUs** added a gated cell highway that conquered vanishing gradients (`lstms-grus`); **Encoder–Decoder + Cross-Attention** broke the fixed-vector bottleneck (`seq2seq-attention`) — leaving only $O(L)$ sequentiality standing in the way of **<ModuleRef id="transformers" />**, where attention replaces recurrence completely!
+  You now know the exact historical chain that produced modern LLMs: **vanilla RNNs** introduced weight sharing across time but hit the $\rho^k$ vanishing wall (`rnns`); **LSTMs and GRUs** added a gated cell highway that conquered vanishing gradients (`lstms-grus`); **Encoder–Decoder + Cross-Attention** broke the fixed-vector bottleneck (`seq2seq-attention`) — leaving only $O(L)$ training sequentiality standing in the way of **<ModuleRef id="transformers" />**, where attention replaces recurrence completely!
 </Callout>
 
 ---
@@ -87,8 +87,8 @@ At `L = 512` tokens, **LSTM + Cross-Attention** still executes **`1,024` sequent
 
 <Deeper title="Exhaustive lab takeaways">
   - **Brief 1 (20-token copy):** Every Fixed Bottleneck config fails (`d = 8, 16, 32` maxes out at `51.4%`). All 3 Cross-Attention configs hit `100.0%` (`3/6` pass), with **`cross-attn d = 8`** winning minimal width!
-  - **Brief 2 (Sharp alignment without saturation instability):** `τ = 0.05` drives `max |logit| > 15` (extreme `1/τ` gradient norms and softmax saturation — note that shifted softmax `z − max(z)` does not overflow FP16, while unshifted `exp(z)` already overflows FP16 at `11.09`); `τ ≥ 0.40` smears weight below `85%`. **`Luong dot at τ = 0.15`** is the unique winner (`1/8` pass: `96.0%` mean gold weight, `max |e| = 6.67`).
-  - **Brief 3 (512-token 20 ms GPU SLA):** Fixed LSTM fails both path (`512`) and latency (`81.92 ms`); LSTM + Cross-Attention fixes path (`1`) but still serialises at `85.07 ms`. **Transformer** is the unique winner (`1/3` pass: `7.75 ms`, serial depth `1`, max path `1`).
+  - **Brief 2 (Sharp alignment without saturation instability):** `τ = 0.05` drives `max |logit| > 15` (extreme `1/τ` gradient norms and softmax saturation — note that shifted softmax `z − max(z)` does not overflow FP16, while unshifted `exp(z)` already overflows FP16 at `11.09`); `τ ≥ 0.40` smears weight below `85%`. **`2/8` pass** — both **`Bahdanau additive at τ = 0.15`** (`92.2%` mean gold weight, `max |e| = 6.35`, `252` floats in `T×S×H`) and **`Luong dot at τ = 0.15`** (`96.0%` mean gold weight, `max |e| = 6.67`, `42` floats in `T×S`), with **Luong dot** winning the optional lowest intermediate-memory goal by a factor of $H$ (`6×` here, `512×` in a 512-wide model)!
+  - **Brief 3 (512-token 20 ms GPU SLA):** Fixed LSTM fails both path (`512`) and modelled training latency (`81.92 ms`); LSTM + Cross-Attention fixes path (`1`) but still serialises at `85.07 ms`. **Transformer** is the unique winner (`1/3` pass: `7.75 ms`, serial depth `1`, max path `1`).
 </Deeper>
 
 <ForReal>

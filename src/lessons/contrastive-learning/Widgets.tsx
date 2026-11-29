@@ -108,7 +108,7 @@ export function TemperatureFocusWidget() {
 
 export function CircleUniformityWidget() {
   const [regime, setRegime] = useState<'collapse' | 'hot' | 'sweet'>('sweet');
-  const [steps, setSteps] = useState<number>(90);
+  const [steps, setSteps] = useState<number>(120);
 
   const negatives = regime !== 'collapse';
   const tau = regime === 'hot' ? 2.0 : 0.15;
@@ -116,11 +116,11 @@ export function CircleUniformityWidget() {
 
   return (
     <Widget
-      title="Alignment & Uniformity on the unit circle: collapse vs regular octagon"
+      title="Alignment & Uniformity on the unit circle: shared encoder collapse vs regular octagon"
       wide
       caption={
         <>
-          Eight image (filled circle) and text (hollow ring) pairs start crammed inside an 80° arc. Drag <strong>Steps</strong> from <code>0 → 90</code>. Without negatives (<strong>Alignment only</strong>), all 8 pairs collapse onto a single dot (<code>mean cos = +1.000</code>)! With <strong>InfoNCE (τ = 0.15)</strong>, every positive pair snaps together while the 8 classes fan evenly around 360° (<code>mean cos = −0.136</code>, near the exact regular-octagon floor <code>−1/7 = −0.143</code>)!
+          A real 34-parameter shared neural encoder (<code>2 → 8 → 2</code> tanh MLP + L2 normalisation) maps 8 noisy input pairs onto the unit circle, starting bunched in one arc (<code>mean cos = +0.874</code>). Drag <strong>Steps</strong> from <code>0 → 120</code>. Without negatives (<strong>Alignment only</strong>), pure backpropagation shrinks the shared weights and collapses all 8 pairs into a narrow sliver (<code>mean cos = +0.976</code>, <code>uniformity = −0.093</code>). With <strong>InfoNCE (τ = 0.15)</strong>, the same encoder unfolds cleanly around 360° (<code>mean cos = −0.143</code>, hitting the exact regular-octagon floor <code>−1/7</code>, <code>100.0%</code> Top-1)!
         </>
       }
     >
@@ -136,7 +136,7 @@ export function CircleUniformityWidget() {
           ]}
         />
         <div style={{ flex: '1 1 180px' }}>
-          <Slider label="SGD steps" value={steps} min={0} max={90} step={10} onChange={setSteps} format={(v) => `${v} steps`} />
+          <Slider label="SGD steps" value={steps} min={0} max={120} step={10} onChange={setSteps} format={(v) => `${v} steps`} />
         </div>
       </div>
 
@@ -194,10 +194,10 @@ export function CircleUniformityWidget() {
           </div>
           <div style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.5 }}>
             {regime === 'collapse'
-              ? 'Total collapse: alignment looks “perfect” (0.0000), yet every single concept shares the same coordinates (mean cos = +1.000)!'
+              ? `Genuine encoder collapse: without negatives, shared-weight SGD drives alignment down to ${run.alignment.toFixed(4)} by crushing all 8 distinct classes into one sliver (mean cos = ${run.meanPairCos.toFixed(3)}, uniformity = ${run.uniformity.toFixed(3)}).`
               : regime === 'hot'
-                ? 'High temperature weakens repulsion: points stay bunched on one hemisphere (uniformity −1.52, mean cos +0.061).'
-                : 'Balanced alignment + uniformity: image circles sit dead-centre inside their matching text rings, fanned cleanly around the entire circle.'}
+                ? `High temperature weakens the 1/τ repulsive gradients: after ${steps} steps, uniformity stalls at ${run.uniformity.toFixed(3)} and Top-1 retrieval reaches only ${pct1(run.top1Acc)}.`
+                : `Balanced alignment + uniformity: the shared encoder spreads all 8 classes evenly around 360° (mean cos = ${run.meanPairCos.toFixed(3)}, uniformity = ${run.uniformity.toFixed(3)}, Top-1 ${pct1(run.top1Acc)}).`}
           </div>
         </div>
       </div>

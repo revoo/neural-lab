@@ -492,17 +492,42 @@ export function makeLongLagDataset(lag: number, count: number, seed: number): Se
   return out;
 }
 
+function makeOrthogonalMatrix(H: number, rng: ReturnType<typeof createRng>): number[] {
+  const rows: number[][] = Array.from({ length: H }, () =>
+    Array.from({ length: H }, () => rng.normal(0, 1)),
+  );
+  // Modified Gram-Schmidt so all singular values of Wh equal 1.0 at initialisation
+  for (let i = 0; i < H; i++) {
+    for (let j = 0; j < i; j++) {
+      let dot = 0;
+      for (let k = 0; k < H; k++) dot += rows[i][k] * rows[j][k];
+      for (let k = 0; k < H; k++) rows[i][k] -= dot * rows[j][k];
+    }
+    let normSq = 0;
+    for (let k = 0; k < H; k++) normSq += rows[i][k] * rows[i][k];
+    const invNorm = 1 / Math.sqrt(Math.max(1e-12, normSq));
+    for (let k = 0; k < H; k++) rows[i][k] *= invNorm;
+  }
+  const flat: number[] = [];
+  for (let i = 0; i < H; i++) for (let j = 0; j < H; j++) flat.push(rows[i][j]);
+  return flat;
+}
+
 function trainVanillaRnn(lag: number, H: number, lr: number, epochs: number, seed: number) {
   const train = makeLongLagDataset(lag, 36, seed + 101);
   const test = makeLongLagDataset(lag, 36, seed + 909);
   const rng = createRng(seed);
   const Wx = Array.from({ length: H }, () => rng.normal(0, 0.4));
-  const Wh = Array.from({ length: H * H }, () => rng.normal(0, 0.7 / Math.sqrt(H)));
+  const Wh = makeOrthogonalMatrix(H, rng);
   const bh = new Array<number>(H).fill(0);
   const Wy = Array.from({ length: H }, () => rng.normal(0, 0.4));
   let by = 0;
 
-  for (let ep = 0; ep < epochs; ep++) {
+  const flatLen = H + H * H + H + H + 1;
+  const m = new Array<number>(flatLen).fill(0);
+  const v = new Array<number>(flatLen).fill(0);
+
+  for (let ep = 1; ep <= epochs; ep++) {
     const gWx = new Array<number>(H).fill(0);
     const gWh = new Array<number>(H * H).fill(0);
     const gbh = new Array<number>(H).fill(0);
@@ -551,18 +576,31 @@ function trainVanillaRnn(lag: number, H: number, lr: number, epochs: number, see
       }
     }
     const invN = 1 / train.length;
-    let sq = (gby * invN) ** 2;
-    for (let i = 0; i < H; i++) sq += (gWx[i] * invN) ** 2 + (gbh[i] * invN) ** 2 + (gWy[i] * invN) ** 2;
-    for (let i = 0; i < H * H; i++) sq += (gWh[i] * invN) ** 2;
+    const g = [...gWx, ...gWh, ...gbh, ...gWy, gby].map((x) => x * invN);
+    let sq = 0;
+    for (let i = 0; i < g.length; i++) sq += g[i] * g[i];
     const norm = Math.sqrt(sq);
-    const scale = norm > 1.0 ? invN / norm : invN;
-    for (let i = 0; i < H; i++) {
-      Wx[i] -= lr * gWx[i] * scale;
-      bh[i] -= lr * gbh[i] * scale;
-      Wy[i] -= lr * gWy[i] * scale;
+    if (norm > 1.0) {
+      const s = 1 / norm;
+      for (let i = 0; i < g.length; i++) g[i] *= s;
     }
-    for (let i = 0; i < H * H; i++) Wh[i] -= lr * gWh[i] * scale;
-    by -= lr * gby * scale;
+    const b1c = 1 - 0.9 ** ep;
+    const b2c = 1 - 0.999 ** ep;
+    let idx = 0;
+    const stepArr = (arr: number[]) => {
+      for (let i = 0; i < arr.length; i++, idx++) {
+        m[idx] = 0.9 * m[idx] + 0.1 * g[idx];
+        v[idx] = 0.999 * v[idx] + 0.001 * g[idx] * g[idx];
+        arr[i] -= lr * (m[idx] / b1c) / (Math.sqrt(v[idx] / b2c) + 1e-8);
+      }
+    };
+    stepArr(Wx);
+    stepArr(Wh);
+    stepArr(bh);
+    stepArr(Wy);
+    m[idx] = 0.9 * m[idx] + 0.1 * g[idx];
+    v[idx] = 0.999 * v[idx] + 0.001 * g[idx] * g[idx];
+    by -= lr * (m[idx] / b1c) / (Math.sqrt(v[idx] / b2c) + 1e-8);
   }
 
   let ok = 0;
@@ -703,32 +741,85 @@ function trainGruModel(lag: number, H: number, updateBias: number, lr: number, e
   return ok / test.length;
 }
 
+export const RACE_LAGS = [8, 20, 50] as const;
+export const RACE_LR_GRID = [0.01, 0.03, 0.06, 0.10] as const;
+
+/**
+ * Best learning rates found by searching RACE_LR_GRID across seeds [11, 23, 37]
+ * (90 epochs, Adam + global L2 grad clip 1.0, orthogonal Wh for Vanilla RNN,
+ * b_z = -2 for GRU, b_f = +2 for LSTM). Re-verified by gated.test.ts.
+ */
+export const RACE_BEST_LRS: Record<number, { rnn: number; gru: number; lstm: number }> = {
+  8: { rnn: 0.01, gru: 0.01, lstm: 0.01 },
+  20: { rnn: 0.01, gru: 0.01, lstm: 0.01 },
+  50: { rnn: 0.03, gru: 0.06, lstm: 0.10 },
+};
+
 export type RaceRow = {
   lag: number;
   rnnAcc: number;
   gruAcc: number;
   lstmAcc: number;
+  rnnLr: number;
+  gruLr: number;
+  lstmLr: number;
 };
 
+/** Full grid search over RACE_LR_GRID for each architecture across fixed seeds. */
+export function runGatedRaceGridSearch(lag: number, seeds = [11, 23, 37]): RaceRow {
+  const bestOf = (fn: (lr: number, seed: number) => number) => {
+    let bestAcc = -1;
+    let bestLr: number = RACE_LR_GRID[0];
+    for (const lr of RACE_LR_GRID) {
+      let sum = 0;
+      for (const s of seeds) sum += fn(lr, s);
+      const mean = sum / seeds.length;
+      if (mean > bestAcc + 1e-12) {
+        bestAcc = mean;
+        bestLr = lr;
+      }
+    }
+    return { acc: bestAcc, lr: bestLr };
+  };
+  const r = bestOf((lr, s) => trainVanillaRnn(lag, 4, lr, 90, s));
+  const g = bestOf((lr, s) => trainGruModel(lag, 3, -2.0, lr, 90, s));
+  const l = bestOf((lr, s) => trainLstmModel(lag, 3, 2.0, lr, 90, s));
+  return {
+    lag,
+    rnnAcc: r.acc,
+    gruAcc: g.acc,
+    lstmAcc: l.acc,
+    rnnLr: r.lr,
+    gruLr: g.lr,
+    lstmLr: l.lr,
+  };
+}
+
 /**
- * Fair multi-seed comparison across lags L = 3, 8, 14:
- * Each architecture gets 3 hidden units (or 4 for Vanilla RNN so it even has extra width!)
- * and 90 training epochs across 3 fixed seeds.
+ * Fair multi-seed comparison across lags L = 8, 20, 50:
+ * All three cells get Adam (β₁=0.9, β₂=0.999, grad clip 1.0), 90 epochs, and their
+ * best learning rate from {0.01, 0.03, 0.06, 0.10}. Vanilla RNN (H = 4) also gets
+ * orthogonal Wh init so every singular value starts at 1.0.
  */
 export function runGatedRace(lag: number, seeds = [11, 23, 37]): RaceRow {
+  const tuned = RACE_BEST_LRS[lag];
+  if (!tuned) return runGatedRaceGridSearch(lag, seeds);
   let rnn = 0;
   let gru = 0;
   let lstm = 0;
   for (const s of seeds) {
-    rnn += trainVanillaRnn(lag, 4, 0.12, 90, s);
-    gru += trainGruModel(lag, 3, -2.0, 0.06, 90, s);
-    lstm += trainLstmModel(lag, 3, 2.0, 0.06, 90, s);
+    rnn += trainVanillaRnn(lag, 4, tuned.rnn, 90, s);
+    gru += trainGruModel(lag, 3, -2.0, tuned.gru, 90, s);
+    lstm += trainLstmModel(lag, 3, 2.0, tuned.lstm, 90, s);
   }
   return {
     lag,
     rnnAcc: rnn / seeds.length,
     gruAcc: gru / seeds.length,
     lstmAcc: lstm / seeds.length,
+    rnnLr: tuned.rnn,
+    gruLr: tuned.gru,
+    lstmLr: tuned.lstm,
   };
 }
 

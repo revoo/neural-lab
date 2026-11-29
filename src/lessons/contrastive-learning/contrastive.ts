@@ -85,7 +85,14 @@ export function hardNegativeFocus(tau: number) {
   return { tau, invTau: 1 / tau, probs, hardShareOfNegs, posProb: probs[0], loss: -Math.log(Math.max(1e-12, probs[0])) };
 }
 
-// ------------------------------------------------------------------ 2. Live 2D Unit-Circle Alignment & Uniformity Trainer
+// ------------------------------------------------------------------ 2. Live 2D Unit-Circle Alignment & Uniformity Trainer (Genuine Shared Encoder)
+
+export type SharedEncoderParams = {
+  W1: [number, number][]; // H x 2
+  b1: number[];           // H
+  W2: number[][];         // 2 x H
+  b2: [number, number];   // 2
+};
 
 export type CircleRun = {
   negatives: boolean;
@@ -95,68 +102,173 @@ export type CircleRun = {
   B: Vec2[];
   alignment: number;   // E[||a_i - b_i||^2], 0 = perfect
   uniformity: number;  // log E_{i!=j}[exp(-2 ||a_i - a_j||^2)], lower = more uniform
-  meanPairCos: number; // mean off-diagonal cosine of A (0 = uniform, 1 = collapsed!)
+  meanPairCos: number; // mean off-diagonal cosine of A (-1/7 = -0.143 uniform, +1 = collapsed)
   top1Acc: number;     // zero-shot A -> B retrieval accuracy
 };
 
+/** Generate 8 classes around the unit circle in R^2, each with two noisy augmented views xA, xB. */
+export function makeCirclePairs(seed = 61): { xA: Vec2[]; xB: Vec2[] } {
+  const rng = createRng(seed);
+  const n = 8;
+  const xA: Vec2[] = [];
+  const xB: Vec2[] = [];
+  for (let i = 0; i < n; i++) {
+    const theta = (2 * Math.PI * i) / n;
+    const cx = Math.cos(theta);
+    const cy = Math.sin(theta);
+    xA.push([cx + rng.normal(0, 0.18), cy + rng.normal(0, 0.18)]);
+    xB.push([cx + rng.normal(0, 0.18), cy + rng.normal(0, 0.18)]);
+  }
+  return { xA, xB };
+}
+
+/** Initialise a shared 2 -> H -> 2 tanh MLP encoder whose outputs start bunched in one arc. */
+export function initSharedEncoder(H = 8, seed = 61): SharedEncoderParams {
+  const rng = createRng(seed + 100);
+  return {
+    W1: Array.from({ length: H }, () => [rng.normal(0, 0.7), rng.normal(0, 0.7)] as [number, number]),
+    b1: Array.from({ length: H }, () => rng.normal(0, 0.2)),
+    W2: Array.from({ length: 2 }, () => Array.from({ length: H }, () => rng.normal(0, 0.35))),
+    b2: [1.6, 0.25],
+  };
+}
+
+function encodePoint(p: SharedEncoderParams, x: Vec2) {
+  const H = p.b1.length;
+  const h = new Array<number>(H);
+  for (let j = 0; j < H; j++) {
+    h[j] = Math.tanh(p.W1[j][0] * x[0] + p.W1[j][1] * x[1] + p.b1[j]);
+  }
+  let u0 = p.b2[0];
+  let u1 = p.b2[1];
+  for (let j = 0; j < H; j++) {
+    u0 += p.W2[0][j] * h[j];
+    u1 += p.W2[1][j] * h[j];
+  }
+  const r = Math.sqrt(u0 * u0 + u1 * u1 + 1e-6);
+  return { h, u: [u0, u1] as Vec2, r, z: [u0 / r, u1 / r] as Vec2 };
+}
+
+/**
+ * Exact loss and parameter gradients for the shared encoder z = f_theta(x) / sqrt(||f_theta(x)||^2 + 1e-6)
+ * under either pure Alignment loss (negatives = false) or symmetric CLIP InfoNCE (negatives = true).
+ * Zero synthetic collapse hack: without negatives, shared weights genuinely collapse toward a constant output!
+ */
+export function sharedEncoderLossAndGrad(
+  p: SharedEncoderParams,
+  xA: readonly Vec2[],
+  xB: readonly Vec2[],
+  tau: number,
+  negatives: boolean,
+) {
+  const n = xA.length;
+  const H = p.b1.length;
+  const cA = xA.map((x) => encodePoint(p, x));
+  const cB = xB.map((x) => encodePoint(p, x));
+  const dzA: Vec2[] = Array.from({ length: n }, () => [0, 0]);
+  const dzB: Vec2[] = Array.from({ length: n }, () => [0, 0]);
+
+  let loss = 0;
+  if (!negatives) {
+    for (let i = 0; i < n; i++) {
+      const dx = cA[i].z[0] - cB[i].z[0];
+      const dy = cA[i].z[1] - cB[i].z[1];
+      loss += (dx * dx + dy * dy) / n;
+      dzA[i][0] += (2 * dx) / n;
+      dzA[i][1] += (2 * dy) / n;
+      dzB[i][0] -= (2 * dx) / n;
+      dzB[i][1] -= (2 * dy) / n;
+    }
+  } else {
+    const zA = cA.map((c) => c.z);
+    const zB = cB.map((c) => c.z);
+    const ab = infoNceLossAndGrad(zA, zB, tau);
+    const ba = infoNceLossAndGrad(zB, zA, tau);
+    loss = 0.5 * (ab.loss + ba.loss);
+    for (let i = 0; i < n; i++) {
+      dzA[i][0] = 0.5 * (ab.gA[i][0] + ba.gB[i][0]);
+      dzA[i][1] = 0.5 * (ab.gA[i][1] + ba.gB[i][1]);
+      dzB[i][0] = 0.5 * (ab.gB[i][0] + ba.gA[i][0]);
+      dzB[i][1] = 0.5 * (ab.gB[i][1] + ba.gA[i][1]);
+    }
+  }
+
+  const gW1: [number, number][] = Array.from({ length: H }, () => [0, 0]);
+  const gb1 = new Array<number>(H).fill(0);
+  const gW2: number[][] = Array.from({ length: 2 }, () => new Array<number>(H).fill(0));
+  const gb2: [number, number] = [0, 0];
+
+  const backpropSample = (x: Vec2, cache: ReturnType<typeof encodePoint>, dz: Vec2) => {
+    const invR = 1 / cache.r;
+    const invR3 = invR * invR * invR;
+    const uDotDz = cache.u[0] * dz[0] + cache.u[1] * dz[1];
+    const du0 = dz[0] * invR - cache.u[0] * uDotDz * invR3;
+    const du1 = dz[1] * invR - cache.u[1] * uDotDz * invR3;
+    gb2[0] += du0;
+    gb2[1] += du1;
+    for (let j = 0; j < H; j++) {
+      gW2[0][j] += du0 * cache.h[j];
+      gW2[1][j] += du1 * cache.h[j];
+      const dh = du0 * p.W2[0][j] + du1 * p.W2[1][j];
+      const da = dh * (1 - cache.h[j] * cache.h[j]);
+      gb1[j] += da;
+      gW1[j][0] += da * x[0];
+      gW1[j][1] += da * x[1];
+    }
+  };
+
+  for (let i = 0; i < n; i++) {
+    backpropSample(xA[i], cA[i], dzA[i]);
+    backpropSample(xB[i], cB[i], dzB[i]);
+  }
+
+  return {
+    loss,
+    A: cA.map((c) => c.z),
+    B: cB.map((c) => c.z),
+    grads: { W1: gW1, b1: gb1, W2: gW2, b2: gb2 },
+  };
+}
+
 const CIRCLE_CACHE = new Map<string, CircleRun>();
 
-export function trainCircleContrastive(negatives: boolean, tau: number, steps = 90, seed = 61): CircleRun {
+export function trainCircleContrastive(negatives: boolean, tau: number, steps = 120, seed = 61): CircleRun {
   const key = `${negatives}:${tau}:${steps}:${seed}`;
   const hit = CIRCLE_CACHE.get(key);
   if (hit) return hit;
 
-  const rng = createRng(seed);
-  const n = 8;
-  // Initialise all 8 image/text pairs clustered loosely on one side of the circle (so alignment-only collapses cleanly!)
-  let A: Vec2[] = [];
-  let B: Vec2[] = [];
-  for (let i = 0; i < n; i++) {
-    const baseAng = 0.25 + (i / n) * 1.4; // crammed into an 80-degree arc!
-    const a1 = baseAng + rng.normal(0, 0.22);
-    const a2 = baseAng + rng.normal(0, 0.22);
-    A.push([Math.cos(a1), Math.sin(a1)]);
-    B.push([Math.cos(a2), Math.sin(a2)]);
-  }
+  const { xA, xB } = makeCirclePairs(seed);
+  const H = 8;
+  const p = initSharedEncoder(H, seed);
+  const lr = 0.1;
 
-  const lr = 0.35;
   for (let st = 0; st < steps; st++) {
-    if (!negatives) {
-      // Alignment-only loss: L = 1/n sum ||a_i - b_i||^2 + tiny shared pull to global mean (standard Siamese without negatives)
-      const meanA: Vec2 = [
-        A.reduce((s, v) => s + v[0], 0) / n,
-        A.reduce((s, v) => s + v[1], 0) / n,
-      ];
-      A = A.map((a, i) => {
-        const nx = a[0] - lr * (0.4 * (a[0] - B[i][0]) + 0.25 * (a[0] - meanA[0]));
-        const ny = a[1] - lr * (0.4 * (a[1] - B[i][1]) + 0.25 * (a[1] - meanA[1]));
-        const u = unit([nx, ny]);
-        return [u[0], u[1]] as Vec2;
-      });
-      B = B.map((b, i) => {
-        const nx = b[0] - lr * (0.4 * (b[0] - A[i][0]) + 0.25 * (b[0] - meanA[0]));
-        const ny = b[1] - lr * (0.4 * (b[1] - A[i][1]) + 0.25 * (b[1] - meanA[1]));
-        const u = unit([nx, ny]);
-        return [u[0], u[1]] as Vec2;
-      });
-    } else {
-      // Symmetric CLIP InfoNCE (A->B + B->A) / 2 projected onto unit circle after each step
-      const ab = infoNceLossAndGrad(A, B, tau);
-      const ba = infoNceLossAndGrad(B, A, tau);
-      A = A.map((a, i) => {
-        const gx = 0.5 * (ab.gA[i][0] + ba.gB[i][0]);
-        const gy = 0.5 * (ab.gA[i][1] + ba.gB[i][1]);
-        const u = unit([a[0] - lr * gx, a[1] - lr * gy]);
-        return [u[0], u[1]] as Vec2;
-      });
-      B = B.map((b, i) => {
-        const gx = 0.5 * (ab.gB[i][0] + ba.gA[i][0]);
-        const gy = 0.5 * (ab.gB[i][1] + ba.gA[i][1]);
-        const u = unit([b[0] - lr * gx, b[1] - lr * gy]);
-        return [u[0], u[1]] as Vec2;
-      });
+    const { grads } = sharedEncoderLossAndGrad(p, xA, xB, tau, negatives);
+    let normSq = grads.b2[0] ** 2 + grads.b2[1] ** 2;
+    for (let j = 0; j < H; j++) {
+      normSq +=
+        grads.b1[j] ** 2 +
+        grads.W1[j][0] ** 2 +
+        grads.W1[j][1] ** 2 +
+        grads.W2[0][j] ** 2 +
+        grads.W2[1][j] ** 2;
+    }
+    const sc = normSq > 25 ? 5 / Math.sqrt(normSq) : 1;
+    p.b2[0] -= lr * grads.b2[0] * sc;
+    p.b2[1] -= lr * grads.b2[1] * sc;
+    for (let j = 0; j < H; j++) {
+      p.b1[j] -= lr * grads.b1[j] * sc;
+      p.W1[j][0] -= lr * grads.W1[j][0] * sc;
+      p.W1[j][1] -= lr * grads.W1[j][1] * sc;
+      p.W2[0][j] -= lr * grads.W2[0][j] * sc;
+      p.W2[1][j] -= lr * grads.W2[1][j] * sc;
     }
   }
+
+  const final = sharedEncoderLossAndGrad(p, xA, xB, tau, negatives);
+  const A = final.A;
+  const B = final.B;
+  const n = A.length;
 
   let alignSum = 0;
   let unifSum = 0;
@@ -215,7 +327,7 @@ export const CONTRAST_LAB_BRIEFS: { id: ContrastBriefId; title: string; story: s
   {
     id: 'circle',
     title: 'Brief 1 · Align Positive Pairs Without Collapsing the Circle',
-    story: 'Eight image–text pairs start crammed into one 80° arc. Pick whether to include in-batch negatives and choose temperature τ ∈ {0.05, 0.15, 0.50, 2.00} so after 90 steps: Top-1 retrieval = 100%, alignment ≤ 0.05, AND mean off-diagonal cosine ≤ 0.05 (uniform spread).',
+    story: 'A shared 2→8→2 neural encoder maps 8 noisy input pairs onto the unit circle, starting bunched in one arc. Pick whether to include in-batch negatives and choose temperature τ ∈ {0.05, 0.15, 0.50, 2.00} so after 120 SGD steps: Top-1 retrieval = 100%, alignment ≤ 0.05, AND mean off-diagonal cosine ≤ 0.05 (uniform spread).',
   },
   {
     id: 'temp',
@@ -233,7 +345,7 @@ export const LAB_TAUS_B1 = [0.05, 0.15, 0.5, 2.0] as const;
 export const LAB_TAUS_B2 = [0.02, 0.05, 0.1, 0.25, 0.5, 1.0] as const;
 
 export function evalContrastBrief1(negatives: boolean, tau: number) {
-  const r = trainCircleContrastive(negatives, tau, 90, 61);
+  const r = trainCircleContrastive(negatives, tau, 120, 61);
   const pass = r.top1Acc >= 0.999 && r.alignment <= 0.05 + 1e-9 && r.meanPairCos <= 0.05 + 1e-9;
   return { ...r, pass };
 }
@@ -270,13 +382,16 @@ export function contrastLabHint(
     const r = evalContrastBrief1(st.b1Negs, st.b1Tau);
     if (r.pass) {
       return Math.abs(st.b1Tau - 0.15) < 1e-6
-        ? 'Both alignment and uniformity hit their optimum on the wheel (Top-1 100%, uniformity −2.336).'
+        ? `Both alignment and uniformity hit their optimum on the wheel (Top-1 100%, uniformity ${r.uniformity.toFixed(3)}).`
         : `All three checks pass (Top-1 100%, mean cos ${r.meanPairCos.toFixed(3)}, uniformity ${r.uniformity.toFixed(3)}). Check whether another temperature pushes uniformity even lower.`;
     }
     if (!st.b1Negs) {
-      return `Without repulsive negatives, all 8 image–text pairs collapse onto a single dot on the wheel (mean pairwise cosine = ${r.meanPairCos.toFixed(3)}), making the 8×8 cosine matrix flat.`;
+      return `Without repulsive negatives, the shared encoder shrinks its input sensitivity and collapses all 8 pairs into a narrow sliver (mean pairwise cosine = ${r.meanPairCos.toFixed(3)}, Top-1 ${(100 * r.top1Acc).toFixed(1)}%).`;
     }
-    return `Pairs align and retrieve cleanly (Top-1 ${(100 * r.top1Acc).toFixed(0)}%), but mean pairwise cosine is still ${r.meanPairCos.toFixed(3)} (> 0.05). At high temperature, repulsive gradients flatten out before the wheel opens fully.`;
+    if (st.b1Tau < 0.1) {
+      return `At very low temperature, stiff 1/τ repulsive gradients overshoot and tangle classes (Top-1 ${(100 * r.top1Acc).toFixed(1)}%, mean cos ${r.meanPairCos.toFixed(3)}).`;
+    }
+    return `High temperature weakens the 1/τ repulsive gradients so classes fail to finish separating in 120 steps (Top-1 ${(100 * r.top1Acc).toFixed(1)}%, uniformity ${r.uniformity.toFixed(3)}).`;
   }
   if (id === 'temp') {
     const r = evalContrastBrief2(st.b2Tau);

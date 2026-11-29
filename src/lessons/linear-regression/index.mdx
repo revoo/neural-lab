@@ -30,14 +30,14 @@ In <ModuleRef id="optimization" short /> you watched gradient descent walk downh
 
 </Eq>
 
-When does that one-shot matrix inverse go wrong? When two input features measure almost the same thing — **collinearity** (say, a house's area in square metres *and* its area in square feet plus tiny rounding noise). Then $X^\top X$ becomes nearly singular, its condition number explodes, and OLS invents wild opposing weights that cancel on training data and blow up on new data. Watch it happen live:
+When does that one-shot matrix inverse go wrong? When two input features move almost in lockstep during training — **collinearity** (say, two temperature sensors mounted side by side on the same turbine, agreeing to $\rho = 0.999$ in lab calibration until one sensor drifts slightly in deployment). Then $X^\top X$ becomes nearly singular, its condition number explodes, and OLS invents inflated opposing weights whose errors cancel on training data — and even on strictly **i.i.d.** test data with the exact same $\rho = 0.999$, those opposing errors still cancel so i.i.d. test MSE barely moves! The trap springs the moment the correlation loosens slightly in production. To expose that fragility, the widget below evaluates on a mildly shifted test set whose correlation relaxes to **`0.85 × ρ`**:
 
 <NormalEqWidget />
 
 Step through the correlation presets:
 - At correlation **0**, the condition number is **1.6**; batch gradient descent finishes in **4 steps** and OLS hits right near truth `(1.50, 1.50)`.
 - At correlation **0.99**, the loss surface stretches into a **303:1** canyon: gradient descent needs **473 steps** even at its theoretically optimal step size, while the normal equations jump to the exact floor in one solve.
-- At correlation **0.999** (condition number **3,090.9**), unregularised OLS splits into `(0.93, 2.17)` and test MSE jumps to **0.347**. Adding Ridge $\lambda = 0.5$ lifts the tiny eigenvalue off zero, pulling the weights straight back to `(1.52, 1.57)` and cutting test MSE back to **0.218**.
+- At correlation **0.999** (condition number **3,090.9**), unregularised OLS splits into `(0.93, 2.17)` and shifted-test MSE (`0.85 × ρ`) jumps to **0.347**. Adding Ridge $\lambda = 0.5$ lifts the tiny eigenvalue off zero, pulling the weights straight back to `(1.52, 1.57)` and cutting shifted-test MSE back to **0.218**.
 
 ## Why linear regression breaks on classification
 

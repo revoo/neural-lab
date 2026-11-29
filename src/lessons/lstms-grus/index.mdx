@@ -80,14 +80,13 @@ In 2014, Cho et al. asked: *do we really need four separate weight blocks (three
   - $r_t = \sigma(W_r[x_t, h_{t-1}] + b_r)$ — **reset gate** deciding how much past context feeds into $\tilde{h}_t = \tanh(W_{hx}x_t + W_{hh}(r_t \odot h_{t-1}) + b_h)$
 </Eq>
 
-Because a GRU has **3 weight blocks** (2 sigmoid gates + 1 candidate) instead of an LSTM’s **4** (3 sigmoid gates + 1 candidate), it uses **`25%` fewer parameters** at the same hidden width (`3 H (D + H + 1)` vs `4 H (D + H + 1)`). How do all three cells perform head-to-head on real BPTT delayed recall (averaged across 3 fixed seeds, with Vanilla RNN even given wider `H = 4` vs `H = 3` for GRU & LSTM)?
+Because a GRU has **3 weight blocks** (2 sigmoid gates + 1 candidate) instead of an LSTM’s **4** (3 sigmoid gates + 1 candidate), it uses **`25%` fewer parameters** at the same hidden width (`3 H (D + H + 1)` vs `4 H (D + H + 1)`). To compare all three cells fairly on real BPTT delayed recall (`±0.9` distractors, 3 fixed seeds, 90 epochs), we give **every** cell the same optimiser (Adam with gradient clipping at `1.0`) and its own best learning rate from `{0.01, 0.03, 0.06, 0.10}`, plus extra width (`H = 4` vs `H = 3`) and an orthogonal initial recurrent matrix $W_h$ (singular values all `1.0`) for the Vanilla RNN:
 
 <RaceAndParamsWidget />
 
-Look at that clean result:
-- **Lag 3:** Vanilla RNN `100.0%`, GRU `100.0%`, LSTM `100.0%`.
-- **Lag 8:** Vanilla RNN slips to **`79.6%`**; GRU and LSTM hold **`100.0%`**.
-- **Lag 14:** Vanilla RNN collapses to **`50.9%`** (pure coin flip); **both GRU and LSTM still score `100.0%`**!
+Here is an honest surprise that textbook caricatures often skip:
+- **Lags 8 and 20:** Once the Vanilla RNN gets Adam, orthogonal $W_h$ initialisation, and a tuned learning rate, it scores **`100.0%`** alongside GRU (`100.0%`) and LSTM (`100.0%`). Much of the "vanilla RNN dies by step 10" folklore comes from pairing a plain RNN with naive SGD and shrinking random weights!
+- **Lag 50 (sequence length `51`):** Push the distractor corridor out to 50 steps and the architectural wall finally appears even under fair tuning: Vanilla RNN drops to **`64.8%`** (best `lr = 0.03`), while **LSTM (`b_f = +2`, `lr = 0.10`)** holds **`~84%`** (`84.3%` in Node, `83.3%` in Chromium — a 1-example difference from last-bit `Math.exp` rounding over 51 steps) and **GRU (`b_z = -2`, `lr = 0.06`)** holds **`100.0%`**. Even starting with an orthogonal $W_h$, repeated `tanh` squashing over 50 noisy steps eventually wears a plain RNN down, whereas an additive gated highway can shield the stored cue across the whole corridor.
 
 <Callout kind="note" title="So why did Transformers still replace LSTMs & GRUs?">
   Gated cells conquered vanishing gradients over dozens of steps, yet two deep bottlenecks remained: (1) squeezing an entire 50-word sentence into a single fixed-width final vector `h_T` still loses fine details, and (2) every token `t` must wait for `h_{t-1}` before running — zero parallelism across sequence length on GPUs! Lesson 3 (*Encoder–Decoder & Early Attention*) shows how cross-attention broke the fixed-vector bottleneck and paved the direct road to Transformers.

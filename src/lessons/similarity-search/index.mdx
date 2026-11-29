@@ -78,7 +78,7 @@ Shape the collision S-curve below.
 <LshCurveWidget />
 
 <Insight title="Honest benchmark: IVF vs LSH (and HNSW in production)">
-  On our exact 600 × 16D benchmark (60 held-out queries), **IVF (`nlist = 32, nprobe = 6`)** hits **91.3% Recall@5** by scanning **24.5%** (**4.1× faster**), beating **LSH (`b = 6, L = 16`)**, which needs **29.3%** scan (**3.4× faster**) for **90.7% Recall@5**. Why? Because k-Means adapts its boundaries to real clusters instead of slicing blindly with random planes. Modern databases also use **HNSW** (a multi-layer proximity graph, like an expressway skip-list over vectors) for even higher recall at `< 1%` scan, plus **<Term id="product-quantization">Product Quantisation (PQ)</Term>** — splitting each 1,536D vector into 64 sub-vectors and replacing each sub-vector with a 1-byte centroid ID, crushing 10M vectors from **57.22 GiB** down to **0.60 GiB** (**96× smaller!**).
+  On our exact 600 × 16D benchmark (60 held-out queries), counting **all** per-query dot products apples-to-apples, **IVF (`nlist = 32, nprobe = 6`)** hits **91.3% Recall@5** at **24.5% total work** (`32` centroid checks + `115` candidates = **4.1× faster**), beating **LSH (`b = 6, L = 16`)**, which needs **45.3% total work** (`96` hyperplane hash projections = `16.0%` plus `176` candidate checks = `29.3%`, **2.2× faster**) for **90.7% Recall@5**. Why? Because k-Means adapts its boundaries to real clusters instead of slicing blindly with random planes. Modern databases also use **HNSW** (a multi-layer proximity graph, like an expressway skip-list over vectors) for even higher recall at `< 1%` scan, plus **<Term id="product-quantization">Product Quantisation (PQ)</Term>** — splitting each 1,536D vector into 64 sub-vectors and replacing each sub-vector with a 1-byte centroid ID, crushing 10M vectors from **57.22 GiB** down to **0.60 GiB** (**96× smaller!** — plus a shared **1.57 MB** codebook for `64 × 256 × 24` FP32 centroids, negligible next to 0.60 GiB).
 </Insight>
 
 ---
@@ -92,9 +92,9 @@ Optimise IVF, multi-table LSH, and 10M-vector RAM compression while watching buc
 <VectorIndexLab />
 
 <Deeper title="Exhaustive lab takeaways">
-  - **Brief 1 (IVF under 25% compute, ≥ 90% Recall@5):** Out of 15 `(nlist, nprobe)` pairs, **`nlist = 32, nprobe = 6`** is the **unique** winner (**91.3%** Recall@5 at **24.5%** scan = **4.1×** speedup).
-  - **Brief 2 (LSH under 35% scan, ≥ 85% Recall@5):** Out of 12 `(b, L)` pairs, **`b = 6 bits, L = 16 tables`** is the **unique** winner (**90.7%** Recall@5 at **29.3%** scan = **3.4×** speedup) — honestly trailing IVF’s 4.1× on the same clustered data.
-  - **Brief 3 (10M × 1,536D under 16 GiB RAM at ≥ 95% recall):** FP32 (`57.22 GiB`) and FP16 (`28.61 GiB`) exceed RAM; PQ-64 (`0.60 GiB`, 96×) and Binary (`1.79 GiB`, 32×) trade away too much recall without re-ranking. **Scalar INT8 (`14.31 GiB`, 4× smaller, ~98.5% recall)** is the unique passing format!
+  - **Brief 1 (IVF under 25% compute, ≥ 90% Recall@5):** Out of 15 `(nlist, nprobe)` pairs, **`nlist = 32, nprobe = 6`** is the **unique** winner (**91.3%** Recall@5 at **24.5%** total work = **4.1×** speedup).
+  - **Brief 2 (LSH under 50% total dot-product work, ≥ 85% Recall@5):** Counting both the `b × L` hyperplane hash projections and candidate distances, **2 of 12** `(b, L)` pairs pass (`b = 4, L = 8` at `47.2%` and **`b = 6, L = 16`** at **`45.3%`** = `29.3%` candidates + `16.0%` hash projections, **2.2×** speedup, **90.7%** Recall@5) — honestly trailing IVF’s 4.1× on the same clustered data.
+  - **Brief 3 (10M × 1,536D under 16 GiB RAM at ≥ 95% recall):** FP32 (`57.22 GiB`) and FP16 (`28.61 GiB`) exceed RAM; PQ-64 (`0.60 GiB` + `1.57 MB` codebook, `96×`) and Binary (`1.79 GiB`, `32×`) drop below `95%` recall without a full-precision re-ranker (both on 1,536D literature reference curves and even more sharply on our live 16D quantisation test: `36.7%` and `19.3%`). **Scalar INT8 (`14.31 GiB`, 4× smaller, `98.5%` 1,536D reference / `98.3%` live measured 16D Recall@5)** is the unique passing format!
 </Deeper>
 
 <ForReal>

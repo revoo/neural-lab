@@ -40,7 +40,10 @@ describe('Module 11 Lesson 3: Encoder–Decoder and Early Attention', () => {
     expect(bahdanau.argmaxAcc).toBe(1.0);
     expect(luong.meanGoldWeight).toBeCloseTo(0.960, 3);
     expect(luong.maxAbsLogit).toBeCloseTo(6.67, 2);
-    expect(bahdanau.meanGoldWeight).toBeCloseTo(0.415, 3);
+    expect(luong.scoreTensorFloats).toBe(42);
+    expect(bahdanau.meanGoldWeight).toBeCloseTo(0.922, 3);
+    expect(bahdanau.maxAbsLogit).toBeCloseTo(6.35, 2);
+    expect(bahdanau.scoreTensorFloats).toBe(252);
 
     // Verify every softmax row sums to 1 and "noir" (target index 2) aligns to "black" (source index 1)
     for (const row of luong.weights) {
@@ -80,9 +83,12 @@ describe('Module 11 Lesson 3: Encoder–Decoder and Early Attention', () => {
 
     const b2 = seqLabExhaustive('align');
     expect(b2.total).toBe(8);
-    expect(b2.passingCount).toBe(1);
+    expect(b2.passingCount).toBe(2);
     expect(evalSeqBrief2('luong', 0.15).pass).toBe(true);
+    expect(evalSeqBrief2('bahdanau', 0.15).pass).toBe(true);
     expect(evalSeqBrief2('luong', 0.05).pass).toBe(false);
+    expect(evalSeqBrief2('bahdanau', 0.05).pass).toBe(false);
+    expect(b2.bestLabel).toContain('luong');
 
     const b3 = seqLabExhaustive('latency');
     expect(b3.total).toBe(3);

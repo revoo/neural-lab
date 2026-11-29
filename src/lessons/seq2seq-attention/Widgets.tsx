@@ -43,7 +43,7 @@ export function BottleneckWidget() {
       wide
       caption={
         <>
-          Exact token-copying accuracy as sentence length grows from <code>L = 2 → 24</code> tokens. Squeezing the entire sentence into a single <strong>d = {d}</strong> vector collapses from <strong>100% → {(100 * rows[rows.length - 1].fixedAcc).toFixed(1)}%</strong> by <code>L = 24</code> due to superposition cross-talk — while <strong>Cross-Attention</strong> keeps all <code>L</code> encoder states and holds <strong>100.0%</strong> at every length!
+          Exact token-copying accuracy as sentence length grows from <code>L = 2 → 24</code> tokens. Squeezing the entire sentence into a single <strong>d = {d}</strong> vector collapses from <strong>100% → {(100 * rows[rows.length - 1].fixedAcc).toFixed(1)}%</strong> by <code>L = 24</code> due to superposition cross-talk — while <strong>Cross-Attention</strong> (shown here with an idealised alignment spotlight over all <code>L</code> stored encoder states, isolating storage capacity from alignment learning) holds <strong>100.0%</strong> at every length.
         </>
       }
     >
@@ -90,7 +90,7 @@ export function BottleneckWidget() {
       </Plot>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, fontSize: 12, margin: '6px 0 10px', color: 'var(--text-muted)' }}>
-        <span><span style={{ color: 'var(--c-good)', fontWeight: 700 }}>━━</span> Cross-Attention (O(L·d) memory)</span>
+        <span><span style={{ color: 'var(--c-good)', fontWeight: 700 }}>━━</span> Cross-Attention (O(L·d) memory, idealised alignment)</span>
         <span><span style={{ color: 'var(--c-bad)', fontWeight: 700 }}>━━</span> Fixed-Vector Bottleneck (single vector c ∈ ℝ^{d})</span>
       </div>
 
@@ -133,7 +133,7 @@ export function AlignmentHeatmapWidget() {
       wide
       caption={
         <>
-          Click any French target row to inspect its exact softmax attention weights over the English source tokens. Notice the two off-diagonal swaps: <strong>“chat”</strong> skips ahead to <strong>“cat”</strong>, then <strong>“noir”</strong> jumps back to <strong>“black”</strong> (<code>{(100 * res.weights[2][1]).toFixed(1)}%</code> weight) — and the exact same swap happens for <strong>“l’oiseau rouge”</strong>!
+          Click any French target row to inspect its exact softmax attention weights over the English source tokens. Both <strong>Luong dot-product</strong> and <strong>Bahdanau additive</strong> align the adjective–noun swaps sharply at <code>τ = 0.15</code> (<strong>96.0%</strong> vs <strong>92.2%</strong> mean gold weight). The real hardware gap is intermediate memory: Bahdanau materialises a 3D <code>T×S×H</code> hidden tensor (<strong>252 floats</strong> here), whereas Luong computes scores in one matrix multiply with a 2D <code>T×S</code> matrix (<strong>42 floats</strong> — <code>H×</code> smaller).
         </>
       }
     >
@@ -214,7 +214,7 @@ export function AlignmentHeatmapWidget() {
         </table>
       </div>
 
-      <div className="readouts" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))', gap: 8, margin: 0 }}>
+      <div className="readouts" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(125px, 1fr))', gap: 8, margin: 0 }}>
         <div className="readout">
           <div className="readout-label">Selected query</div>
           <div className="readout-value" style={{ color: 'var(--accent)' }}>
@@ -237,6 +237,12 @@ export function AlignmentHeatmapWidget() {
             {res.maxAbsLogit.toFixed(1)}
           </div>
         </div>
+        <div className="readout">
+          <div className="readout-label">Score tensor</div>
+          <div className="readout-value" style={{ color: kind === 'luong' ? 'var(--c-good)' : 'var(--c-b)' }}>
+            {res.scoreTensorFloats} ({kind === 'luong' ? 'T×S' : 'T×S×H'})
+          </div>
+        </div>
       </div>
     </Widget>
   );
@@ -251,11 +257,11 @@ export function ParallelismWidget() {
 
   return (
     <Widget
-      title="Why attention killed recurrence: sequential depth O(L) vs GPU parallelism O(1)"
+      title="Why attention killed recurrence: illustrative training latency model (O(L) serial vs O(L²) parallel)"
       wide
       caption={
         <>
-          Bahdanau’s <strong>LSTM + Cross-Attention</strong> broke the fixed-vector bottleneck (max path drops from <code>L → 1</code>), yet training still runs <strong>2L serial steps</strong>! At <code>L = 512</code> tokens, dropping recurrence for a parallel <strong>Transformer</strong> cuts training step latency <strong>11×</strong> (<code>85.07 ms → 7.75 ms</code>) — bridging directly into <ModuleRef id="transformers" short />!
+          An <strong>illustrative forward-pass training latency model</strong> contrasting <code>2L</code> serial recurrent steps (<code>0.08 ms/step</code>) against parallel <code>O(L²)</code> GPU matrix multiplies. At <code>L = 512</code> tokens, dropping recurrence for a parallel <strong>Transformer</strong> cuts modelled training-step latency <strong>11×</strong> (<code>85.07 ms → 7.75 ms</code>) — bridging directly into <ModuleRef id="transformers" short />. (Note: at <em>inference</em> time, autoregressive Transformer decoding still generates one token at a time in <code>O(L)</code> sequential steps.)
         </>
       }
     >
@@ -282,7 +288,7 @@ export function ParallelismWidget() {
               <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 6, fontSize: 13 }}>
                 <strong>{m.label}</strong>
                 <span style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--text-muted)' }}>
-                  Serial depth: <strong>{m.seqDepth.toLocaleString()}</strong> · Max path: <strong>{m.maxPathLen}</strong> · Latency: <strong style={{ color: col }}>{m.trainLatencyMs.toFixed(2)} ms</strong>
+                  Serial depth: <strong>{m.seqDepth.toLocaleString()}</strong> · Max path: <strong>{m.maxPathLen}</strong> · Modelled train latency: <strong style={{ color: col }}>{m.trainLatencyMs.toFixed(2)} ms</strong>
                 </span>
               </div>
               <div style={{ height: 12, borderRadius: 6, background: 'var(--bg)', border: '1px solid var(--border)', overflow: 'hidden' }}>
@@ -336,14 +342,14 @@ const SEQ_BRIEFS: { id: SeqBriefId; tab: string; title: string; text: string }[]
   {
     id: 'align',
     tab: 'Brief 2 · Sharp Alignment',
-    title: 'Sharpen Cross-Attention Without Logit Overflow',
-    text: 'Tune scoring rule and temperature on “the black cat saw the red bird” → “le chat noir vit l’oiseau rouge” so mean gold alignment weight reaches ≥ 85% while keeping max |logit| ≤ 15.0 (avoiding softmax saturation and extreme 1/τ gradient norms).',
+    title: 'Sharpen Cross-Attention Without Saturation Spikes',
+    text: 'Tune scoring rule and temperature on “the black cat saw the red bird” → “le chat noir vit l’oiseau rouge” so mean gold alignment weight reaches ≥ 85% while keeping max |logit| ≤ 15.0 (avoiding softmax saturation and extreme 1/τ gradient norms). Optional goal: minimise intermediate score-tensor memory (2D T×S vs 3D T×S×H).',
   },
   {
     id: 'latency',
     tab: 'Brief 3 · 20 ms GPU SLA',
     title: 'Hit a 20 ms Training SLA on 512-Token Documents',
-    text: 'You are training on L = 512-token documents. Your cluster requires both a direct O(1) token path (no fixed-vector bottleneck) AND forward-step latency ≤ 20.0 ms.',
+    text: 'You are training on L = 512-token documents under our illustrative GPU timing model. Your cluster requires both a direct O(1) token path (no fixed-vector bottleneck) AND modelled forward-step latency ≤ 20.0 ms.',
   },
 ];
 
@@ -367,7 +373,7 @@ export function Seq2SeqLab() {
     briefId === 'bottleneck'
       ? r1.pass && st.b1D === 8
       : briefId === 'align'
-        ? r2.pass
+        ? r2.pass && st.b2Kind === 'luong'
         : r3.pass;
 
   const tweened = useTweenedArray([
@@ -403,7 +409,7 @@ export function Seq2SeqLab() {
     setSt((p) => ({ ...p, b2Kind: kind, b2Tau: tau }));
     const res = evalSeqBrief2(kind, tau);
     log.push(
-      `B2: ${kind} tau=${tau} -> gold ${(100 * res.meanGoldWeight).toFixed(1)}%, max|e|=${res.maxAbsLogit.toFixed(1)} (${res.pass ? 'PASS' : 'FAIL'})`,
+      `B2: ${kind} tau=${tau} -> gold ${(100 * res.meanGoldWeight).toFixed(1)}%, max|e|=${res.maxAbsLogit.toFixed(1)}, tensor=${res.scoreTensorFloats}f (${res.pass ? 'PASS' : 'FAIL'})`,
       res.pass ? 'good' : 'bad',
     );
   };
@@ -428,7 +434,7 @@ export function Seq2SeqLab() {
     briefId === 'bottleneck'
       ? `L = 20 copy accuracy ${(100 * r1.acc).toFixed(1)}% (≥ 95%) · bridge footprint ${st.b1Arch === 'fixed' ? `${st.b1D} floats` : `${20 * st.b1D} floats (20×${st.b1D})`}.`
       : briefId === 'align'
-        ? `Mean gold alignment ${(100 * r2.meanGoldWeight).toFixed(1)}% (≥ 85%) · max |logit| ${r2.maxAbsLogit.toFixed(2)} (≤ 15.0).`
+        ? `Mean gold alignment ${(100 * r2.meanGoldWeight).toFixed(1)}% (≥ 85%) · max |logit| ${r2.maxAbsLogit.toFixed(2)} (≤ 15.0) · score tensor ${r2.scoreTensorFloats} floats (${st.b2Kind === 'luong' ? '2D T×S' : '3D T×S×H'}).`
         : `${r3.label} · ${r3.trainLatencyMs.toFixed(2)} ms (≤ 20 ms) · serial depth ${r3.seqDepth.toLocaleString()} · max path ${r3.maxPathLen}.`;
 
   const revealContent = (

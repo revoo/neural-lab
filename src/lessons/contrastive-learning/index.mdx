@@ -41,22 +41,22 @@ Wang & Isola (2020) proved a beautiful geometric theorem: InfoNCE simultaneously
 2. **Uniformity:** distinct items should spread evenly across the whole hypersphere, preserving maximal information.
 
 <Predict
-  question="What happens if we drop the negative pairs and train purely on Alignment (pulling matched image and text vectors together on the unit circle)?"
+  question="What happens if we drop the negative pairs and train a shared neural encoder purely on Alignment (pulling matched positive pairs together on the unit circle)?"
   options={[
     'Each of the 8 pairs stays in its own clean spot on the circle.',
-    'Total representation collapse: all 8 pairs converge onto the exact same point on the circle (mean pairwise cosine = +1.000), destroying retrieval!',
+    'Representation collapse: the shared encoder shrinks its sensitivity to the input and maps all 8 pairs into one narrow sliver (mean pairwise cosine → +1.0), destroying separability!',
     'Alignment loss blows up to infinity.',
   ]}
   answer={1}
 >
-  Without negatives pushing different pairs apart, mapping *every* image and *every* caption to the exact same dot achieves `0.0000` alignment loss while destroying all meaning (`mean pairwise cosine = +1.000`, uniformity `0.000`)!
+  Without negatives pushing different inputs apart, the easiest way for a shared encoder $f_\theta(x)$ to drive $\|f_\theta(x_A) - f_\theta(x_B)\|^2 \to 0$ is to shrink its input weights and let its constant output bias dominate — collapsing every input toward the exact same vector (here `alignment = 0.0008`, `mean pairwise cosine = +0.976`, `uniformity = −0.093` after 120 SGD steps)!
 </Predict>
 
-Watch 8 image–text pairs start crammed into an 80° arc and train live under all three regimes below.
+Watch our 34-parameter shared neural encoder (`2 → 8 → 2` tanh MLP + L2 normalisation) start bunched in one arc and train live under all three regimes below.
 
 <CircleUniformityWidget />
 
-Notice how closely **InfoNCE (`τ = 0.15`)** approaches geometric perfection: 8 points evenly spaced on a unit circle have exact theoretical mean off-diagonal cosine $-1/7 = -0.143$, and real gradient descent on InfoNCE fans our 8 pairs out to **`−0.136`** (`uniformity = −2.336`) while snapping every image circle dead-centre inside its matching text ring (**100.0% zero-shot Top-1 retrieval**)!
+Notice how closely **InfoNCE (`τ = 0.15`)** approaches geometric perfection: 8 points evenly spaced on a unit circle have exact theoretical mean off-diagonal cosine $-1/7 = -0.143$, and real gradient descent through the shared encoder fans all 8 classes out to **`−0.143`** (`uniformity = −2.255`, `alignment = 0.0361`) while hitting **100.0% zero-shot Top-1 retrieval**!
 
 ---
 
@@ -83,7 +83,7 @@ Configure three real contrastive training pipelines and inspect the unit-circle 
 <ContrastiveLab />
 
 <Deeper title="Exhaustive lab takeaways">
-  - **Brief 1 (Unit-circle alignment & uniformity):** Alignment-only collapses (`mean cos = +1.000`). `τ = 2.0` leaves pairs cramped (`mean cos = +0.061`). InfoNCE at `τ = 0.05, 0.15, 0.50` all pass (`3/8` total), with **`τ = 0.15`** achieving the cleanest uniformity (`−2.336`, `mean cos = −0.136`, `100%` Top-1).
+  - **Brief 1 (Unit-circle alignment & uniformity):** Alignment-only collapses the shared encoder (`mean cos = +0.976`, `62.5%` Top-1). Too cold (`τ = 0.05`) overshoots with stiff `1/τ` gradients (`50.0%` Top-1, `mean cos = +0.324`), while too hot (`τ = 2.0`) leaves repulsion too weak (`87.5%` Top-1). InfoNCE at `τ = 0.15` and `τ = 0.50` both pass (`2/8` total), with **`τ = 0.15`** achieving the cleanest uniformity (`−2.255`, `mean cos = −0.143`, `100%` Top-1).
   - **Brief 2 (Hard-negative focus without instability):** `τ = 0.02` pushes logit scale to `50 > 25` — spiking gradient norms ($\propto 1/\tau$) and saturating softmax; `τ ≥ 0.50` dilutes hard-negative focus below `80%`. `τ = 0.05, 0.10, 0.25` pass (`3/6`), with **`τ = 0.05`** hitting **100.0%** hard-negative focus at safe scale `20`.
   - **Brief 3 (95% hard-negative coverage under 8 GiB VRAM):** `SimCLR B=64` (`46.9%`) and `B=256` (`92.3%`) miss coverage; `SimCLR B=2048` blows VRAM (`16.0 GiB`). `SimCLR B=512` (`4.0 GiB`), `MoCo B=64 + Q=512` (**0.63 GiB**, `99.4%` — lowest VRAM!), and `MoCo B=64 + Q=4096` (`1.50 GiB`, `100.0%`) all pass (`3/6`).
 </Deeper>
