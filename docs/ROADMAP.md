@@ -4,7 +4,9 @@ _Last updated after the V3 Intuition-First Upgrades (`docs/improvements_v3.md`, 
 
 ## Current state (read this first if you're picking up mid-session)
 
-**All approved plans complete:** `docs/improvements_v3.md` (V3-1–V3-8), `docs/BACKPROP_BRIDGE_PLAN.md` (B1–B6), `docs/SERVING_LESSON_PLAN.md` (S1–S6), the V1 tasks (A1–A4, B1–B3), the v2 Release Plan (`docs/V2_PLAN.md`, V2-WP1–WP6), and `docs/CURRICULUM_PLAN.md` (WP0–WP9) are all ticked and pushed. Unapproved ideas for later live in `docs/Future_Ideas.md`.
+**Next active plan (owner-approved):** [`docs/ATTACK_PLAN_V4.md`](ATTACK_PLAN_V4.md) (**`AP-1` – `AP-16`**, 5 waves) — full 83-lesson audit remediation (silent MDX/UI/quiz bugs + regression guardrails, math/engine accuracy & fairness fixes, canonical curriculum reorders & transition bridges, Feynman prose unification across the 16 compressed lessons, 8 flagship 3Blue1Brown visual upgrades, missing labs, and platform curiosity UX).
+
+**Previously completed plans:** `docs/improvements_v3.md` (V3-1–V3-8), `docs/BACKPROP_BRIDGE_PLAN.md` (B1–B6), `docs/SERVING_LESSON_PLAN.md` (S1–S6), the V1 tasks (A1–A4, B1–B3), the v2 Release Plan (`docs/V2_PLAN.md`, V2-WP1–WP6), and `docs/CURRICULUM_PLAN.md` (WP0–WP9) are all ticked and pushed. Unapproved ideas for later live in `docs/Future_Ideas.md`.
 
 - **Done [Gemini Antigravity]:** Implemented `docs/improvements_v3.md` (V3-1–V3-8), upgrading intuition across the curriculum while keeping every edited lesson under 3,300 words and preserving all existing widgets, presets, challenges, and pinned tests:
   - **V3-1 (`Home.tsx`, `src/mathMode.ts`, `src/components/Eq.tsx` + `eq.test.ts`, `App.tsx`):** Added the intuition-first entry ramp (`"Jump straight to neurons →"` + Module 2 helper note) on `Home.tsx`, global `nl-math-mode` (`'full'` default | `'words-first'`) with a responsive topbar toggle (`Σ Symbols` / `Aa Words first`, collapsing to glyph-only on `≤ 640px`), and 1-click per-equation `"Show symbols"` / `"Hide symbols"` peek on `<Eq>` when `words` is present.
