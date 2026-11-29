@@ -139,3 +139,5 @@ print(f"NCHW FP32: {batch_fp32.nbytes / 1024**2:.3f} MiB | FP16: {batch_fp16.nby
 ## Check your understanding
 
 <Quiz questions={questions} />
+
+An image is now a clean, properly scaled tensor of numbers — too huge for a dense layer to wire pixel by pixel. Next, slide one small pattern-detector across the whole grid in <LessonLink to="convolution">Convolution and Kernels</LessonLink>.

@@ -2,7 +2,7 @@
 import { LstmGatePlayground, CarouselWidget, RaceAndParamsWidget, LstmLab } from './Widgets';
 import { questions } from './quiz';
 
-In Lesson 1 we watched a plain `tanh` RNN hit a wall: gradient clipping rescued exploding cliffs, yet by lag 10–15 its memory still collapsed to coin-flip chance. The root cause wasn’t the optimiser — it was the wiring. Because a vanilla RNN **overwrites** its entire hidden state at every step through `W_h` and `tanh`, every step backwards multiplies column gradients by `W_hᵀ · diag(1 − h_t²)`.
+In <LessonLink to="rnns">Recurrent Neural Networks & BPTT</LessonLink> we watched a plain `tanh` RNN hit a wall: gradient clipping rescued exploding cliffs, yet by lag 10–15 its memory still collapsed to coin-flip chance. The root cause wasn’t the optimiser — it was the wiring. Because a vanilla RNN **overwrites** its entire hidden state at every step through `W_h` and `tanh`, every step backwards multiplies column gradients by `W_hᵀ · diag(1 − h_t²)`.
 
 In 1997, Hochreiter & Schmidhuber solved this with a breakthrough idea that foreshadowed ResNets by nearly twenty years: **stop overwriting memory — build an additive conveyor belt and guard it with learned gates.** (Their 1997 cell had input and output gates; Gers, Schmidhuber & Cummins added the **forget gate** in 1999/2000 so the cell could reset itself when a sequence moves on.)
 
@@ -89,7 +89,7 @@ Here is an honest surprise that textbook caricatures often skip:
 - **Lag 50 (sequence length `51`):** Push the distractor corridor out to 50 steps and the architectural wall finally appears even under fair tuning: Vanilla RNN drops to **`64.8%`** (best `lr = 0.03`), while **LSTM (`b_f = +2`, `lr = 0.10`)** holds **`~84%`** (`84.3%` in Node, `83.3%` in Chromium — a 1-example difference from last-bit `Math.exp` rounding over 51 steps) and **GRU (`b_z = -2`, `lr = 0.06`)** holds **`100.0%`**. Even starting with an orthogonal $W_h$, repeated `tanh` squashing over 50 noisy steps eventually wears a plain RNN down, whereas an additive gated highway can shield the stored cue across the whole corridor.
 
 <Callout kind="note" title="So why did Transformers still replace LSTMs & GRUs?">
-  Gated cells conquered vanishing gradients over dozens of steps, yet two deep bottlenecks remained: (1) squeezing an entire 50-word sentence into a single fixed-width final vector `h_T` still loses fine details, and (2) every token `t` must wait for `h_{t-1}` before running — zero parallelism across sequence length on GPUs! Lesson 3 (*Encoder–Decoder & Early Attention*) shows how cross-attention broke the fixed-vector bottleneck and paved the direct road to Transformers.
+  Gated cells conquered vanishing gradients over dozens of steps, yet two deep bottlenecks remained: (1) squeezing an entire 50-word sentence into a single fixed-width final vector `h_T` still loses fine details, and (2) every token `t` must wait for `h_{t-1}` before running — zero parallelism across sequence length on GPUs! <LessonLink to="seq2seq-attention">Encoder–Decoder and Early Attention</LessonLink> shows how cross-attention broke the fixed-vector bottleneck and paved the direct road to Transformers.
 </Callout>
 
 ---
@@ -144,3 +144,5 @@ for name, mult in [("Vanilla RNN", 1), ("GRU", 3), ("LSTM", 4)]:
 ## Check your understanding
 
 <Quiz questions={questions} />
+
+Gated cells solved long-range gradient flow, but translating a whole sentence still forced an encoder to cram fifty words into one fixed vector. Breaking that bottleneck invented attention — <LessonLink to="seq2seq-attention">Encoder–Decoder and Early Attention</LessonLink>.

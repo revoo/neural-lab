@@ -84,7 +84,7 @@ Vanishing and exploding gradients are not symmetric twins — one has an easy em
 <CliffAndLagWidget />
 
 <Callout kind="note" title="Why we need Truncated BPTT — and why we need LSTMs next">
-  Two practical lessons carry straight into modern deep learning. First, storing every intermediate hidden state $h_1 \dots h_T$ for BPTT costs $O(T \cdot H)$ activation memory; **Truncated BPTT** caps the backward graph at the last $K$ steps to save RAM, at the hard price that dependencies longer than $K$ steps receive **zero** direct gradient. Second, gradient clipping tames explosions, but plain `tanh` recurrence still forgets across long lags — which is why Lesson 2 introduces **LSTMs and GRUs**, whose additive cell highway lets gradients travel intact across dozens of steps!
+  Two practical lessons carry straight into modern deep learning. First, storing every intermediate hidden state $h_1 \dots h_T$ for BPTT costs $O(T \cdot H)$ activation memory; **Truncated BPTT** caps the backward graph at the last $K$ steps to save RAM, at the hard price that dependencies longer than $K$ steps receive **zero** direct gradient. Second, gradient clipping tames explosions, but plain `tanh` recurrence still forgets across long lags — which is why <LessonLink to="lstms-grus">LSTMs and GRUs</LessonLink> introduce an additive cell highway that lets gradients travel intact across dozens of steps!
 </Callout>
 
 ---
@@ -159,3 +159,5 @@ print(f"BPTT dL/dWh = {dwh:.8f}  |  FD = {fd_wh:.8f}  |  err = {abs(dwh - fd_wh)
 ## Check your understanding
 
 <Quiz questions={questions} />
+
+Gradient clipping stops exploding cliffs, but plain `tanh` recurrence still overwrites its memory at every step. To carry a clue intact across dozens of tokens, we need a gated highway: <LessonLink to="lstms-grus">LSTMs and GRUs</LessonLink>.

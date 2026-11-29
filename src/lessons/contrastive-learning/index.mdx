@@ -69,7 +69,7 @@ In-batch InfoNCE only sees negatives that happen to land inside the same mini-ba
 - **MoCo’s clever bypass:** instead of keeping 4,096 full encoder activation graphs in GPU VRAM, maintain a **FIFO queue** of $Q$ precomputed embeddings from a slow-moving momentum encoder. You only backpropagate through a tiny active batch (`B = 64`, **0.63 GiB** VRAM) while still contrasting against thousands of negatives!
 
 <Callout kind="note" title="Embeddings complete: the bridge to sequence models">
-  Across <ModuleRef id="embeddings" short /> you went from sparse orthogonal one-hot vectors (`one-hot-vs-dense`), to Word2Vec learning geometry from co-occurrence (`word-embeddings`), to shaping entire multimodal hyperspheres with InfoNCE (`contrastive-learning`). Note also that **autoencoders and VAEs** — another major representation-learning family — already have their own dedicated deep-dive in **<ModuleRef id="generative" short />**! Next up is **<ModuleRef id="sequences" />** (RNNs, LSTMs, and Seq2Seq Attention), tracing the exact path that led to Transformers.
+  Across <ModuleRef id="embeddings" short /> you went from sparse orthogonal one-hot vectors (<LessonLink to="one-hot-vs-dense">One-Hot vs Dense Vectors</LessonLink>), to Word2Vec learning geometry from co-occurrence (<LessonLink to="word-embeddings">Word Embeddings</LessonLink>), to shaping entire representation hyperspheres with InfoNCE. Note also that **autoencoders and VAEs** — another major representation-learning family — have their own dedicated deep-dive later in **<ModuleRef id="generative" short />**. Next up is **<ModuleRef id="sequences" />** (RNNs, LSTMs, and Seq2Seq Attention), tracing the exact path that led to Transformers.
 </Callout>
 
 ---
@@ -123,3 +123,5 @@ for tau in [1.0, 0.25, 0.10, 0.05]:
 ## Check your understanding
 
 <Quiz questions={questions} />
+
+Static word and sentence embeddings capture meaning, but language is ordered — `"dog bit man"` and `"man bit dog"` share the exact same words. Turning a sequence of vectors into a rolling memory starts in <LessonLink to="rnns">Recurrent Neural Networks & BPTT</LessonLink>.

@@ -2,7 +2,7 @@
 import { BottleneckWidget, AlignmentHeatmapWidget, ParallelismWidget, Seq2SeqLab } from './Widgets';
 import { questions } from './quiz';
 
-In Lesson 2, LSTMs and GRUs solved vanishing gradients. Suddenly neural networks could read a whole sentence without forgetting the opening subject. The next grand challenge was **<Term id="seq2seq">Sequence-to-Sequence (Seq2Seq)</Term>** transduction — machine translation, summarisation, speech-to-text — where the input and output don’t even have the same length or word order (`"the black cat"` → `"le chat noir"`).
+In <LessonLink to="lstms-grus">LSTMs and GRUs</LessonLink>, gated cells solved vanishing gradients. Suddenly neural networks could read a whole sentence without forgetting the opening subject. The next grand challenge was **<Term id="seq2seq">Sequence-to-Sequence (Seq2Seq)</Term>** transduction — machine translation, summarisation, speech-to-text — where the input and output don’t even have the same length or word order (`"the black cat"` → `"le chat noir"`).
 
 In 2014, Sutskever et al. and Cho et al. proposed an elegant two-part design called an **<Term id="encoder-decoder">Encoder–Decoder</Term>**:
 
@@ -72,7 +72,7 @@ Compare all three architectures across sequence lengths `L = 64 → 2,048` in ou
 In this timing model at `L = 512` tokens, **LSTM + Cross-Attention** still executes **`1,024` sequential steps (`85.07 ms`)**, while removing recurrence for a parallel **Transformer** drops training sequential depth to **`1`** and modelled forward-step latency to **`7.75 ms`** (**11× faster**!) — trading $O(L)$ serial waiting for $O(L^2)$ parallel matrix multiplications. (One important caveat: that $O(1)$ parallelism applies to **training** and prompt prefill, where every token is known in advance; at **inference** time, autoregressive Transformer decoding still generates one token per step in $O(L)$ sequential passes — a bottleneck we tackle directly in <LessonLink to="kv-cache">KV Caching</LessonLink>.)
 
 <Callout kind="note" title="Sequence models complete: the bridge to transformers">
-  You now know the exact historical chain that produced modern LLMs: **vanilla RNNs** introduced weight sharing across time but hit the $\rho^k$ vanishing wall (`rnns`); **LSTMs and GRUs** added a gated cell highway that conquered vanishing gradients (`lstms-grus`); **Encoder–Decoder + Cross-Attention** broke the fixed-vector bottleneck (`seq2seq-attention`) — leaving only $O(L)$ training sequentiality standing in the way of **<ModuleRef id="transformers" />**, where attention replaces recurrence completely!
+  You now know the exact historical chain that produced modern LLMs: **vanilla RNNs** (<LessonLink to="rnns">Recurrent Neural Networks & BPTT</LessonLink>) introduced weight sharing across time but hit the $\rho^k$ vanishing wall; **LSTMs and GRUs** (<LessonLink to="lstms-grus">LSTMs and GRUs</LessonLink>) added a gated cell highway that conquered vanishing gradients; **Encoder–Decoder + Cross-Attention** broke the fixed-vector bottleneck — leaving only $O(L)$ training sequentiality standing in the way of **<ModuleRef id="transformers" />**, where attention replaces recurrence completely!
 </Callout>
 
 ---
@@ -130,3 +130,5 @@ print(f"French \"noir\" -> top source word: {src[int(np.argmax(alpha))]!r} ({100
 ## Check your understanding
 
 <Quiz questions={questions} />
+
+Recurrence is now the last bottleneck left standing. We enter <ModuleRef id="transformers" /> at the front door — turning raw text into subword token IDs in <LessonLink to="tokenization">Tokenization & Byte-Pair Encoding</LessonLink> before letting attention replace recurrence completely.
