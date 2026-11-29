@@ -4,7 +4,7 @@ import { questions } from './quiz'
 
 ## The problem: what if there is no training at all?
 
-Every classifier we've met so far — neurons, MLPs, logistic regression — spends effort during training compressing the dataset into a handful of weights $\mathbf{w}$, and then throws the raw training points away.
+Every classifier we've met so far — neurons, MLPs, logistic regression, and <LessonLink to="svm">SVMs</LessonLink> — spends effort during training compressing the dataset into a handful of weights or support vectors, and then throws the rest of the training points away.
 
 What if you refuse to compress anything? Store the training dataset verbatim. When a new point $\mathbf{x}$ arrives, measure its distance to every stored example, find the **$k$ closest neighbours**, and let them vote.
 

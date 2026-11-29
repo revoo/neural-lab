@@ -133,7 +133,23 @@ Differentiate with respect to $h_\ell$ and look at the **`1`** sitting right in 
 
 </Eq>
 
-Even if the branch $f_\ell$ uses **Sigmoid** — or hits a saturated `tanh` valve like the **682×** choke from <LessonLink to="backpropagation">the backpropagation lesson</LessonLink> — the identity term $I$ delivers the upstream gradient straight around the closed valve and back to layer 0, while **LayerNorm** rescales the incoming activation in our **Pre-Norm** residual block (`act(W_l · norm(h_l))`) — or normalises pre-activations (`act(norm(W_l · h_l))`) in a plain stack — so weights never see runaway inputs. Flip on **LayerNorm + Residual** for 16-layer Sigmoid in our probe and the gradient ratio jumps eleven orders of magnitude, from `6.1 × 10⁻¹¹` straight to **`1.02×`**.
+Even if the branch $f_\ell$ uses **Sigmoid** — or hits a saturated `tanh` valve like the **682×** choke from <LessonLink to="backpropagation">the backpropagation lesson</LessonLink> — the identity term $I$ delivers the upstream gradient straight around the closed valve and back to layer 0.
+
+Residual additions keep gradients alive, yet adding layer after layer onto the same vector can let its scale drift upward. **<Term id="layer-norm">LayerNorm</Term>** fixes that in one line per example: compute the vector's own mean $\mu$ and standard deviation $\sigma$ across its $d$ features, subtract $\mu$, and divide by $\sigma$ so every layer always receives unit-scale inputs (in our **Pre-Norm** residual block, `act(W_l · norm(h_l))`; in a plain stack, `act(norm(W_l · h_l))`):
+
+<Eq
+  words="\cc{\text{normalised vector}} = \frac{\ca{\text{vector}} - \cb{\text{its mean}}}{\cp{\text{its spread}}}"
+  tex="\cc{\operatorname{LN}(\ca{h})} \;=\; \frac{\ca{h} - \cb{\mu}}{\sqrt{\cp{\sigma^2} + \varepsilon}}"
+>
+
+- $\ca{h}$ — one example's $d$-dimensional **activation vector** entering the layer
+- $\cb{\mu} = \frac{1}{d}\sum_{j=1}^d h_j$ — the **mean** across that single vector's $d$ entries
+- $\cp{\sigma^2} = \frac{1}{d}\sum_{j=1}^d (h_j - \mu)^2$ — its **variance** across those $d$ entries (with tiny $\varepsilon$ to prevent division by zero; full LayerNorm also multiplies and shifts by learned per-channel parameters $\gamma, \beta$)
+- $\cc{\operatorname{LN}(h)}$ — the **re-centred, unit-scale vector**, preventing runaway activation growth across depth
+
+</Eq>
+
+Flip on **LayerNorm + Residual** for 16-layer Sigmoid in our probe and the gradient ratio jumps eleven orders of magnitude, from `6.1 × 10⁻¹¹` straight to **`1.02×`**.
 
 ---
 

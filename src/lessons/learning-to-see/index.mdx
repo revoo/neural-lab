@@ -9,7 +9,7 @@ In <LessonLink to="convolution">the convolution lesson</LessonLink> you designed
 
 The task is Fashion-MNIST: small grey photos of clothes in ten classes (T-shirt, trouser, pullover, dress, coat, sandal, shirt, sneaker, bag, ankle boot), released by Zalando Research under the MIT licence as a harder stand-in for handwritten digits. <Src href="https://github.com/zalandoresearch/fashion-mnist" /> We use 3,000 of its training photos (300 per class) and keep 500 test photos aside.
 
-The network is the shape you met in <LessonLink to="cnns">CNNs and feature maps</LessonLink>: eight 5 × 5 filters scan the photo, then a 2 × 2 pooling step; sixteen 5 × 5 filters scan those eight maps, then pooling again; then a layer of 32 inner units, and finally ten scores, one per class. That is 11,978 numbers to learn. At step 0 they are random, and the network is guessing.
+The network is the shape you met in <LessonLink to="cnns">CNNs and feature maps</LessonLink>: eight 5 × 5 filters scan the photo (slightly wider than the `3×3` kernels from earlier so learned edges and bars are easy to read by eye on 28 × 28 clothes), then a 2 × 2 pooling step; sixteen 5 × 5 filters scan those eight maps, then pooling again; then a layer of 32 inner units, and finally ten scores, one per class. That is 11,978 numbers to learn. At step 0 they are random, and the network is guessing.
 
 <Predict
   question="Training changes all 11,978 numbers at once. What do you expect the eight first-layer filters to look like after a few hundred steps?"

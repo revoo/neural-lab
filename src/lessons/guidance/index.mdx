@@ -18,7 +18,7 @@ The denoiser's job was to return the best guess of the clean point: the average 
 
 Ask for blue and 99.4% of samples land on a blue blob, split fairly between all three (31.9%, 34.4% and 33.7%), including the inner one next to the orange class. With no label you get the unconditional mix: 48.6% blue, 50.3% orange. Show the paths and you can see the label at work from the very first step: from pure noise the conditional best guess is the average of the *blue* data, so every sample starts drifting left.
 
-In a real image model, the label is usually a sentence. The prompt is turned into a sequence of vectors by a text encoder, and the denoiser reads them through cross-attention (a query from each patch of the image, keys and values from the words: the same mechanism as the transformer lessons). The principle is the same as ours: the network learns the best guess *given the prompt*.
+In a real image model, the label is usually a sentence. The prompt is turned into a sequence of vectors by a text encoder aligned with images — such as CLIP from <LessonLink to="multimodal-vit">Vision Transformers & Multimodal Models</LessonLink> — and the denoiser reads them through cross-attention (a query from each patch of the image, keys and values from the words: the same mechanism as <ModuleRef id="transformers" />). The principle is the same as ours: the network learns the best guess *given the prompt*.
 
 ## Two pushes: what the label adds
 
@@ -197,4 +197,4 @@ Classifier-free guidance is in practically every text-to-image and text-to-video
 
 </InTheWild>
 
-That completes the generative toolkit: VAEs that generate in one shot from a well-organised latent space, diffusion models that build samples out of noise one best guess at a time, and guidance to steer them. <ModuleRef id="systems" /> puts models to work inside real software: **AI systems engineering**.
+That completes the generative toolkit: multimodal alignment linking pictures to words, VAEs that generate in one shot from a well-organised latent space, <LessonLink to="gans">GANs</LessonLink> that sharpen samples through an adversarial duel, diffusion models that build samples out of noise one best guess at a time, and guidance to steer them. <ModuleRef id="systems" /> puts models to work inside real software — starting with <LessonLink to="similarity-search">Similarity Search</LessonLink>.

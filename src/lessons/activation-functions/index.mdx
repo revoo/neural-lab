@@ -24,7 +24,7 @@ Three machines, a production line, a lot of whirring. But what has the factory a
 
 </Analogy>
 
-A layer of neurons without activation functions is one of those machines. In the matrices lesson you saw what a layer does: it stretches, rotates and shears space, keeping every straight line straight. Do that three times in a row and you've stretched, rotated and sheared space… which a single stretch-rotate-shear could have done in one go. **However many layers you stack, they collapse into one.**
+A layer of neurons without activation functions is one of those machines. In <LessonLink to="matrices">the matrices lesson</LessonLink> you saw what a layer does: it stretches, rotates and shears space, keeping every straight line straight. Do that three times in a row and you've stretched, rotated and sheared space… which a single stretch-rotate-shear could have done in one go. **However many layers you stack, they collapse into one.**
 
 Don't take my word for it. Below, the same grid is pushed through a three-layer network on the left, and through a single combined layer on the right.
 
@@ -127,7 +127,7 @@ Some experiments worth trying:
 
 ReLU isn't the only option. Any function that isn't a straight line will stop the layers collapsing, and researchers have tried many. They differ mainly in one property that matters enormously for training: **how flat they get**.
 
-Remember the chain-rule lesson: the learning signal that flows backwards through a network is multiplied by each neuron's slope along the way. Where an activation is flat, almost nothing gets through. Stack many flat-ish layers and the signal reaching the early layers fades to nothing — the **vanishing gradient** problem.
+Remember <LessonLink to="chain-rule">the chain-rule lesson</LessonLink>: the learning signal that flows backwards through a network is multiplied by each neuron's slope along the way. Where an activation is flat, almost nothing gets through. Stack many flat-ish layers and the signal reaching the early layers fades to nothing — the **vanishing gradient** problem.
 
 <ActivationGallery />
 
@@ -157,4 +157,4 @@ Every modern network has non-linear activations between its layers. In a transfo
 
 </InTheWild>
 
-You've now seen a network learn — but the learning itself has been a black box behind a "Train" button. Next, we open that box: how does a model actually find good weights? It starts with walking downhill in the fog.
+You've now watched a two-layer network solve XOR when someone else hits "Train". Before we open up how training works, try wiring AND, OR, and XOR out of neurons with your own hands in <LessonLink to="logic-lab">Lab: Wiring Logic by Hand</LessonLink>.

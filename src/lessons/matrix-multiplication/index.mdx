@@ -169,6 +169,8 @@ You've just wired the batch flow that runs in <LessonLink to="forward-propagatio
 
 ## In code
 
+One piece of notation you'll see in the code below (and throughout the course) is the **transpose** of a matrix, written $W^{\mathsf T}$ in maths and `W.T` in NumPy and PyTorch. Transposing simply flips a matrix across its diagonal so its rows become columns and its columns become rows — turning an `(m × n)` grid into an `(n × m)` grid so the inner dimensions line up cleanly.
+
 Here's matrix multiplication three ways — the triple loop you watched above, the version that treats each output entry as a dot product, and the one you'd actually use:
 
 ```python

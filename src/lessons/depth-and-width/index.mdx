@@ -112,6 +112,31 @@ When data has that kind of hierarchical, compositional structure — and almost 
 
 In practice, the most successful models grow depth and width together. GPT-2 small has 12 layers with a width of 768; GPT-3 has 96 layers with a width of 12,288. Neither direction is pushed to an extreme, because each has its own way of failing: too narrow, and a layer squeezes out information that nothing later can recover; too deep, and training struggles.
 
+## Preview of what's ahead: almost every architecture is still $W\mathbf{x} + \mathbf{b}$
+
+As you travel further through this course you will meet convolutional networks, recurrent networks, transformers, and compact fine-tuning adapters. It is easy to feel as though every few years someone invents a brand-new kind of maths.
+
+This quick visual preview shows why they almost never do. Nearly every major architecture you are about to build is still a **linear mixing matrix $W$** applied to an input vector $\mathbf{x}$ (plus a bias and a bend) — with a clever **structural pattern** deciding which entries of $W$ are forced to zero, forced to copy each other, or allowed to change depending on the input itself:
+
+- **1D Convolution** (<LessonLink to="convolution">Convolution</LessonLink>) zeros out distant entries and repeats the same tiny sliding filter along the diagonals — weight sharing across *space* (3 weights instead of 36 on a 6-element input: **12× fewer**).
+- **Linear unrolled recurrent networks** (<LessonLink to="rnns">Recurrent Networks</LessonLink>) zero out the upper triangle (so past steps can't peek at the future) and repeat the same input and memory blocks across *time* (8 weights instead of 36 — adding a step-by-step `tanh` makes the full recurrence nonlinear, while the linear recurrence unrolls to this exact fixed block matrix).
+- **LoRA** (<LessonLink to="lora">LoRA</LessonLink>) keeps a pretrained matrix $W_0$ frozen and adds a compact correction built by multiplying two thin 6-number vectors together (**12** trainable numbers instead of 36: **3× fewer**).
+- **Self-Attention** (<LessonLink to="attention">Attention</LessonLink>) makes the boldest leap of all.
+
+<Predict
+  question="All five architectures below act as a 6 × 6 matrix multiplying the same 6-number input vector x. Which one changes the numbers inside its effective weight matrix every time you feed it a new input?"
+  options={['1D Convolution, because the filter slides across the input', 'A linear unrolled RNN, because its hidden state updates at every time step', 'Self-Attention, because its mixing weights are computed live from the input x itself', 'LoRA, because the adapter modifies W₀']}
+  answer={2}
+>
+
+In a dense layer, a convolution, a linear unrolled RNN, and LoRA, the effective matrix $W$ is **fixed** once training stops: feed in a new $\mathbf{x}$ and the exact same numbers multiply it. Self-attention computes its row-summing-to-1 mixing matrix $W(\mathbf{x})$ **on the fly from the input itself** — every element dynamically chooses which other elements to read from. Test it below by switching to **Self-Attention** and dragging any `x` slider.
+
+</Predict>
+
+<RosettaMatrix />
+
+Keep this Rosetta Stone in your pocket for the rest of the course. Whenever you meet a new layer name, ask two questions: *what pattern did it put on the mixing matrix $W$, and are those entries fixed after training or computed live from the input?* Nine times out of ten, that single picture explains the whole architecture.
+
 ## In code
 
 Here's the folding network in NumPy, with its pieces counted by sampling (the kinks land exactly on sample points here, so the count is exact):
@@ -158,31 +183,6 @@ count(wide), count(deep)         # (222010, 223210): same budget, very different
 
 </Misconception>
 
-## Zooming out: almost every architecture is still $W\mathbf{x} + \mathbf{b}$
-
-As you travel further through this course you will meet convolutional networks, recurrent networks, transformers, and low-rank adapters. It is easy to feel as though every few years someone invents a brand-new kind of maths.
-
-They almost never do. Nearly every major architecture in deep learning is still a **linear mixing matrix $W$** applied to an input vector $\mathbf{x}$ (plus a bias and a bend) — with a clever **structural constraint** placed on which entries of $W$ are forced to be zero, forced to copy each other, or allowed to depend on the input itself:
-
-- **1D Convolution** (<LessonLink to="convolution">Convolution</LessonLink>) zeros out distant entries and repeats the same tiny kernel along the diagonals — weight sharing across *space* (3 weights instead of 36 on a 6-element input: **12× fewer**).
-- **Linear unrolled recurrent networks** (<LessonLink to="rnns">Recurrent Networks</LessonLink>) zero out the upper triangle (causality) and repeat the same input and memory blocks across *time* (8 weights instead of 36 — adding a step-by-step `tanh` makes the full recurrence nonlinear, while the linear recurrence unrolls to this exact fixed block matrix).
-- **LoRA** (<LessonLink to="lora">LoRA</LessonLink>) keeps a pretrained matrix $W_0$ frozen and adds a rank-1 outer product $\mathbf{a}\mathbf{b}^\top$ (**12** trainable numbers instead of 36: **3× fewer**).
-- **Self-Attention** (<LessonLink to="attention">Attention</LessonLink>) makes the boldest leap of all.
-
-<Predict
-  question="All five architectures below act as a 6 × 6 matrix multiplying the same 6-number input vector x. Which one changes the numbers inside its effective weight matrix every time you feed it a new input?"
-  options={['1D Convolution, because the kernel slides across the input', 'A linear unrolled RNN, because its hidden state updates at every time step', 'Self-Attention, because its mixing weights are computed live from query–key dot products of x', 'LoRA, because the adapter modifies W₀']}
-  answer={2}
->
-
-In a dense layer, a convolution, a linear unrolled RNN, and LoRA, the effective matrix $W$ is **fixed** once training stops: feed in a new $\mathbf{x}$ and the exact same numbers multiply it. Self-attention computes its row-stochastic mixing matrix $W(\mathbf{x}) = \text{softmax}(QK^\top / \sqrt{d})$ **on the fly from the input itself** (setting $V = \mathbf{x}$ directly here so the output is $W(\mathbf{x})\mathbf{x}$) — every token dynamically chooses which other tokens to read from. Test it below by switching to **Self-Attention** and dragging any `x` slider.
-
-</Predict>
-
-<RosettaMatrix />
-
-Keep this Rosetta Stone in your pocket for the rest of the course. Whenever you meet a new layer name, ask two questions: *what constraint did it put on the mixing matrix $W$, and are those entries fixed after training or computed live from the input?* Nine times out of ten, that single picture explains the whole architecture.
-
 <Quiz questions={questions} />
 
 <Takeaways>
@@ -201,4 +201,4 @@ The folding argument is a simplified version of real research results. Work by M
 
 </InTheWild>
 
-That completes the architecture of a basic network. Next comes the question we've been putting off: how does a network *find* good weights? It starts with deciding what "good" means — the loss — and walking downhill.
+That completes the architecture of a basic network. Next comes the question we've been putting off: how does a network *find* good weights? It starts with walking downhill in <LessonLink to="gradient-descent">Gradient Descent</LessonLink>, and then choosing what "wrong" means in <LessonLink to="loss-functions">Loss Functions</LessonLink>.

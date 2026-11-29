@@ -234,4 +234,4 @@ Writing a backward pass by hand and verifying it with a numerical gradient check
 
 </InTheWild>
 
-You've now built, by hand, everything a training framework does. From here on, the course can lean on that machinery and turn to architectures that do far more than XOR.
+You've now built, by hand, everything a training framework does for a two-layer network. Try stacking sixteen or thirty-two of those layers, though, and the exact same chain-rule product either dies to zero or explodes to `NaN` — which we dissect and rescue in <LessonLink to="vanishing-gradients">Vanishing & Exploding Gradients</LessonLink>.

@@ -13,7 +13,7 @@ Look back at what you've built up, one lesson at a time:
 | cross-entropy | measures how wrong each prediction is | <LessonLink to="loss-functions">loss functions</LessonLink> |
 | mini-batches | estimate the loss's slope cheaply | <LessonLink to="sgd-minibatch">SGD</LessonLink> |
 | optimisers | turn those slopes into good steps | <LessonLink to="optimizers">momentum and Adam</LessonLink> |
-| backpropagation | computes every weight's slope at once | <LessonLink to="backpropagation">backpropagation</LessonLink> |
+| backpropagation & stability | computes every weight's slope in matrix form and keeps deep signals alive | <LessonLink to="backpropagation">backpropagation</LessonLink>, <LessonLink to="network-from-scratch">from scratch</LessonLink>, <LessonLink to="vanishing-gradients">vanishing gradients</LessonLink> |
 
 Until now, each lesson isolated one piece and held the others still. Real training doesn't work that way: everything interacts. The step size that works for one architecture wrecks another; the right inputs can make a hard problem trivial; a network can look perfect on its training data and be useless on anything new.
 
@@ -29,7 +29,7 @@ A quick orientation:
 - **Inputs:** which numbers the network receives about each point. Normally just its coordinates, x and y, but you can also hand it ready-made combinations like x² or x·y. Each input's little map shows what it looks like across the plane.
 - **Network** (middle): add layers and neurons. Each neuron shows a live map of its own output, so you can watch the hidden layers build their features as training runs.
 - **Output** (right): the background is the network's current prediction everywhere; the numbers are its loss and accuracy on the training and test points.
-- **Settings** (below): activation, optimiser, step size, batch size, weight decay (L2) and the random start.
+- **Settings** (below): activation, optimiser, step size, batch size, **L2 (weight decay)** — a preview of <ModuleRef id="generalization" />, which gently nudges weights towards zero to curb memorisation — and the random start.
 
 *(Quick warm-up: pick **Custom (paint)**, click **Seed starter**, and press **Train** — then drop a single wrong-coloured outlier dot right inside the opposite cluster and re-train to watch how hard a big network bends its boundary to chase one bad label.)*
 
@@ -65,7 +65,7 @@ Nothing about the network's *ability* changed: it can represent the spiral perfe
 
 Load **Step size too big**: the moons, two layers of 6 tanh neurons, momentum with a step size of 1. You might expect the loss to blow up to infinity, as in the gradient descent lesson. It doesn't. Instead, test accuracy sits near 50% and nothing improves, however long you train.
 
-Look at the hidden neurons' maps: they've gone hard-edged, almost pure black and white. The first few huge steps pushed the weights to large values (up to about 40, in our run), so the tanh neurons are **saturated**: they output almost exactly −1 or +1 everywhere, on the flat parts of the curve, where the slope is nearly zero. In our run, 97% of the hidden outputs were saturated (at a step size of 0.03, only 8% are, and the same network reaches 100%). Backpropagation multiplies by those near-zero slopes, so almost no learning signal gets through: the network is frozen.
+Look at the hidden neurons' maps: they've gone hard-edged, almost pure black and white. The first few huge steps pushed the weights to large values (up to about 40, in our run), so the tanh neurons are **saturated**: they output almost exactly −1 or +1 everywhere, on the flat parts of the curve, where the slope is nearly zero. In our run, 97% of the hidden outputs were saturated (at a step size of 0.03, only 8% are, and the same network reaches 100%). Just as you saw in <LessonLink to="vanishing-gradients">Vanishing & Exploding Gradients</LessonLink>, backpropagation multiplies by those near-zero slopes, so almost no learning signal gets through: the network is frozen.
 
 Divergence is loud; this kind of failure is quiet. Both come from the same cause.
 

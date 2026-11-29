@@ -195,7 +195,7 @@ export function SoftmaxLab() {
               <div className="btn-row">
                 <button className="btn small" onClick={draw}>Sample 200 predictions</button>
                 <span className="muted" style={{ fontSize: 13 }}>
-                  entropy: {entropy(p!).toFixed(2)} bits {counts && ' · dashed bars: observed frequencies'}
+                  entropy (spread): {entropy(p!).toFixed(2)} bits {counts && ' · dashed bars: observed frequencies'}
                 </span>
               </div>
               <div className="live-note" style={{ marginTop: 8 }}>

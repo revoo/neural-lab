@@ -59,12 +59,12 @@ export function rivals(): Rival[] {
     },
     {
       name: 'Multiply the features',
-      result: `None of the five spam emails mentions your name, so every one of them scores ${c.product(EMAILS.find((m) => m.spam)!.x)}: one zero wipes out all the other evidence. The tickets email scores ${c.product(TICKETS.x)}, the highest of all. The slope for each feature is the product of all the others, so it vanishes whenever any of them is 0.`,
+      result: `None of the five spam emails mentions your name, so every one of them scores ${c.product(EMAILS.find((m) => m.spam)!.x)}: one zero wipes out all the other evidence. The tickets email scores ${c.product(TICKETS.x)}, the highest of all. Nudging one feature changes the score in proportion to the product of all the others, so learning vanishes whenever any of them is 0.`,
       verdicts: ['fail', 'fail', 'pass'],
     },
     {
       name: 'Take the biggest feature',
-      result: `Score by the largest single weighted count. The tickets email scores ${c.max(TICKETS.x)}, above the parcel scam’s ${c.max(parcel.x)}: your name never gets a say. Only the winning feature has a slope; every other weight gets none.`,
+      result: `Score by the largest single weighted count. The tickets email scores ${c.max(TICKETS.x)}, above the parcel scam’s ${c.max(parcel.x)}: your name never gets a say. Nudging any losing weight changes nothing at all, so only the single winning weight ever gets feedback.`,
       verdicts: ['fail', 'partly', 'pass'],
     },
     {
@@ -74,7 +74,7 @@ export function rivals(): Rival[] {
     },
     {
       name: 'The weighted sum: a dot product',
-      result: `With weights [1, 2, −3], the lowest-scoring spam (“${d.spam.subject}”) scores ${d.spamScore}, and the highest-scoring real email scores ${d.realScore}: every spam email ranks above every real one. The sign of each weight carries “for” or “against”, the slope for weight i is just input i, and it is nothing but multiply-adds.`,
+      result: `With weights [1, 2, −3], the lowest-scoring spam (“${d.spam.subject}”) scores ${d.spamScore}, and the highest-scoring real email scores ${d.realScore}: every spam email ranks above every real one. The sign of each weight carries “for” or “against”, nudging weight i moves the score cleanly in proportion to input i, and it is nothing but multiply-adds.`,
       verdicts: ['pass', 'pass', 'pass'],
       winner: true,
     },

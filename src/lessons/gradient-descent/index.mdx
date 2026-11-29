@@ -5,7 +5,7 @@ import { questions } from './quiz'
 
 ## The problem: what happens when you press "Train"?
 
-In the last few lessons, a "Train" button turned a useless network into one that solved XOR. You watched the boundary bend into shape, step by step. But what was it actually *doing*?
+Back in <LessonLink to="activation-functions">Why Networks Need Activation Functions</LessonLink> and <LessonLink to="network-playground">The Network Playground</LessonLink>, pressing a "Train" button turned a useless random network into one that carved out clean boundaries step by step. But what was that button actually *doing*?
 
 Here's the situation it faced. The network had a few dozen weights. For any particular setting of them, it could measure how wrong it was — a single number, the **<Term id="loss">loss</Term>**. It wanted the setting with the smallest loss. And it had no map.
 
@@ -120,32 +120,6 @@ The narrow valley is what a badly scaled problem looks like: one direction steep
 
 <HistoryCard id="descent-golf" />
 
-## In code
-
-The whole algorithm, applied to a model, is a short loop. The interesting work — computing the gradient — happens inside `loss_and_gradient`. What that loss should measure is <LessonLink to="loss-functions">the loss functions lesson</LessonLink>; how the gradient is computed efficiently is <LessonLink to="backpropagation">backpropagation</LessonLink>.
-
-```python
-learning_rate = 0.1
-
-for step in range(1000):
-    loss, grads = loss_and_gradient(weights, training_data)   # the slope for every weight
-    for name in weights:
-        weights[name] -= learning_rate * grads[name]          # step against the slope
-    if step % 100 == 0:
-        print(step, loss)
-```
-
-In PyTorch the same loop reads:
-
-```python
-optimizer = torch.optim.SGD(model.parameters(), lr=0.1)
-for x, y in data:
-    loss = loss_fn(model(x), y)
-    optimizer.zero_grad()
-    loss.backward()     # compute ∂loss/∂w for every weight (backpropagation)
-    optimizer.step()    # w ← w − lr · ∂loss/∂w
-```
-
 ## Why big networks rarely get trapped in bad dips
 
 Earlier, on the 1D bumpy curve, the fog walker fell straight into a bad local minimum and got stuck forever. That 1D roller-coaster picture haunts almost everyone who starts deep learning: if a 1-parameter curve already has traps, shouldn't a million-parameter network be a minefield of terrible local minima?
@@ -180,6 +154,32 @@ Saddles do not trap a network forever, *but they do slow it down*. As the walker
 <SaddleExplorer />
 
 Compare **Near ridge `(1.2, 0.02)`** against **Dead on ridge `(1.2, 0.0)`** above. At `(1.2, 0.02)`, the loss plunges from `+0.72` to near `0.00` by step 12, then barely moves across steps 12–25 before suddenly dropping past `−0.65` by step 42. Dead on the ridge (`y₀ = 0.0`), the escape slope is identically zero, so plain full-batch gradient descent freezes at `(0, 0)` forever — one more reason the tiny random jiggles of mini-batch SGD (coming up soon) are a feature rather than a bug.
+
+## In code
+
+The whole algorithm, applied to a model, is a short loop. The interesting work — computing the gradient — happens inside `loss_and_gradient`. What that loss should measure is <LessonLink to="loss-functions">the loss functions lesson</LessonLink>; how the gradient is computed efficiently is <LessonLink to="backpropagation">backpropagation</LessonLink>.
+
+```python
+learning_rate = 0.1
+
+for step in range(1000):
+    loss, grads = loss_and_gradient(weights, training_data)   # the slope for every weight
+    for name in weights:
+        weights[name] -= learning_rate * grads[name]          # step against the slope
+    if step % 100 == 0:
+        print(step, loss)
+```
+
+In PyTorch the same loop reads:
+
+```python
+optimizer = torch.optim.SGD(model.parameters(), lr=0.1)
+for x, y in data:
+    loss = loss_fn(model(x), y)
+    optimizer.zero_grad()
+    loss.backward()     # compute ∂loss/∂w for every weight (backpropagation)
+    optimizer.step()    # w ← w − lr · ∂loss/∂w
+```
 
 <Misconception>
 

@@ -20,7 +20,7 @@ You pick one word, write it onto the page, read the whole slightly longer page b
 
 That loop — predict a distribution for the next token, pick one, append it to the prompt, feed the longer prompt back in — is called **<Term id="autoregressive">autoregressive generation</Term>**, and a neural network trained to produce those distributions is a **<Term id="language-model">language model</Term>**.
 
-Try stepping through the loop yourself on a real neural language model we trained right inside this page (1,611 parameters, 61-word vocabulary, 2-word context window).
+Try stepping through the loop yourself on a real neural language model we trained right inside this page: a tiny Bengio-style 2-word embedding MLP (1,611 parameters, 61-word vocabulary, 2-word context window) running the exact same autoregressive predict-pick-append loop as a full GPT.
 
 <AutoregressiveLoop />
 

@@ -4,7 +4,7 @@ import { questions } from './quiz'
 
 ## The problem: turning evidence into a decision
 
-In the dot product lesson, we built a crude spam score by hand: weigh each feature of an email by how suspicious it is, and add up the evidence. `[4 links, 5 exclamation marks, 0 mentions of your name]` dotted with weights `[1, 2, -3]` gave a score of 14.
+In <LessonLink to="dot-product">the dot product lesson</LessonLink>, we built a crude spam score by hand: represent an email as a list of numbers (a vector — see <LessonLink to="vectors">Vectors</LessonLink>), multiply each feature by how suspicious it is, and add up the products. For `[4 links, 5 exclamation marks, 0 mentions of your name]` with weights `[1, 2, -3]`, that multiply-and-sum gives `4×1 + 5×2 + 0×(-3) = 14`.
 
 That's most of a decision-maker, but not all of it. Two things are missing.
 
@@ -50,7 +50,7 @@ $$
 a = f(z)
 $$
 
-That's the whole neuron. And you've already met the first part: $w_1 x_1 + \cdots + w_n x_n$ is just the dot product $\mathbf{w}\cdot\mathbf{x}$, so the compact version is
+That's the whole neuron. If you haven't met dot products yet, $w_1 x_1 + \cdots + w_n x_n$ is simply that multiply-and-sum written as $\mathbf{w}\cdot\mathbf{x}$ (see <LessonLink to="dot-product">The Dot Product</LessonLink>), so the compact version is
 
 <Eq
   words="\text{output} = \text{response}\big(\text{how much the input agrees with the neuron's preferences} + \text{default mood}\big)"
@@ -71,7 +71,7 @@ Read it back as a sentence: *the output is a response to how strongly the input 
 
 The activation $f$ is a design choice. The simplest is a hard **step**: output 1 if $z \ge 0$, otherwise 0 — "go" or "don't go". The original perceptron of 1958 worked this way.
 
-A step has a problem we'll feel properly in the gradient descent lesson: it's flat everywhere, so nudging a weight slightly almost never changes the output, and the derivative gives a learner nothing to work with. A softer alternative is the **<Term id="sigmoid">sigmoid</Term>**, $\sigma(z) = \frac{1}{1 + e^{-z}}$, which slides smoothly from 0 to 1. Its output can be read as a probability: very negative tally, near 0; very positive, near 1; exactly zero, a 50–50 shrug. (If the formula looks familiar, it should: it's what softmax becomes with two classes, as you saw in <LessonLink to="probability">the probability lesson</LessonLink>.)
+A step has a problem we'll feel properly in <LessonLink to="gradient-descent">the gradient descent lesson</LessonLink>: it's flat everywhere, so nudging a weight slightly almost never changes the output, and its slope — the <LessonLink to="derivatives">derivative</LessonLink> — gives a learner nothing to work with. A softer alternative is the **<Term id="sigmoid">sigmoid</Term>**, $\sigma(z) = \frac{1}{1 + e^{-z}}$, which slides smoothly from 0 to 1. Its output can be read as a probability: very negative tally, near 0; very positive, near 1; exactly zero, a 50–50 shrug. (It's the two-class version of softmax — turning raw scores into probabilities that sum to 1 — which <LessonLink to="probability">the probability lesson</LessonLink> unpacks in detail.)
 
 Play with a neuron directly. Notice how each input's contribution — weight × input — shows up on its edge, and how they add into $z$.
 
@@ -86,11 +86,11 @@ Some things worth trying:
 
 ## The geometry: a neuron is a line
 
-Here's where the earlier lessons pay off, and something surprising appears.
+Here's where thinking of lists of numbers as arrows and points pays off, and something surprising appears.
 
 Take a neuron with two inputs, so every possible input is a point on a plane. Which inputs make the neuron fire?
 
-Think about what $z$ depends on. The bias is the same for every input. So the only thing that varies is $\mathbf{w}\cdot\mathbf{x}$ — and from the dot product lesson, you know what that measures: *how far $\mathbf{x}$ reaches in the direction of $\mathbf{w}$, scaled by $\|\mathbf{w}\|$*. Two inputs that reach equally far along $\mathbf{w}$ get exactly the same tally, even if they're far apart in other ways.
+Think about what $z$ depends on. The bias is the same for every input. So the only thing that varies is $\mathbf{w}\cdot\mathbf{x}$, which measures *how far $\mathbf{x}$ reaches in the direction of $\mathbf{w}$, scaled by $\|\mathbf{w}\|$* (the geometric picture from <LessonLink to="dot-product">The Dot Product</LessonLink>). Two inputs that reach equally far along $\mathbf{w}$ get exactly the same tally, even if they're far apart in other ways.
 
 So the plane is sliced into strips, at right angles to $\mathbf{w}$, where the tally is constant — like contour lines on a map. Moving *along* a strip doesn't change $z$ at all; moving *in the direction of* $\mathbf{w}$ increases it steadily.
 
@@ -110,18 +110,18 @@ The neuron's decision flips at exactly one of those strips: the one where the ev
 In two dimensions, that's a straight line. Everything follows from that picture:
 
 - **The weights set the line's direction.** The boundary is always perpendicular to $\mathbf{w}$, and $\mathbf{w}$ points towards the side where the neuron fires.
-- **The bias slides the line.** Changing $b$ changes how much agreement is needed to reach zero, which moves the line back and forth along $\mathbf{w}$ without turning it. Without a bias, the boundary would be stuck passing through the origin — remember from the matrices lesson that a plain multiplication can never move the origin.
+- **The bias slides the line.** Changing $b$ changes how much agreement is needed to reach zero, which moves the line back and forth along $\mathbf{w}$ without turning it. Without a bias, the boundary would be stuck passing through the origin — because multiplying $(0, 0)$ by any weight vector still gives $0$ (as <LessonLink to="matrices">the matrices lesson</LessonLink> shows for linear maps).
 - **The length of $\mathbf{w}$ sets the confidence.** Doubling $\mathbf{w}$ and $b$ together leaves the line exactly where it is (zero doubled is still zero), but makes $z$ change twice as fast as you move away from it. The sigmoid's transition from "no" to "yes" gets sharper.
 
-Try it on real data. The first dataset is the ten emails from the vectors lesson.
+Try it on real data. The first dataset is ten emails plotted by `[links, exclamation marks]` (the same example from <LessonLink to="vectors">the vectors lesson</LessonLink>).
 
 <BoundaryLab />
 
 ### Learning, in one sentence
 
-Press "Let gradient descent do it" and the line finds its own way. You'll study gradient descent properly in a later lesson, but you already know every ingredient, and the result is so intuitive that it's worth seeing now.
+Press "Let gradient descent do it" and the line finds its own way. You'll study gradient descent properly in <LessonLink to="gradient-descent">Gradient Descent</LessonLink>, but the intuition is simple enough to read right now: measure how wrong the prediction is (the **cross-entropy** loss from <LessonLink to="information">Logarithms, Surprise & Cross-Entropy</LessonLink>), compute which way nudging each weight raises that error (the <LessonLink to="gradients">gradient</LessonLink>, found step by step with <LessonLink to="chain-rule">the chain rule</LessonLink>), and step the opposite way.
 
-For a sigmoid neuron trained with cross-entropy, the chain rule gives the gradient of the loss for one example as
+For a sigmoid neuron trained with cross-entropy, that calculation simplifies to a remarkably clean rule:
 
 <Eq
   words="\cg{\text{gradient on weights}} = \big(\cp{\text{prediction}} - \cb{\text{true label}}\big) \times \text{input}"
@@ -141,13 +141,13 @@ That's the entire learning rule: misclassified points pull the arrow, and the li
 
 <Deeper title="Where does (a − y)x come from?" tag="Maths">
 
-It's the chain rule over three stages: $z = \mathbf{w}\cdot\mathbf{x} + b$, then $a = \sigma(z)$, then the loss $L = -[y \ln a + (1-y)\ln(1-a)]$.
+It's the <LessonLink to="chain-rule">chain rule</LessonLink> over three stages: $z = \mathbf{w}\cdot\mathbf{x} + b$, then $a = \sigma(z)$, then the cross-entropy loss $L = -[y \ln a + (1-y)\ln(1-a)]$.
 
 - $\frac{\partial L}{\partial a} = -\frac{y}{a} + \frac{1-y}{1-a} = \frac{a - y}{a(1-a)}$
 - $\frac{\partial a}{\partial z} = a(1 - a)$ — the sigmoid's slope.
 - $\frac{\partial z}{\partial w_i} = x_i$
 
-Multiply them: the $a(1-a)$ terms cancel, leaving $\frac{\partial L}{\partial w_i} = (a - y)\,x_i$. That cancellation is no accident — it's the same "$p - y$" simplification you saw for softmax with cross-entropy, and it's why these two are almost always paired. For the bias, $\frac{\partial z}{\partial b} = 1$, so its gradient is just $(a - y)$.
+Multiply them: the $a(1-a)$ terms cancel, leaving $\frac{\partial L}{\partial w_i} = (a - y)\,x_i$. That cancellation is no accident — it's the same "$p - y$" simplification that softmax with cross-entropy produces (<LessonLink to="information">Logarithms, Surprise & Cross-Entropy</LessonLink>), and it's why these two are almost always paired. For the bias, $\frac{\partial z}{\partial b} = 1$, so its gradient is just $(a - y)$.
 
 </Deeper>
 
@@ -194,7 +194,7 @@ def step(x, y, w, b, lr=0.1):
     return w, b
 ```
 
-In PyTorch, a neuron is a one-output linear layer followed by an activation: `torch.sigmoid(nn.Linear(2, 1)(x))`. A layer of 128 neurons is `nn.Linear(2, 128)` — 128 weight vectors stacked as the rows of a matrix, which is exactly the "panel of judges" from the matrices lesson.
+In PyTorch, a neuron is a one-output linear layer followed by an activation: `torch.sigmoid(nn.Linear(2, 1)(x))`. A layer of 128 neurons is `nn.Linear(2, 128)` — 128 weight vectors stacked as the rows of a matrix, which is the "panel of judges" view from <LessonLink to="matrices">the matrices lesson</LessonLink>.
 
 <Misconception>
 

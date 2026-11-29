@@ -151,7 +151,7 @@ export function FeatureLab() {
       title="Lab: The Feature Workbench"
       caption={
         <>
-          Each dot is an email (orange: spam; blue: not spam; hover for its subject). Choose which two measurements become the axes, and the units of each. Both axes are drawn to the same scale, so what looks close is close. Click any email to see its nearest neighbour: the line joins them, and the readout shows how much of that distance comes from each axis. Your settings are saved in this browser.
+          Each dot is an email (orange: spam; blue: not spam; hover for its subject). Choose which two measurements become the axes, and the units of each (<strong>standardise</strong> rescales a column so its average is 0 and its typical spread is 1). Both axes are drawn to the same scale, so what looks close is close. Click any email to see its nearest neighbour: the line joins them, and the readout shows how much of that distance comes from each axis. Your settings are saved in this browser.
         </>
       }
       briefs={BRIEFS.map((b) => ({ id: b.id, tab: b.tab, title: b.title, text: b.text }))}

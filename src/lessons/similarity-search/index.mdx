@@ -2,16 +2,14 @@
 import { MetricBattleWidget, IvfExplorerWidget, LshCurveWidget, VectorIndexLab } from './Widgets';
 import { questions } from './quiz';
 
-<LessonLink to="rag">Retrieval, in the RAG lesson</LessonLink>, starts with a question this lesson answers: given ten million vectors, how do you find the nearest ones without checking them all?
+Every embedding model you built in <LessonLink to="contrastive-learning">Contrastive Learning</LessonLink> turns a document, image or product into a high-dimensional vector — often 1,536 numbers long. When you put an LLM inside real software (such as <LessonLink to="rag">Retrieval-Augmented Generation</LessonLink>, coming up directly after this), the very first step is answering one search question at millisecond speed: *given ten million vectors, how do you find the nearest ones without checking them all?*
 
-An embedding model turns every document, image or product into a vector, often 1,536 numbers long. With a few dozen of them you can simply compare the question with every vector in a loop, and the RAG lesson does exactly that with a 67-sentence manual.
-
-What happens when your database grows to **10 million** 1,536D embeddings?
+With a few dozen vectors you can simply compare the query with every vector in a loop. What happens when your database grows to **10 million** 1,536D embeddings — where distances behave strangely (<LessonLink to="high-dimensions">High-Dimensional Geometry</LessonLink>)?
 
 1. **Compute wall:** a brute-force scan computes `10,000,000 × 1,536 = 15.36 billion` multiply-adds *per single user query*!
 2. **Memory wall:** storing 10 million `FP32` 1,536D vectors eats **57.22 GiB of RAM** — blowing past a single GPU or typical server node before you even build an index.
 
-**<Term id="ann-search">Approximate Nearest Neighbour (ANN) search</Term>** trades a tiny sliver of recall (say `95%` instead of `100%`) for **10×–100× faster queries** and **4×–96× smaller RAM**. Every production vector database (FAISS, HNSWlib, pgvector, Qdrant) rests on three geometric ideas: **metric equivalence**, **partitioning / hashing**, and **quantised compression**.
+**<Term id="ann-search">Approximate Nearest Neighbour (ANN) search</Term>** trades a tiny sliver of recall (say `95%` instead of `100%`) for **10×–100× faster queries** and **4×–96× smaller RAM**. Every production vector database (FAISS, HNSWlib, pgvector, Qdrant) combines ideas you already know: **metric equivalence**, **partitioning and hashing** (building on k-Means clusters from <LessonLink to="clustering-pca">k-Means and PCA</LessonLink>), and **quantised compression** (from <LessonLink to="quantization">Floating-Point Formats & Quantisation</LessonLink>).
 
 ---
 

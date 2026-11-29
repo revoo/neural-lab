@@ -5,7 +5,7 @@ import { questions } from './quiz'
 
 ## The problem: one shot is too much to ask
 
-The VAE in <LessonLink to="autoencoders">the autoencoders lesson</LessonLink> generated a face in one go: one random code, one pass through the decoder, done. That's fast, but it asks a single network to turn pure randomness into a finished picture in a single leap, and its pictures came out a little soft.
+The VAE in <LessonLink to="autoencoders">Autoencoders and VAEs</LessonLink> generated a face in one go, and its pictures came out a little soft; <LessonLink to="gans">GANs</LessonLink> sharpened them with an adversarial duel, at the price of fragile training and mode collapse. Both ask a single network to turn pure randomness into a finished picture in one leap.
 
 Here's a strange observation that leads somewhere better. *Destroying* a picture is trivially easy. Add a little random noise, then a little more, and after enough rounds any picture becomes static. No learning needed. The question **<Term id="diffusion-model">diffusion models</Term>** ask is: what if we learned to undo that destruction, one small step at a time?
 

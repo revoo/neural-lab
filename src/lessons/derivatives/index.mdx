@@ -27,7 +27,7 @@ A derivative is exactly this: the sensitivity of an output to a small nudge of a
 
 <MachineMap highlight="slope" />
 
-**Where this is going.** Training means turning knobs to make a model less wrong. The derivative answers the only question training ever asks a knob: if I turn you slightly, does the error go up or down, and by how much?
+**Where this is going.** Training means turning knobs to make a model less wrong. The derivative answers the only question training ever asks a knob: if I turn you slightly, does the error go up or down, and by how much? *(Notice the map just jumped from the top forward-pass row down to the learning loop — we'll finish the three slope tools down here before hopping back to the top row in <LessonLink to="probability">Probability Distributions & Softmax</LessonLink>.)*
 
 ## Sensitivity is a slope
 
@@ -57,16 +57,16 @@ The derivative of $x^2$ is $2x$, so 6. Check it with the explorer: pick $x^2$ an
   answer={0}
 >
 
-Floating-point numbers have about 16 significant digits. Subtracting two nearly equal values leaves mostly rounding noise, which is why gradient checks use $h$ around $10^{-5}$ with central differences.
+Floating-point numbers have about 16 significant digits. Subtracting two nearly equal values leaves mostly rounding noise, which is why gradient checks use $h$ around $10^{-5}$ with **central differences** — stepping both $+h$ and $-h$ around $x$ and computing $(f(x+h) - f(x-h)) / (2h)$ so the left and right curvature errors cancel.
 
 </Predict>
 
 What to notice:
 
 - **The dashed line is a measurement you could actually make**: pick two points $h$ apart, measure how much the output changed, divide by how much the input changed. As $h$ shrinks, this ratio settles down to a single number — the slope of the green **tangent line**, which just grazes the curve at your point.
-- **Zoom to 100× or 1000×.** The curve becomes indistinguishable from its tangent line. This is the deep idea: *locally, smooth functions are linear*. Almost everything in optimization exploits it.
+- **Zoom to 100× or 1000×.** The curve becomes indistinguishable from its tangent line. This is the deep idea: *locally, smooth functions are linear*. Almost everything in optimisation exploits it.
 - **Watch the lower graph.** It plots the slope at every point: the derivative is itself a function. Where the curve rises, the slope is positive; where it falls, negative; at the bottom of a valley or the top of a hill, exactly zero.
-- **Try ReLU and park the point exactly at 0.** There's a sharp corner, and the slope from the left (0) disagrees with the slope from the right (1). No single tangent line exists. Neural networks are full of these kinks, and in practice libraries just pick a value there and carry on.
+- **Try ReLU (which simply zeroes out negatives and leaves positives alone) and park the point exactly at 0.** There's a sharp corner, and the slope from the left (0) disagrees with the slope from the right (1). No single tangent line exists. Neural networks are full of these kinks, and in practice libraries just pick a value there and carry on.
 - **Push $h$ all the way down to $10^{-15}$.** The estimate goes haywire. This isn't the maths failing; it's floating-point arithmetic. More on that below.
 
 ## Writing it down

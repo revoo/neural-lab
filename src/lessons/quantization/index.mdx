@@ -4,7 +4,7 @@ import { questions } from './quiz'
 
 ## The problem: 70 billion numbers won't fit on your desk
 
-At the end of <ModuleRef id="llms" short /> you saw why labs now over-train 8B and 70B models to make inference cheaper. Now actually try to load a **70-billion-parameter** model onto a GPU.
+In <LessonLink to="reasoning">Reasoning Models & Test-Time Compute</LessonLink>, we spent extra compute at answer time on purpose — generating long chains of thought and multiple candidate solutions. Now face the hardware side of that bill: try loading a **70-billion-parameter** model onto a GPU to generate those tokens at all.
 
 Standard single-precision floating point (`FP32`) spends **4 bytes** on every parameter:
 

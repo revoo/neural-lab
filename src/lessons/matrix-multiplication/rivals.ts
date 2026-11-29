@@ -70,7 +70,7 @@ export function rivals(): Rival[] {
     },
     {
       name: 'Collapse the layers first',
-      result: `Multiply the two weight matrices together once, into a single 784 × 10 matrix: ${fmt(s.collapsed)} numbers instead of ${fmt(s.stack)}, with outputs identical to the stack (on small random matrices, every output agrees to ${chk.linear < 1e-12 ? 'within 10⁻¹², just rounding' : 'only ' + chk.linear.toExponential(1)}). So a stack of plain matrices is secretly one layer. Put a ReLU between those small layers and the collapsed matrix is off by as much as ${chk.withRelu.toFixed(1)}. That is why activation functions exist.`,
+      result: `Multiply the two weight matrices together once, into a single 784 × 10 matrix: ${fmt(s.collapsed)} numbers instead of ${fmt(s.stack)}, with outputs identical to the stack (on small random matrices, every output agrees to ${chk.linear < 1e-12 ? 'within 10⁻¹², just rounding' : 'only ' + chk.linear.toExponential(1)}). So a stack of plain matrices is secretly one layer. Put a simple bend called ReLU (which zeroes out negative numbers) between those small layers and the collapsed matrix is off by as much as ${chk.withRelu.toFixed(1)}. That is why activation functions exist.`,
       verdicts: ['fail', 'pass', 'pass'],
     },
     {

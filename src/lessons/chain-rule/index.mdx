@@ -43,7 +43,7 @@ The analogy holds up surprisingly well. Like a gear ratio, each local derivative
 
 ## A real chain
 
-Below is a single artificial neuron with a loss attached — a miniature version of what happens in every network. A weight $w$ multiplies an input, a bias is added, the result goes through the activation function $\tanh$, and the loss measures how far the output is from a target.
+Below is a single artificial neuron with a loss attached — a miniature version of what happens in every network. A weight $w$ multiplies an input, a bias is added, the result goes through the squashing curve $\tanh$ (an S-shaped function that maps any number smoothly into $(-1, 1)$), and the loss measures how far the output is from a target.
 
 Each arrow is labelled with its local derivative: the gear ratio of that stage, at the current values. The chain rule says the sensitivity of the loss to the weight is the product of those ratios. The panel on the right checks that claim against a direct measurement.
 
@@ -56,7 +56,7 @@ Try these:
 - **Now drag $w$ all the way down to −3.** The output is pinned near −1, nowhere near the target of 0.8, so the loss is large — over 3. Yet the gradient is tiny. Look at the middle link: $\tanh$ has flattened out, its local derivative is almost zero, and it's choking off the whole chain. The weight is wrong, but the gradient barely notices. That's a preview of the **vanishing gradient** problem, which shaped two decades of neural network design.
 
 <Predict
-  question="Ten sigmoid stages in a row, each with slope at most 0.25. At most, how much of a nudge at the start reaches the end?"
+  question="Ten sigmoid stages in a row (an S-curve squashing any number into (0, 1), whose steepest slope is 0.25). At most, how much of a nudge at the start reaches the end?"
   options={["About 1", "About 0.25", "About one millionth"]}
   answer={2}
 >

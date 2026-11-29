@@ -84,14 +84,14 @@ export const questions: Question[] = [
     ],
   },
   {
-    id: 'depth.rosetta',
+    id: 'depth.composition',
     kind: 'choice',
     concepts: ['layer', 'parameter'],
-    prompt: 'When you write a 1D convolution, an unrolled linear RNN, LoRA, and self-attention as effective `N × N` mixing matrices `W`, what sets self-attention apart from the other three?',
+    prompt: 'Two networks have the same parameter budget (~220k parameters): one has a single 2,000-neuron hidden layer, and the other has six 200-neuron hidden layers. Why does the deeper shape usually win on images or language?',
     options: [
-      { text: 'Its effective mixing matrix W(x) is recomputed dynamically from the input x on every forward pass, rather than staying fixed after training.', correct: true, why: 'Convolution shares weights across space, RNNs share weights across time, and LoRA constrains the weight update to low rank — all three still use fixed weights at inference. Self-attention builds its mixing weights live from query–key dot products of the input.' },
-      { text: 'It uses fewer than 36 entries by zeroing out every off-diagonal cell.', why: 'Every token can attend to every other token (or every earlier token with a causal mask), so the attention matrix is generally dense, with rows summing to 1.' },
-      { text: 'It does not multiply the inputs by weights at all.', why: 'Attention still takes a weighted sum of values — it is still a matrix multiplication W(x)·V, just with input-dependent weights.' },
+      { text: 'Real data is hierarchical — edges build parts, parts build objects — so stacked layers reuse early features instead of re-learning them separately.', correct: true, why: 'Depth pays off when a problem is compositional: each layer acts on the features built by the layers before it, rather than starting from raw pixels or tokens every time.' },
+      { text: 'A single wide hidden layer cannot approximate smooth functions even with unlimited neurons.', why: 'The universal approximation theorem says one wide layer *can* approximate any continuous function — it just needs far more neurons when the task is hierarchical.' },
+      { text: 'Deeper networks are always easier to train with plain gradient descent.', why: 'The opposite is true: deeper stacks are harder to train because gradients have to survive many layers, which is why modern networks need careful initialisation, normalisation and skip connections.' },
     ],
   },
 ];

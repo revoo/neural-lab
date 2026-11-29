@@ -270,7 +270,7 @@ export function UntangleLab() {
           {active === 3 && unlocked && (
             <label>
               <input type="checkbox" checked={cfg.kink} onChange={(e) => update({ kink: e.target.checked })} /> Apply the ReLU
-              kink
+              kink (clamp negatives to 0)
             </label>
           )}
         </div>

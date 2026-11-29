@@ -64,7 +64,7 @@ export function rivals(): Rival[] {
     },
     {
       name: 'A matrix',
-      result: `Nine numbers handle every email, including ones nobody has seen, such as [12, 0, 1] → [${matrixTimes(JUDGES, [12, 0, 1]).join(', ')}]. Each score’s slope with respect to each entry is just the matching input, and the whole layer is one grid of multiply-adds. Its limit: lines stay lines, so it can never bend the data. The lab runs straight into that.`,
+      result: `Nine numbers handle every email, including ones nobody has seen, such as [12, 0, 1] → [${matrixTimes(JUDGES, [12, 0, 1]).join(', ')}]. Nudging any entry moves its judge’s score smoothly in proportion to the matching input, and the whole layer is one grid of multiply-adds. Its limit: lines stay lines, so it can never bend the data. The lab runs straight into that.`,
       verdicts: ['pass', 'pass', 'pass'],
       winner: true,
     },

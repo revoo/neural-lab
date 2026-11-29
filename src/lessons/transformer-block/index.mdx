@@ -8,9 +8,7 @@ You now have attention, with many heads and a sense of order. It's a remarkable 
 
 And one layer won't be enough. You saw in the attention lesson that "it" can't use "wide" to pick its referent in a single step: it needs one layer to gather context and a later layer to act on it. Real models stack dozens of layers. But you also saw, in <LessonLink to="backpropagation">the backpropagation lesson</LessonLink>, what happens to a learning signal passed back through many layers: it fades, or it explodes.
 
-The **transformer block** is the answer to both problems at once. It's the unit that gets stacked: GPT-2 small has 12 of them, GPT-3 has 96. Each block has just four ingredients, and you've met three of them.
-
-Normalisation inside a network is a good reminder of how this field often moves. Batch normalisation (2015) was originally motivated as a fix for "internal covariate shift" <Src href="https://arxiv.org/abs/1502.03167" />; three years later, Santurkar and colleagues argued that stability of layer input distributions had little to do with its success, and that it helps mostly by smoothing the optimisation landscape. <Src href="https://arxiv.org/abs/1805.11604" /> In deep learning, a technique often works well before anyone agrees on why.
+The **<Term id="transformer">transformer</Term> block** is the answer to both problems at once. It's the unit that gets stacked: GPT-2 small has 12 of them, GPT-3 has 96. Each block has just four ingredients, and you've met every one of them already (including residual skips and LayerNorm back in <LessonLink to="vanishing-gradients">Vanishing & Exploding Gradients</LessonLink>).
 
 ## The idea: communicate, then compute, on a shared whiteboard
 
@@ -26,8 +24,8 @@ In the block, each token is a document, held as one vector:
 
 - the meeting is **attention**: tokens read from each other;
 - the desk work is a **feed-forward network**: the small MLP from <ModuleRef id="architecture" short />, applied to each token's vector separately, the same network for every token;
-- adding notes rather than rewriting is the **residual connection**: each sublayer's output is *added* to the vector it read from;
-- and before each of the two steps, a **layer norm** tidies the vector up so that the step sees numbers of a predictable size.
+- adding notes rather than rewriting is the **<Term id="residual-connection">residual connection</Term>**: each sublayer's output is *added* to the vector it read from;
+- and before each of the two steps, a **<Term id="layer-norm">layer norm</Term>** tidies the vector up so that the step sees numbers of a predictable size.
 
 The vector that flows through the stack, being annotated block after block, is often called the **residual stream**.
 
@@ -51,7 +49,13 @@ The whole block is two lines. Write $x$ for one token's vector entering the bloc
 
 </Eq>
 
-Layer norm is the one new ingredient, and it's simple: for each token's vector separately, subtract the vector's own mean and divide by its own spread. Whatever size the vector arrived at, the sublayer sees numbers of the same scale every time.
+Layer norm is simple: for each token's vector separately, subtract the vector's own mean and divide by its own spread. Whatever size the vector arrived at, the sublayer sees numbers of the same scale every time.
+
+<Deeper title="Why normalisation works — and why transformers use LayerNorm instead of BatchNorm" tag="History">
+
+Normalisation inside a network is a good reminder of how this field often moves. Batch normalisation (2015) — which normalises each feature across a mini-batch of examples — was originally motivated as a fix for "internal covariate shift" <Src href="https://arxiv.org/abs/1502.03167" />; three years later, Santurkar and colleagues argued that stability of layer input distributions had little to do with its success, and that it helps mostly by smoothing the optimisation landscape. <Src href="https://arxiv.org/abs/1805.11604" /> Transformers use **LayerNorm** instead because sequences vary in length and each token can be normalised independently without looking across the batch. In deep learning, a technique often works well before anyone agrees on why.
+
+</Deeper>
 
 ## Why residual connections matter
 
@@ -73,7 +77,7 @@ A language model is trained to predict the next token: given "the cat sat on the
 
 But attention lets every token see every other token. Position 1 is supposed to predict the token at position 2 — and it could simply *look at it*. Training would reach a perfect score by copying, exactly like the leaky test set in <LessonLink to="diagnosis-lab">the model clinic</LessonLink>, and the model would be useless at generating text, where the future really is unknown.
 
-The **causal mask** forbids it: before the softmax, every score from a token to a *later* token is set to $-\infty$, so its weight becomes exactly zero. Each token can attend only to itself and to earlier tokens. Toggle it in the block above and watch the upper half of the attention table disappear.
+The **<Term id="causal-mask">causal mask</Term>** forbids it: before the softmax, every score from a token to a *later* token is set to $-\infty$, so its weight becomes exactly zero. Each token can attend only to itself and to earlier tokens. Toggle it in the block above and watch the upper half of the attention table disappear.
 
 ## Putting a whole sentence under the microscope
 
@@ -159,4 +163,4 @@ The original transformer of 2017 put the layer norm *after* each residual additi
 
 </InTheWild>
 
-You've now built every part of a transformer. What remains is the beginning and the end: how text becomes tokens in the first place, and how a stack of blocks turns into a model that writes.
+You've now built the dense transformer block — and noticed that two-thirds of its parameters live inside the feed-forward layer. What if a model didn't wake up *every* feed-forward neuron for every token? That is <LessonLink to="moe">Mixture of Experts & Sparse Routing</LessonLink>.

@@ -32,19 +32,19 @@ The poll isn't exact. Ask a different thousand people and you get a slightly dif
 
 </Analogy>
 
-So instead of computing the gradient from all $N$ examples, pick a random handful — a **<Term id="mini-batch">mini-batch</Term>** — and average *their* opinions. It's a poll of the dataset. It costs a tiny fraction of the full gradient, and it points roughly the right way.
+So instead of computing the gradient from all $N$ examples, pick a random handful — a **<Term id="mini-batch">mini-batch</Term>** — and average *their* opinions. It's a poll of the dataset. It costs a tiny fraction of the full gradient, and because you already derived how averages behave in <LessonLink to="statistics">Statistics: Mean, Variance & the Bell Curve</LessonLink>, you already know how noisy this poll will be.
 
 Here's that idea on a real problem: fitting a line to 1,000 delivery times, where the two weights are the line's slope and baseline. Because there are only two weights, we can draw the whole loss landscape and see every estimate as an arrow.
 
 <GradientPoll />
 
 <Predict
-  question="With batches of 16, the estimates are scattered by a certain amount. How big would the batches need to be to make that scatter **half** as large?"
+  question="Put the σ/√n law from the statistics lesson to work: with batches of 16, the gradient estimates are scattered by a certain amount. How big would the batches need to be to make that scatter **half** as large?"
   options={['32 — twice as big', '64 — four times as big', '256 — sixteen times as big']}
   answer={1}
 >
 
-Four times as big. Set the batch size to 16 and read the typical error, then 64: it roughly halves. Every quadrupling of the batch halves the error. That's the square-root law every pollster knows, and it's a law of diminishing returns: the first few examples buy a lot of accuracy, the next thousand buy much less.
+Four times as big — the exact $\sigma / \sqrt{n}$ law from <LessonLink to="statistics">Statistics</LessonLink>, now applied to gradient arrows instead of dice rolls. Set the batch size to 16 and read the typical error, then 64: it roughly halves. Every quadrupling of the batch halves the noise, which is a law of diminishing returns: the first few examples buy a lot of accuracy, the next thousand buy much less.
 
 </Predict>
 
