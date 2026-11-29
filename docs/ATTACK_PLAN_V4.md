@@ -1,7 +1,7 @@
 <!-- authored-by: Gemini Antigravity -->
 # Neural Lab — V4 Comprehensive Audit Remediation & Polish Attack Plan (`AP-1` – `AP-16`)
 
-**Status:** Approved & queued (`AP-1` – `AP-16` pending; tick boxes in this file and update `HANDOFF.md` + `docs/ROADMAP.md` after every finished Work Package).  
+**Status:** In progress — **Wave 1 (`AP-1`–`AP-3`) complete**; **Wave 2 (`AP-4`–`AP-6`) next** (tick boxes in this file and update `HANDOFF.md` + `docs/ROADMAP.md` after every finished Work Package).  
 **Purpose:** Self-contained, cold-start execution plan for an implementing coding agent to resolve every finding from the full 83-lesson Content Accuracy, Curriculum Coherence, Feynman Prose, 3Blue1Brown Visual Craft, and Curiosity Audits.  
 **Scope:** 5 Waves, **16 independently committable Work Packages (`AP-1` – `AP-16`)**.
 
@@ -33,10 +33,10 @@ Read `AGENTS.md`, `HANDOFF.md`, and `docs/STYLE_GUIDE.md` before editing a singl
 
 ## Master Execution Checklist
 
-- [ ] **Wave 1 — Silent Rendering, Quiz, UI & Guardrails**
+- [x] **Wave 1 — Silent Rendering, Quiz, UI & Guardrails**
   - [x] `AP-1`: Fix broken `<Predict>`, 22 broken `<Eq words>`, `\cg` misuse, 18 dup `<h1>`s, 11 invalid `<Callout kind>`, missing `<Eq>` legends
   - [x] `AP-2`: Fix widget UI bugs, ignored quiz tolerances, invalid quiz `concepts`, Glossary `aka` search, `linalg.ts` error string, raw links & British spelling
-  - [ ] `AP-3`: Add permanent regression guardrails to `src/curriculum.test.ts` / `src/mdxHygiene.test.ts`
+  - [x] `AP-3`: Add permanent regression guardrails to `src/curriculum.test.ts` / `src/mdxHygiene.test.ts`
 - [ ] **Wave 2 — Mathematical Accuracy & Experimental Fairness**
   - [ ] `AP-4`: Fix all prose/equation/quiz math & unit inaccuracies across M1–M18
   - [ ] `AP-5`: Fix engine bugs (`q-learning` optimistic init, `object-detection` macro mAP, `quantization` runnable Python)
