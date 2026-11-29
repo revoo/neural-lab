@@ -171,4 +171,4 @@ Google Brain invented **bfloat16** for TPUs specifically after noticing that dee
 
 </InTheWild>
 
-You can now shrink a 70B model's weights from 280 GB down to ~40 GB. Next: the *other* memory monster during long conversations — **KV caching** — and why LLM decoding speed is ruled by memory bandwidth rather than GPU FLOPs.
+You can now shrink a 70B model's weights from 280 GB down to ~40 GB. Combine that 4-bit base with tiny low-rank adapters and you can *fine-tune* a 70B model on one GPU — the subject of <LessonLink to="lora">LoRA & Low-Rank Fine-Tuning</LessonLink>.

@@ -105,13 +105,13 @@ export const questions: Question[] = [
   {
     id: 'hd.attention-scale',
     kind: 'choice',
-    concepts: ['attention', 'curse-of-dimensionality'],
-    prompt: 'Attention divides its scores q·k by √d. Which fact from this lesson explains why?',
+    concepts: ['curse-of-dimensionality', 'softmax'],
+    prompt: 'When feeding dot products q·k of d-dimensional random vectors into a softmax, models divide the dot product by √d. Which fact from this lesson explains why?',
     options: [
       {
-        text: 'A dot product of two vectors with independent unit-variance entries is a sum of d products, so its spread grows like √d; dividing by √d keeps the scores at a similar scale whatever the head size.',
+        text: 'A dot product of two vectors with independent unit-variance entries is a sum of d products, so its spread grows like √d; dividing by √d keeps the scores at a similar scale whatever the dimension d.',
         correct: true,
-        why: 'Without it, larger heads would produce larger scores and push the softmax into near one-hot saturation (the attention lesson measured this).',
+        why: 'Without dividing by √d, wider vectors produce larger dot products and push the softmax into near one-hot saturation — the exact reason transformer attention scales by 1/√d.',
       },
       {
         text: 'Because most of the volume lies near the surface.',

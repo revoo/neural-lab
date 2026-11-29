@@ -9,7 +9,7 @@ import { questions } from './quiz'
 
 On 14 February 2019, OpenAI announced a language model called GPT-2 and, unusually, held most of it back. <Src href="https://en.wikipedia.org/wiki/GPT-2" /> A headline that day read “New AI fake text generator may be too dangerous to release, say creators”. <Src href="https://en.wikipedia.org/wiki/GPT-2" /> Underneath the fuss was a machine you now know part by part: a stack of transformer blocks, trained to do one thing, predict the next token.
 
-This lesson is where the parts become the machine. (If you have just watched one learn in <LessonLink to="learning-to-speak">Inside Training: How a Network Learns to Speak</LessonLink>, this is that model, and now you build it.) You will assemble a GPT from pieces you built earlier in the course, train it from random numbers in your own browser on a book of fairy tales, and watch it go from static to something that writes. Then you will open it up and score it honestly. It is tiny: about thirty thousand numbers to GPT-2's 1.5 billion. That is the point. Small enough to watch, real enough to work.
+This lesson is where the parts become the machine. You will assemble a GPT from pieces you built earlier in the course, train it from random numbers in your own browser on a book of fairy tales, and watch it go from static to something that writes. Then you will open it up and score it honestly. It is tiny: about thirty thousand numbers to GPT-2's 1.5 billion. That is the point. Small enough to watch, real enough to work.
 
 ## The plan: a next-character machine
 
@@ -249,4 +249,4 @@ The model you trained differs from the GPTs people use in scale and in what happ
 
 </InTheWild>
 
-You have built the machine and watched it learn to write, a little. What nobody can yet fully explain is why the same recipe, made a million times bigger, starts doing things that look like reasoning. That is where the course ends: <ModuleRef id="epilogue" />.
+You have built the machine and watched it learn to write, a little. Next, take the lid off its 28 recorded checkpoints in <LessonLink to="learning-to-speak">Inside Training: How a Network Learns to Speak</LessonLink> to probe what its attention heads and character map actually learned — and steer what it writes.

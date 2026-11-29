@@ -191,4 +191,4 @@ Linear SVMs (`LinearSVC`, SGD with hinge loss) remain workhorses for high-dimens
 
 </InTheWild>
 
-So far, linear regression, logistic regression and SVMs all compress the training set down into a compact boundary formula. What if you throw away training altogether, keep every training point in memory, and let the closest examples vote? That is <LessonLink to="knn">k-nearest neighbours</LessonLink>.
+So far, linear regression, logistic regression and SVMs all compress the training set down into a compact boundary formula. Before we try throwing away training altogether and letting the nearest neighbours vote, we need to see what happens to distances once there are hundreds of features: <LessonLink to="high-dimensions">High-Dimensional Geometry</LessonLink>.

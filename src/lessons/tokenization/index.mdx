@@ -4,13 +4,13 @@ import { questions } from './quiz'
 
 ## The problem: neural networks only eat numbers
 
-Across the last four lessons you built a complete transformer: attention, multiple heads, rotary positions, residual streams, layer norm and feed-forward networks. Every single layer expects the same thing at the door: a sequence of **vectors**, one per token.
+Every sequence model you have built in <ModuleRef id="embeddings" /> and <ModuleRef id="sequences" /> — and the transformers we are about to assemble in this module — expects the same thing at the door: a sequence of **vectors**, one per token.
 
 Text is not a sequence of vectors. It is a string of characters — English prose, Python code, numbers, typos, Japanese, emoji. Before the first matrix multiplication can run, something has to chop that string into pieces and turn each piece into an integer ID, so the model can look up its row in the embedding table. That front door is **<Term id="tokenization">tokenisation</Term>**, and choosing the wrong way to chop text breaks the whole machine in one of two opposite ways.
 
 Try the two obvious ideas first:
 
-- **One token per character.** The vocabulary is tiny — a few dozen letters, or 256 raw bytes — and you can spell literally anything, including new words and typos. So why not stop here? Because sequences become four or five times longer. Remember attention's $(n \times n)$ score matrix: make a document **4× longer** and attention has to compare **16× as many pairs**. Worse, the model has to spend its early layers just re-assembling letters into words before it can start thinking about meaning.
+- **One token per character.** The vocabulary is tiny — a few dozen letters, or 256 raw bytes — and you can spell literally anything, including new words and typos. So why not stop here? Because sequences become four or five times longer. In <LessonLink to="attention">Attention from Scratch</LessonLink> you will see why transformers compare every pair of tokens in an $(n \times n)$ score matrix: make a document **4× longer** and attention has to compare **16× as many pairs**. Worse, the model has to spend its early layers just re-assembling letters into words before it can start thinking about meaning.
 - **One token per word.** Sequences are wonderfully short. Now the other end explodes. English alone has hundreds of thousands of forms once you count plurals, tenses, hyphenations, names, code identifiers and typos (`cat`, `cats`, `cat's`, `fastest`, `unwatched`, `getUserById`). Every single one needs its own row in the embedding table — and the moment a user types a word that wasn't in the training dictionary, it collapses into a single blind `<UNK>` ("unknown") token, its spelling and meaning gone for good.
 
 You want both: short sequences for common words, and the ability to spell out anything rare or brand new.
@@ -90,7 +90,7 @@ Look at the same seven-word sentence ("The cat sat on the warm mat.") across scr
 
 If every merge shrinks the corpus, why not keep merging forever? Try measuring the corpus alone as fixed-width token IDs: $N$ tokens from a vocabulary of size $V$ take $N \cdot \log_2 V$ bits (remember from <LessonLink to="information">the logarithms and entropy lesson</LessonLink> that choosing one item out of $V$ possibilities costs $\log_2 V$ bits). On our corpus, that number falls on *every single merge*, from 2,368 bits at 0 merges down to 1,143 bits at 66 — there is no sweet spot at all if you ignore the cost of the vocabulary!
 
-In reality, the vocabulary isn't free. In a transformer, every extra token adds a full $d$-dimensional row to the embedding table (and the output layer): recall from <LessonLink to="transformer-block">the transformer block lesson</LessonLink> that GPT-2 small's 50,257-token embedding table is 31% of the entire model. And in compression, you can't decode a compressed file unless you also transmit the **merge table** — each of the $M$ merges names two existing token IDs, costing $2 \cdot \log_2 V$ bits apiece.
+In reality, the vocabulary isn't free. In a neural language model, every extra token adds a full $d$-dimensional row to the embedding table (and the output layer): recall from <LessonLink to="one-hot-vs-dense">One-Hot vs Dense Vectors</LessonLink> that Llama-3 8B's 128,256-token embedding table alone holds 525.3 million parameters — over 1 GiB before a single layer even runs. And in compression, you can't decode a compressed file unless you also transmit the **merge table** — each of the $M$ merges names two existing token IDs, costing $2 \cdot \log_2 V$ bits apiece.
 
 Add the two bills together and you get the **minimum description length** — the total bits needed to send the corpus *and* the dictionary needed to read it:
 
@@ -215,4 +215,4 @@ OpenAI's GPT-2 (2019) popularised byte-level BPE with a vocabulary of 50,257 tok
 
 </InTheWild>
 
-You now have the entire transformer from raw text to output logits. Next: <ModuleRef id="llms" short /> — how a stack of blocks actually writes, one predicted token at a time, and how temperature, top-$k$ and top-$p$ turn probabilities into prose.
+Text is now a clean sequence of subword token IDs, ready to look up rows in an embedding table. Next: how each token pulls meaning from the rest of the sentence in <LessonLink to="attention">Attention from Scratch</LessonLink>.

@@ -141,9 +141,9 @@ export const MODULES: ModuleMeta[] = [
     blurb: 'Trees, nearest neighbours, SVMs, clustering — and when they beat neural networks.',
     lessons: [
       { id: 'interlude-second-winter', title: 'Interlude: When Neural Networks Were Unfashionable (1987–2006)', summary: 'After the 1987 LISP-machine crash, support vector machines and random forests ruled the 1990s while a small group kept neural nets alive. Why those classical methods still matter.', minutes: 8, load: () => import('./lessons/interlude-second-winter/index.mdx') },
-      { id: 'high-dimensions', title: 'High-Dimensional Geometry', summary: 'Why almost all of an orange is peel in 768 dimensions, why random arrows are perpendicular, why neighbours look alike — and Lab: Superposition.', minutes: 30, load: () => import('./lessons/high-dimensions/index.mdx') },
       { id: 'linear-regression', title: 'Linear and Logistic Regression', summary: 'The oldest learning machine: fit a line by least squares, see why it fails at yes-or-no questions, fix it with logistic regression — and a feature-engineering lab.', minutes: 35, load: () => import('./lessons/linear-regression/index.mdx') },
       { id: 'svm', title: 'Support Vector Machines: The Widest Street', summary: 'Many lines separate the data; which one should you trust? The widest street, the few points that decide it, and a trick for drawing curves with straight lines.', minutes: 35, load: () => import('./lessons/svm/index.mdx') },
+      { id: 'high-dimensions', title: 'High-Dimensional Geometry', summary: 'Why almost all of an orange is peel in 768 dimensions, why random arrows are perpendicular, why neighbours look alike — and Lab: Superposition.', minutes: 30, load: () => import('./lessons/high-dimensions/index.mdx') },
       { id: 'knn', title: 'k-Nearest Neighbours', summary: 'Classify by asking the neighbours: no training at all, one dial that trades memorising for smoothing, and the two ways it quietly breaks — and Lab: Rescue the kNN Classifier.', minutes: 30, load: () => import('./lessons/knn/index.mdx') },
       { id: 'decision-trees', title: 'Decision Trees and Random Forests', summary: 'Twenty questions as a model: how a tree picks its questions, why one tree overfits and a forest of them doesn’t — and Lab: Build the Tabular Ensemble.', minutes: 35, load: () => import('./lessons/decision-trees/index.mdx') },
       { id: 'clustering-pca', title: 'k-Means and PCA', summary: 'Finding structure with no labels at all: grouping points into clusters, squashing many features into the few that matter — and Lab: Compress & Segment.', minutes: 35, load: () => import('./lessons/clustering-pca/index.mdx') },
@@ -195,13 +195,12 @@ export const MODULES: ModuleMeta[] = [
     title: 'Transformers & Attention',
     blurb: 'The architecture behind modern language models, taken apart one tensor at a time.',
     lessons: [
+      { id: 'tokenization', title: 'Tokenization & Byte-Pair Encoding', summary: 'How raw text becomes integer IDs: why characters are too long, words are too many, how BPE discovers subwords — and why models struggle to count the “r”s in strawberry.', minutes: 30, load: () => import('./lessons/tokenization/index.mdx') },
       { id: 'attention', title: 'Attention from Scratch', summary: 'How a word pulls meaning from its context: a soft dictionary lookup built from dot products, softmax and a weighted sum — and puzzles where you steer it.', minutes: 35, load: () => import('./lessons/attention/index.mdx') },
       { id: 'multi-head-attention', title: 'Multi-Head Attention', summary: 'Why one softmax can only answer one question at a time — and how splitting attention into heads asks several at once, for free.', minutes: 25, load: () => import('./lessons/multi-head-attention/index.mdx') },
       { id: 'positions', title: 'Positions: Teaching Attention About Order', summary: 'Attention can’t tell “dog bites man” from “man bites dog”. Clocks, rotations, and a lab where you build a head that finds the previous word.', minutes: 30, load: () => import('./lessons/positions/index.mdx') },
       { id: 'transformer-block', title: 'The Transformer Block', summary: 'Communicate, then compute, on a shared whiteboard: attention, feed-forward networks, residual connections, layer norm and the causal mask — assembled into a GPT.', minutes: 35, load: () => import('./lessons/transformer-block/index.mdx') },
       { id: 'moe', title: 'Mixture of Experts & Sparse Routing', summary: 'Why wake every neuron for every word? How a router picks a few specialist networks per token, why one expert can hog the work, and how to balance them.', minutes: 35, load: () => import('./lessons/moe/index.mdx') },
-      { id: 'tokenization', title: 'Tokenization & Byte-Pair Encoding', summary: 'How raw text becomes integer IDs: why characters are too long, words are too many, how BPE discovers subwords — and why models struggle to count the “r”s in strawberry.', minutes: 30, load: () => import('./lessons/tokenization/index.mdx') },
-      { id: 'multimodal-vit', title: 'Vision Transformers & Multimodal Models', summary: 'Chopping an image into patch tokens so a transformer can read it, why vision transformers need more data than convolutional networks, and aligning pictures with text.', minutes: 35, load: () => import('./lessons/multimodal-vit/index.mdx') },
     ],
   },
   {
@@ -234,10 +233,9 @@ export const MODULES: ModuleMeta[] = [
     id: 'finetuning',
     number: 15,
     era: '2017 to 2025',
-    title: 'Training & Fine-Tuning',
-    blurb: 'Pretraining, fine-tuning, LoRA, RLHF and the rest of the post-training toolkit.',
+    title: 'Post-Training, Alignment & Reasoning',
+    blurb: 'RLHF, DPO and test-time reasoning: turning a pretrained model into a careful assistant.',
     lessons: [
-      { id: 'lora', title: 'LoRA & Low-Rank Fine-Tuning', summary: 'Fine-tune a giant model by training a tiny add-on: why the change a model needs is far smaller than the model — and a rank-budget lab.', minutes: 30, load: () => import('./lessons/lora/index.mdx') },
       { id: 'rlhf-dpo', title: 'RLHF & Direct Preference Optimisation (DPO)', summary: 'Teaching a model what people prefer: why optimising a learned score backfires, how a leash keeps it honest, a simpler method without the scorer — and an alignment lab.', minutes: 35, load: () => import('./lessons/rlhf-dpo/index.mdx') },
       { id: 'reasoning', title: 'Reasoning Models & Test-Time Compute', summary: 'Letting a model think longer before it answers: trading model size for compute at answer time, voting, checkers, judges that backfire, and rewards you can verify.', minutes: 35, load: () => import('./lessons/reasoning/index.mdx') },
     ],
@@ -246,10 +244,11 @@ export const MODULES: ModuleMeta[] = [
     id: 'inference',
     number: 16,
     era: '2019 to 2024',
-    title: 'Inference & Hardware',
-    blurb: 'What actually happens on the GPU, and why memory bandwidth rules everything.',
+    title: 'Efficient Training, Inference & Hardware',
+    blurb: 'Quantisation, LoRA, KV caches and serving: fitting and running big models on real hardware.',
     lessons: [
       { id: 'quantization', title: 'Floating-Point Formats & Quantisation', summary: 'How many bits can a number lose before the model notices? Flip bits in real number formats, watch one outlier ruin compression — and a mixed-precision lab.', minutes: 30, load: () => import('./lessons/quantization/index.mdx') },
+      { id: 'lora', title: 'LoRA & Low-Rank Fine-Tuning', summary: 'Fine-tune a giant model by training a tiny add-on: why the change a model needs is far smaller than the model — and a rank-budget lab.', minutes: 30, load: () => import('./lessons/lora/index.mdx') },
       { id: 'kv-cache', title: 'KV Caching & Memory-Bound Decoding', summary: 'Why generating text one token at a time leaves a GPU mostly idle, and how caching past work fixes the waste — and Lab: VRAM Tetris.', minutes: 35, load: () => import('./lessons/kv-cache/index.mdx') },
       { id: 'llm-serving', title: 'Serving LLMs: Batching, Chunked Prefill & Paged Memory', summary: 'Why one fast user becomes a three-minute queue on launch day, and how continuous batching, chunked prefill and paged KV memory fix it — and Lab: The Serving Desk.', minutes: 35, load: () => import('./lessons/llm-serving/index.mdx') },
       { id: 'speculative-decoding', title: 'Speculative Decoding: Fast Generation Without Approximation', summary: 'How a tiny draft model lets a large model generate several tokens per weight read without changing its output distribution — and Lab: Tune the Draft.', minutes: 25, load: () => import('./lessons/speculative-decoding/index.mdx') },
@@ -260,8 +259,9 @@ export const MODULES: ModuleMeta[] = [
     number: 17,
     era: '1986 to 2023',
     title: 'Generative Models & Diffusion',
-    blurb: 'VAEs, GANs and diffusion: how machines learn to create.',
+    blurb: 'Matching words to pictures, then teaching machines to create: vision transformers, VAEs, GANs and diffusion.',
     lessons: [
+      { id: 'multimodal-vit', title: 'Vision Transformers & Multimodal Models', summary: 'Chopping an image into patch tokens so a transformer can read it, why vision transformers need more data than convolutional networks, and aligning pictures with text.', minutes: 35, load: () => import('./lessons/multimodal-vit/index.mdx') },
       { id: 'autoencoders', title: 'Autoencoders and VAEs', summary: 'Why averaging two faces makes a ghost, how a bottleneck finds the hidden knobs behind data, and how a VAE makes new faces — and Lab: The Face Printer.', minutes: 40, load: () => import('./lessons/autoencoders/index.mdx') },
       { id: 'gans', title: 'GANs: A Forger and a Detective', summary: 'Two networks in a duel: one forges data, one tries to catch it. Why the duel produces sharp samples, why it breaks, and how to keep it balanced.', minutes: 35, load: () => import('./lessons/gans/index.mdx') },
       { id: 'diffusion', title: 'Diffusion: Adding and Removing Noise', summary: 'Dissolve data into noise step by step, then learn to run the film backwards: how a denoiser turns static into samples — and Lab: Spend the Step Budget.', minutes: 40, load: () => import('./lessons/diffusion/index.mdx') },
@@ -288,20 +288,8 @@ export const MODULES: ModuleMeta[] = [
     title: 'Capstone: Build a Tiny GPT',
     blurb: 'Every piece of the course in one machine: assemble a GPT, train it in your browser, and watch it learn to write.',
     lessons: [
-      {
-        id: 'learning-to-speak',
-        title: 'Inside Training: How a Network Learns to Speak',
-        summary: 'Watch a tiny language model go from random letters to real words, see its attention heads and its map of characters form, and steer what it writes.',
-        minutes: 35,
-        load: () => import('./lessons/learning-to-speak/index.mdx'),
-      },
-      {
-        id: 'tiny-gpt',
-        title: 'Build and Train a Tiny GPT',
-        summary: 'Assemble a working GPT from the parts of this course, train it live on fairy tales, open it up, and test honestly how well it writes.',
-        minutes: 45,
-        load: () => import('./lessons/tiny-gpt/index.mdx'),
-      },
+      { id: 'tiny-gpt', title: 'Build and Train a Tiny GPT', summary: 'Assemble a working GPT from the parts of this course, train it live on fairy tales, open it up, and test honestly how well it writes.', minutes: 45, load: () => import('./lessons/tiny-gpt/index.mdx') },
+      { id: 'learning-to-speak', title: 'Inside Training: How a Network Learns to Speak', summary: 'Watch a tiny language model go from random letters to real words, see its attention heads and its map of characters form, and steer what it writes.', minutes: 35, load: () => import('./lessons/learning-to-speak/index.mdx') },
     ],
   },
   {
@@ -311,13 +299,7 @@ export const MODULES: ModuleMeta[] = [
     title: 'Epilogue',
     blurb: 'Where the textbook stops and active research begins: five puzzles the field still cannot fully explain.',
     lessons: [
-      {
-        id: 'open-questions',
-        title: 'What Nobody Understands Yet',
-        summary: 'The field’s best minds are still puzzled. Why big networks generalise, why abilities seem to appear suddenly, and what is really stored inside a model.',
-        minutes: 20,
-        load: () => import('./lessons/open-questions/index.mdx'),
-      },
+      { id: 'open-questions', title: 'What Nobody Understands Yet', summary: 'The field’s best minds are still puzzled. Why big networks generalise, why abilities seem to appear suddenly, and what is really stored inside a model.', minutes: 20, load: () => import('./lessons/open-questions/index.mdx') },
     ],
   },
 ];

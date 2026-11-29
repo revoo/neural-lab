@@ -73,7 +73,7 @@ So the cosine between random directions shrinks like 1/√d. In 768 dimensions t
 
 This changes how to read a cosine similarity. In 3D a cosine of 0.3 is nothing special: 70% of random pairs have |cos| at least that big. In 768 dimensions a random pair reaches 0.3 with a probability of about 2 in 10¹⁷. So when two sentence embeddings have cosine 0.3, the right reaction isn't "low", it's "*definitely* related". The scale of "similar" depends on the dimension.
 
-The same arithmetic explains a design choice you've already seen. The attention lesson divided its scores $\mathbf{q}\cdot\mathbf{k}$ by $\sqrt{d}$: a dot product of $d$ independent unit-sized pieces has spread $\sqrt{d}$, and without the division, bigger heads would produce bigger scores and saturate the softmax.
+The same arithmetic explains a famous design choice you will meet in <LessonLink to="attention">Attention from Scratch</LessonLink>: transformer attention divides its dot-product scores $\mathbf{q}\cdot\mathbf{k}$ by $\sqrt{d}$, because a dot product of $d$ independent unit-sized pieces has spread $\sqrt{d}$, and without that division, wider heads would produce huge scores and saturate the softmax.
 
 ## Nearest and farthest look alike
 
@@ -179,4 +179,4 @@ Vector databases face distance concentration head-on. Exact nearest-neighbour se
 
 </InTheWild>
 
-Keep these strange facts in mind. k-nearest neighbours, coming up in this module, trusts distances completely, and it's exactly where they bite. First, though, the oldest learning machine of all: <LessonLink to="linear-regression">linear and logistic regression</LessonLink>.
+Keep these strange facts in mind. Now we test them head-on in a classifier that throws away training and trusts distances completely: <LessonLink to="knn">k-Nearest Neighbours</LessonLink>.

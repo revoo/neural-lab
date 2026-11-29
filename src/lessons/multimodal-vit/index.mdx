@@ -5,9 +5,9 @@ import { questions } from './quiz'
 
 ## The problem: a transformer reads sequences, and a picture isn't one
 
-Everything in this module so far has been about sequences of tokens. A transformer takes a list of vectors, lets them attend to each other, and passes them through feed-forward networks. It doesn't care what the vectors stand for. In <LessonLink to="tokenization">the tokenisation lesson</LessonLink>, text became that list by chopping it into pieces and giving each piece a vector.
+Everything in <ModuleRef id="transformers" /> and <ModuleRef id="llms" /> has been about sequences of text tokens. A transformer takes a list of vectors, lets them attend to each other, and passes them through feed-forward networks. It doesn't care what the vectors stand for. In <LessonLink to="tokenization">the tokenisation lesson</LessonLink>, text became that list by chopping it into pieces and giving each piece a vector.
 
-A picture is a grid of pixels. <ModuleRef id="vision" /> handled grids with convolutional networks, which slide small filters across the image. For years that was simply how vision was done. So two questions: can a transformer read a picture at all? And if it can, should it?
+A picture is a grid of pixels. <ModuleRef id="vision" /> handled grids with convolutional networks, which slide small filters across the image. For years that was simply how vision was done. Before we ask neural networks to *generate* images from text prompts in this module, we need two pieces: can a transformer read a picture at all, and how do pictures and text learn to share one common space?
 
 ## Patches as tokens
 
@@ -154,4 +154,4 @@ Most of today's models that "see" combine both halves of this lesson. A vision e
 
 </InTheWild>
 
-You've now seen transformers read text, and images. Next, how a stack of transformer blocks becomes a model that writes.
+You've now seen transformers read images and align them with text. Now we flip the direction — from reading pictures to *creating* them, starting with <LessonLink to="autoencoders">Autoencoders and VAEs</LessonLink>.

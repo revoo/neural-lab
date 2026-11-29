@@ -183,4 +183,4 @@ Net speed-up is $E / (k \cdot c + 1)$. Raising acceptance $\alpha$ only pays if 
 vLLM <Src href="https://arxiv.org/abs/2309.06180" />, SGLang <Src href="https://arxiv.org/abs/2312.07104" />, and TensorRT-LLM all ship speculative decoding alongside continuous batching and paged KV caches. To avoid managing a separate draft model and shrink draft cost $c$ further, multi-token prediction heads such as **Medusa** <Src href="https://arxiv.org/abs/2401.10774" /> predict several future tokens directly from the target model’s own hidden states and verify candidate trees in parallel.
 </InTheWild>
 
-With inference and serving machinery in hand, we turn next from models that predict text to models that learn to compress and generate images and data — starting with <LessonLink to="autoencoders">Autoencoders and VAEs</LessonLink>.
+With inference and serving machinery in hand, we turn from models that predict text to models that align pictures with words and generate new images — opening <ModuleRef id="generative" /> with <LessonLink to="multimodal-vit">Vision Transformers & Multimodal Models</LessonLink>.

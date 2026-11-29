@@ -5,36 +5,13 @@ import { questions } from './quiz'
 
 In May 2015 Andrej Karpathy trained a small network on Tolstoy's *War and Peace*, one character at a time, and printed what it wrote every hundred steps. <Src href="https://karpathy.github.io/2015/05/21/rnn-effectiveness/" /> At step 100 it produced random jumbles; by step 500 it put spaces between words and spelled "we", "He" and "and"; by about step 2,000 it wrote properly spelled words, quotations and names. <Src href="https://karpathy.github.io/2015/05/21/rnn-effectiveness/" /> Reading those samples in order feels like watching something wake up.
 
-This lesson does the same with the tiny GPT you will build in <LessonLink to="tiny-gpt">the capstone</LessonLink>, but instead of reading samples and trusting an impression, we measure each step of the waking up and check it against real text. Then we look inside: at what its attention heads learn, at how it arranges its 68 characters, and at one thing a famous paper says should happen and, in a model this small, doesn't.
+Now open the checkpoints of the 29,696-parameter GPT you just built in <LessonLink to="tiny-gpt">Build and Train a Tiny GPT</LessonLink>. There, you trained it and watched the milestones go by from the outside; here, we take the lid off the training run itself. We scrub across 28 recorded checkpoints, probe what its attention heads learn, track how it arranges its 68 characters, check one famous claim from the literature that turns out *not* to happen at this scale, and finally test how few characters you need to force to steer what it writes.
 
 ## A life in 28 snapshots
 
-The model is a 2-block GPT with 29,696 parameters, trained for 2,000 steps on *Grimms' Fairy Tales*. Its training run was recorded at 28 checkpoints, spaced so the fast early changes aren't missed: four samples per checkpoint, from the same prompt with the same random seeds, so the only thing that changes between snapshots is the model.
-
-<Predict
-  question="Which of these does the model get right first: the mix of letters (lots of e, t and spaces, hardly any Q), or real words?"
-  options={[
-    'Real words first: "the" and "and" are everywhere, so it should learn them right away',
-    'The letter mix first, by hundreds of steps',
-    'Both at the same time: a word is just letters in the right order',
-  ]}
-  answer={1}
->
-
-The **letter mix** comes first, at step 77; at that point only about one "word" in seven it writes is real. Getting the frequencies right is the cheapest way to cut its loss, and the gradient always pushes hardest in the cheapest direction. Words come much later: half of what it writes is real only from step 1,668.
-
-</Predict>
+The recorded run from <LessonLink to="tiny-gpt">Build and Train a Tiny GPT</LessonLink> saved 28 checkpoints, log-spaced so the fast early shifts aren't missed, with four samples from the same prompt and random seeds at every stop. Scrub through them below to line up the sample text directly against the measured curves — and if you want to verify that nothing here is staged, press the button underneath to re-train the exact same run in your browser and compare every checkpoint bit for bit.
 
 <NoiseToLanguage />
-
-Each milestone is a statistic of the four samples crossing a line set by real passages of the tales, and it counts from the checkpoint where it is reached *and stays reached*:
-
-- **Step 77: the right mix of letters.** The gap between its letter frequencies and the book's (a KL divergence) falls to what a real 800-character passage shows.
-- **Step 464: words of the right length.** Its spaces now fall where words end, so its average word length matches the book's 3.90 letters to within what real passages vary by.
-- **Step 1,668: half its words are real.** By step 2,000, 51% are.
-- **Never: four real words in five, or six real words in a row.** Real passages never have fewer than 148 real words in a row.
-
-The button under the charts re-trains the whole run in your browser and compares every checkpoint with the record. On the CPU it matches exactly: these are not illustrations of training, they are training, and you can watch it happen again.
 
 ## What the attention heads learn
 
@@ -65,7 +42,7 @@ What the measurements show:
 - **Previous-character heads form, all four in the first block.** None is above the bar until step 599, when two are; from step 774 all four first-block heads are, and by step 2,000 they put between 23% and 27% of their attention on the previous character. The second-block heads stay near even (about 7%).
 - **No induction head forms.** Every head's induction score stays at about 0.03, the same as at step 0 and well under the bar of 0.057. The model's loss on the second copy of the letters (6.09 nats per character at the end) is no better than on the first (6.08): having seen the letters once does not help it predict them again. A repeated passage from the tales themselves gives the same answer. And its validation loss falls smoothly at every checkpoint, with no bump.
 
-So the famous story does not happen here, and we say so. Olsson and colleagues studied models trained on vastly more text than ours: half a megabyte of fairy tales and 29,696 parameters. The larger model in the capstone (348,384 parameters) grows none in its 3,000 steps either: its best induction score at any checkpoint is 0.032, and the second copy is harder for it, not easier. Whether they would appear with more data, more steps or more width is a fair question this lesson does not answer.
+So the famous story does not happen here, and we say so. Olsson and colleagues studied models trained on vastly more text than ours: half a megabyte of fairy tales and 29,696 parameters. The larger 348,384-parameter model from <LessonLink to="tiny-gpt">Build and Train a Tiny GPT</LessonLink> grows none in its 3,000 steps either: its best induction score at any checkpoint is 0.032, and the second copy is harder for it, not easier. Whether they would appear with more data, more steps or more width is a fair question this lesson does not answer.
 
 ## The map of characters
 
@@ -155,4 +132,4 @@ Researchers study real language models with exactly these tools: probing attenti
 
 </InTheWild>
 
-Now build it yourself: <LessonLink to="tiny-gpt">the capstone</LessonLink> puts every part of this model together, trains it in your browser, and asks you to ship the best one you can afford.
+You have built a tiny GPT, opened its checkpoints, and measured honestly what emerged — and what didn't. What nobody can yet fully explain is why the same recipe, made a million times bigger, starts doing things that look like reasoning. That is where the course ends: <LessonLink to="open-questions">What Nobody Understands Yet</LessonLink> in <ModuleRef id="epilogue" />.
