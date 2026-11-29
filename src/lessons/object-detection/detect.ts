@@ -129,6 +129,49 @@ export type MatchRow = {
   recall: number;
 };
 
+function computeSingleClassAp(dets: readonly Detection[], gts: readonly GroundTruth[], iouThresh: number): number {
+  if (gts.length === 0) return 0;
+  const sorted = dets.slice().sort((a, b) => b.score - a.score);
+  const matchedGt = new Set<string>();
+  const recalls: number[] = [];
+  const precisions: number[] = [];
+  let tp = 0;
+  let fp = 0;
+
+  for (const d of sorted) {
+    let bestGt: GroundTruth | null = null;
+    let bestIou = 0;
+    for (const g of gts) {
+      const ov = iou(d, g);
+      if (ov > bestIou) {
+        bestIou = ov;
+        bestGt = g;
+      }
+    }
+    const isTp = bestGt !== null && bestIou >= iouThresh && !matchedGt.has(bestGt.id);
+    if (isTp && bestGt) {
+      matchedGt.add(bestGt.id);
+      tp++;
+    } else {
+      fp++;
+    }
+    precisions.push(tp / (tp + fp));
+    recalls.push(tp / gts.length);
+  }
+
+  // All-point interpolated AP (standard Pascal VOC 2010+ / COCO envelope)
+  const mrec = [0, ...recalls, 1];
+  const mpre = [0, ...precisions, 0];
+  for (let i = mpre.length - 2; i >= 0; i--) {
+    if (mpre[i] < mpre[i + 1]) mpre[i] = mpre[i + 1];
+  }
+  let ap = 0;
+  for (let i = 1; i < mrec.length; i++) {
+    if (mrec[i] !== mrec[i - 1]) ap += (mrec[i] - mrec[i - 1]) * mpre[i];
+  }
+  return ap;
+}
+
 export function evaluateDetections(dets: readonly Detection[], gts: readonly GroundTruth[], iouThresh = 0.5) {
   const sorted = dets.slice().sort((a, b) => b.score - a.score);
   const matchedGt = new Set<string>();
@@ -166,21 +209,22 @@ export function evaluateDetections(dets: readonly Detection[], gts: readonly Gro
     });
   }
 
-  // All-point interpolated AP (standard Pascal VOC 2010+ / COCO envelope)
-  const mrec = [0, ...rows.map((r) => r.recall), 1];
-  const mpre = [0, ...rows.map((r) => r.precision), 0];
-  for (let i = mpre.length - 2; i >= 0; i--) {
-    if (mpre[i] < mpre[i + 1]) mpre[i] = mpre[i + 1];
+  // True per-class macro mAP: compute interpolated AP per ground-truth class and average equally
+  const classes = Array.from(new Set(gts.map((g) => g.cls)));
+  const perClassAp: Record<string, number> = {};
+  for (const cls of classes) {
+    perClassAp[cls] = computeSingleClassAp(
+      dets.filter((d) => d.cls === cls),
+      gts.filter((g) => g.cls === cls),
+      iouThresh,
+    );
   }
-  let ap = 0;
-  for (let i = 1; i < mrec.length; i++) {
-    if (mrec[i] !== mrec[i - 1]) ap += (mrec[i] - mrec[i - 1]) * mpre[i];
-  }
+  const ap = classes.length > 0 ? classes.reduce((s, c) => s + perClassAp[c], 0) / classes.length : 0;
 
   const finalPrec = tp + fp > 0 ? tp / (tp + fp) : 0;
   const finalRec = gts.length > 0 ? tp / gts.length : 0;
   const f1 = finalPrec + finalRec > 0 ? (2 * finalPrec * finalRec) / (finalPrec + finalRec) : 0;
-  return { tp, fp, fn: gts.length - tp, precision: finalPrec, recall: finalRec, f1, ap, rows };
+  return { tp, fp, fn: gts.length - tp, precision: finalPrec, recall: finalRec, f1, ap, perClassAp, rows };
 }
 
 export function computeCocoMap(dets: readonly Detection[], gts: readonly GroundTruth[]): number {

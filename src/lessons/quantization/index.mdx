@@ -131,9 +131,22 @@ def quantize_symmetric(weights, bits=4, group_size=None):
             reconstructed.append(q * scale)
     rmse = math.sqrt(sum((a - b) ** 2 for a, b in zip(weights, reconstructed)) / len(weights))
     return reconstructed, rmse
+
+weights = [6.5, 0.31, -0.42, 0.18, -0.27, 0.54, -0.15, 0.39,
+           -0.61, 0.22, -0.33, 0.47, -0.09, 0.28, -0.51, 0.16]
+for g in (16, 4):
+    _, err = quantize_symmetric(weights, bits=4, group_size=g)
+    print(f"INT4 group_size={g:2d} -> RMSE = {err:.4f}")
 ```
 
-Run on 15 normal weights plus one 6.5 outlier, per-tensor INT4 (`group_size=16`) gives RMSE **0.2655**, while `group_size=4` cuts it nearly in half to **0.1380** (1.9× smaller). Production quantisers like **AWQ** and **GPTQ** go one step further: they run a small calibration dataset through the model to measure *which weights actually meet large activations* and protect those exact channels.
+Running it prints:
+
+```text
+INT4 group_size=16 -> RMSE = 0.3021
+INT4 group_size= 4 -> RMSE = 0.1393
+```
+
+On those 15 normal weights plus one 6.5 outlier, per-tensor INT4 (`group_size=16`) gives RMSE **0.3021**, while `group_size=4` cuts it by more than half to **0.1393** (2.2× smaller). Production quantisers like **AWQ** and **GPTQ** go one step further: they run a small calibration dataset through the model to measure *which weights actually meet large activations* and protect those exact channels.
 
 <Misconception>
 

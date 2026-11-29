@@ -1,7 +1,7 @@
 <!-- authored-by: Gemini Antigravity -->
 # Neural Lab — V4 Comprehensive Audit Remediation & Polish Attack Plan (`AP-1` – `AP-16`)
 
-**Status:** In progress — **Wave 1 (`AP-1`–`AP-3`) & `AP-4` complete**; **Wave 2 (`AP-5`–`AP-6`) next** (tick boxes in this file and update `HANDOFF.md` + `docs/ROADMAP.md` after every finished Work Package).  
+**Status:** In progress — **Wave 1 (`AP-1`–`AP-3`) & `AP-4`–`AP-5` complete**; **`AP-6` (final Wave 2 WP) next** (tick boxes in this file and update `HANDOFF.md` + `docs/ROADMAP.md` after every finished Work Package).  
 **Purpose:** Self-contained, cold-start execution plan for an implementing coding agent to resolve every finding from the full 83-lesson Content Accuracy, Curriculum Coherence, Feynman Prose, 3Blue1Brown Visual Craft, and Curiosity Audits.  
 **Scope:** 5 Waves, **16 independently committable Work Packages (`AP-1` – `AP-16`)**.
 
@@ -39,7 +39,7 @@ Read `AGENTS.md`, `HANDOFF.md`, and `docs/STYLE_GUIDE.md` before editing a singl
   - [x] `AP-3`: Add permanent regression guardrails to `src/curriculum.test.ts` / `src/mdxHygiene.test.ts`
 - [ ] **Wave 2 — Mathematical Accuracy & Experimental Fairness**
   - [x] `AP-4`: Fix all prose/equation/quiz math & unit inaccuracies across M1–M18
-  - [ ] `AP-5`: Fix engine bugs (`q-learning` optimistic init, `object-detection` macro mAP, `quantization` runnable Python)
+  - [x] `AP-5`: Fix engine bugs (`q-learning` optimistic init, `object-detection` macro mAP, `quantization` runnable Python)
   - [ ] `AP-6`: Fix all 5 fairness & honesty breaches (`lstms-grus`, `seq2seq-attention`, `contrastive-learning`, `linear-regression`, `similarity-search`)
 - [ ] **Wave 3 — Curriculum Reordering, Prerequisite Coherence & Bridges**
   - [ ] `AP-7`: Canonical curriculum reorders (`M19`, `M12–M13`/`M17`, `M15–M16`, `M8 high-dimensions`) + `dependencies.ts` / `areas.ts` / `era` sync

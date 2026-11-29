@@ -45,10 +45,10 @@ export const questions: Question[] = [
     id: 'det.crowd-nms',
     kind: 'choice',
     concepts: ['nms'],
-    prompt: 'Two real pedestrians walk shoulder-to-shoulder with ground-truth overlap IoU = 0.53. What goes wrong if you deploy standard Hard NMS with a tight threshold of 0.40?',
+    prompt: 'Two real pedestrians walk shoulder-to-shoulder with ground-truth overlap IoU = 0.53 (and their two predicted boxes overlap at IoU = 0.55). What goes wrong if you deploy standard Hard NMS with a tight threshold of 0.40?',
     options: [
       {
-        text: 'After keeping the higher-confidence pedestrian, Hard NMS sees IoU 0.55 ≥ 0.40 and permanently deletes the second pedestrian, causing a missed detection (False Negative).',
+        text: 'After keeping the higher-confidence pedestrian, Hard NMS sees the predicted-box overlap IoU 0.55 ≥ 0.40 and permanently deletes the second pedestrian, causing a missed detection (False Negative).',
         correct: true,
         why: 'In crowded scenes you either raise the NMS IoU threshold (e.g., 0.65), switch to Soft-NMS (decaying scores instead of hard-zeroing), or use set-prediction detectors like DETR that need no NMS at all.',
       },

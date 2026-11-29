@@ -86,7 +86,7 @@ To score a detector without tying yourself to one arbitrary confidence threshold
 
 <ApCurveWidget />
 
-Notice how cleaning up our street scene with NMS lifts `AP50` from **0.917 → 1.000** and `mAP@[.50:.95]` from **0.825 → 0.900** — and raising the bar to `AP90` reveals that even clean boxes lose credit when their corners are slightly off.
+Notice how cleaning up our street scene with NMS lifts macro `mAP50` from **0.917** (`person 0.833`, `car 1.000`) to **1.000** and `mAP@[.50:.95]` from **0.825 → 0.900** — and raising the bar to `AP95` drops even the three clean boxes (`IoU 0.91–0.92`) straight to `0.000`, showing how strict COCO thresholds penalise slightly loose corners.
 
 ---
 

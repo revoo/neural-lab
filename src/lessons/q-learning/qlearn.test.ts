@@ -25,7 +25,10 @@ describe('Q-learning, Bandits & SARSA engine (q-learning)', () => {
     // Every exploration strategy dramatically beats pure greedy
     expect(byId['eps-greedy'].finalRegret).toBeCloseTo(47.0, 0);
     expect(byId['eps-decay'].finalRegret).toBeCloseTo(32.0, 0);
-    expect(byId.optimistic.finalRegret).toBeCloseTo(31.3, 0);
+    expect(byId.optimistic.bestParam).toBe(1.5);
+    expect(byId.optimistic.paramLabel).toContain('α = 0.1');
+    expect(byId.optimistic.finalRegret).toBeCloseTo(37.2, 0);
+    expect(byId.optimistic.optimalPullPct).toBeCloseTo(70.3, 0);
 
     // UCB1 wins the race with lowest regret and highest optimal-arm rate
     expect(byId.ucb1.bestParam).toBe(0.8);

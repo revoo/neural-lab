@@ -293,7 +293,7 @@ export function ApCurveWidget() {
       wide
       caption={
         <>
-          Detections are ranked by confidence and matched 1-to-1 against ground truth (a duplicate box on an already-matched car counts as a <strong>False Positive</strong>!). Raise the evaluation IoU threshold from <code>0.50</code> to <code>0.90</code> to see why COCO’s 10-threshold <strong>mAP@[.50:.95]</strong> rewards crisp box alignment, not just rough hits.
+          Detections are ranked by confidence and matched 1-to-1 against ground truth (a duplicate box on an already-matched object counts as a <strong>False Positive</strong>!). AP is computed <strong>per class</strong> (<code>person</code> and <code>car</code>) and averaged equally into macro <strong>mAP</strong>. Raise the evaluation IoU threshold from <code>0.50</code> to <code>0.95</code> to see why COCO’s 10-threshold <strong>mAP@[.50:.95]</strong> rewards crisp box alignment, not just rough hits.
         </>
       }
     >
@@ -315,6 +315,7 @@ export function ApCurveWidget() {
             { value: 0.5, label: 'AP50 (0.50)' },
             { value: 0.75, label: 'AP75 (0.75)' },
             { value: 0.9, label: 'AP90 (0.90)' },
+            { value: 0.95, label: 'AP95 (0.95)' },
           ]}
         />
       </div>
@@ -343,13 +344,19 @@ export function ApCurveWidget() {
         <div>
           <div className="readouts" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(115px, 1fr))', gap: 8, marginBottom: 10 }}>
             <div className="readout">
-              <div className="readout-label">AP @ {evalIou.toFixed(2)}</div>
+              <div className="readout-label">Macro mAP @ {evalIou.toFixed(2)}</div>
               <div className="readout-value" style={{ color: 'var(--c-a)' }}>{ev.ap.toFixed(3)}</div>
             </div>
             <div className="readout">
               <div className="readout-label">COCO mAP[.5:.95]</div>
               <div className="readout-value" style={{ color: 'var(--accent)' }}>{cocoMap.toFixed(3)}</div>
             </div>
+          </div>
+          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8, fontFamily: 'var(--mono)' }}>
+            Per-class AP @ {evalIou.toFixed(2)}:{' '}
+            {Object.entries(ev.perClassAp)
+              .map(([cls, val]) => `${cls} ${val.toFixed(3)}`)
+              .join(' · ')}
           </div>
           <div style={{ maxHeight: 165, overflowY: 'auto', border: '1px solid var(--border)', borderRadius: 6 }}>
             <table className="num-table" style={{ width: '100%', fontSize: 12 }}>

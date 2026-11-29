@@ -29,7 +29,15 @@ describe('object-detection: NMS, Soft-NMS and AP / mAP', () => {
     expect(tight.tp).toBe(2);
     expect(tight.fn).toBe(1);
     expect(tight.f1).toBeCloseTo(0.8, 3);
-    expect(tight.ap).toBeCloseTo(2 / 3, 3);
+    expect(tight.perClassAp.person).toBeCloseTo(0.5, 4);
+    expect(tight.perClassAp.car).toBeCloseTo(1.0, 4);
+    expect(tight.ap).toBeCloseTo(0.75, 4);
+
+    const raw = evaluateDetections(STREET_SCENE.dets, STREET_SCENE.gts, 0.5);
+    expect(raw.perClassAp.person).toBeCloseTo(5 / 6, 4);
+    expect(raw.perClassAp.car).toBeCloseTo(1.0, 4);
+    expect(raw.ap).toBeCloseTo(11 / 12, 4);
+    expect(computeCocoMap(STREET_SCENE.dets, STREET_SCENE.gts)).toBeCloseTo(0.825, 3);
 
     const sweet = runHardNms(STREET_SCENE.dets, 0.5, 0.4).kept;
     const sweetEv = evaluateDetections(sweet, STREET_SCENE.gts, 0.5);
@@ -37,6 +45,7 @@ describe('object-detection: NMS, Soft-NMS and AP / mAP', () => {
     expect(sweetEv.fp).toBe(0);
     expect(sweetEv.f1).toBeCloseTo(1.0, 4);
     expect(sweetEv.ap).toBeCloseTo(1.0, 4);
+    expect(evaluateDetections(sweet, STREET_SCENE.gts, 0.95).ap).toBeCloseTo(0.0, 4);
     expect(computeCocoMap(sweet, STREET_SCENE.gts)).toBeCloseTo(0.9, 3);
 
     const loose = evaluateDetections(runHardNms(STREET_SCENE.dets, 0.85, 0.4).kept, STREET_SCENE.gts, 0.5);

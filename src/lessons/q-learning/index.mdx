@@ -30,14 +30,14 @@ This is the **<Term id="exploration-exploitation">exploration–exploitation tra
 
 - **Pure greedy ($\varepsilon = 0$):** always pull whichever machine has the highest sample average so far.
 - **$\varepsilon$-greedy:** with small probability $\varepsilon$, pick a random machine; otherwise pick the current leader. (**Decaying $\varepsilon$** starts high and cools down over time.)
-- **Optimistic initialisation:** start every machine's estimate artificially high (say `Q₀ = +4`). Every time you try a machine, reality disappoints your high expectation and drops its score, automatically driving you to try every untouched machine!
+- **Optimistic initialisation:** start every machine's estimate artificially high (say `Q₀ = +1.5` to `+5`, paired with a constant step size `α = 0.1`, per Sutton & Barto §2.6, so the initial optimism decays gradually across several pulls instead of being erased on pull 1 by `1/N`). Every time you try a suboptimal machine, reality disappoints your high expectation and drops its score, automatically driving you to explore untouched arms!
 - **UCB1 (Upper Confidence Bound):** pick the machine maximising $\hat Q(a) + c\sqrt{\ln t / N(a)}$ — sample average *plus* an uncertainty bonus that shrinks as you collect more pulls $N(a)$.
 
 Below, every strategy gets its own grid-searched best hyperparameter across **40 fixed seeds × 200 pulls** — and you can switch tabs to pull the 5 noisy machines by hand for 25 turns yourself.
 
 <BanditExplorer />
 
-Look at the honest gap in cumulative regret (how much reward each strategy left on the table compared to an oracle pulling the best machine every time): **Pure greedy** suffers **`94.9`** regret because it locks onto the true best arm only **29.8%** of the time. Even simple **$\varepsilon$-greedy** cuts regret in half (`47.0`), **decaying $\varepsilon$** (`32.0`) and **optimistic initialisation** (`31.3`) tie tightly, and **UCB1** wins decisively at **`20.2`** regret (**82.5%** optimal pulls) because it focuses its curiosity on genuinely uncertain arms rather than wasting random pulls on obvious losers.
+Look at the honest gap in cumulative regret (how much reward each strategy left on the table compared to an oracle pulling the best machine every time): **Pure greedy** suffers **`94.9`** regret because it locks onto the true best arm only **29.8%** of the time. Even simple **$\varepsilon$-greedy** cuts regret in half (`47.0`), **optimistic initialisation** (`Q₀ = 1.5, α = 0.1`) improves further to **`37.2`** (**70.3%** optimal pulls), **decaying $\varepsilon$** reaches **`32.0`**, and **UCB1** wins decisively at **`20.2`** regret (**82.5%** optimal pulls) because it focuses its curiosity on genuinely uncertain arms rather than wasting random pulls on obvious losers.
 
 ## From states $V(s)$ to state–action pairs $Q(s, a)$
 
@@ -85,7 +85,7 @@ Its closest cousin, **<Term id="sarsa">SARSA</Term>** (State–Action–Reward�
 
 </Eq>
 
-Does swapping one term actually change how the agent behaves? Test your prediction on Sutton & Barto's famous **Cliff Walking** grid: Start `S` at bottom-left, Goal `G` at bottom-right, `−1` per step, and six cliff squares along the bottom row that hit you with **`−50`** and throw you straight back to Start. Both agents must keep **$\varepsilon = 0.10$** exploration on throughout training.
+Does swapping one term actually change how the agent behaves? Test your prediction on Sutton & Barto's famous **Cliff Walking** grid: Start `S` at bottom-left, Goal `G` at bottom-right (paying `0.0` on arrival), `−1` per non-terminal step, and six cliff squares along the bottom row that hit you with **`−50`** and throw you straight back to Start. Both agents must keep **$\varepsilon = 0.10$** exploration on throughout training.
 
 <Predict
   question="After 400 training episodes with ε = 0.10 on Cliff Walking, which agent earns higher average ONLINE reward during training, and why?"
@@ -191,6 +191,8 @@ Running it prints:
 qlearning  -> mean online return (ep 161-400, 20 seeds): -20.46
 sarsa      -> mean online return (ep 161-400, 20 seeds): -14.34
 ```
+
+*(Why do Python's numbers `−20.46` / `−14.34` differ slightly from the browser widget's `−19.9` / `−14.5`? Python's Mersenne Twister `random.Random` draws different random exploration sequences from our JavaScript seeded PRNG — the ~5–6-point SARSA advantage is identical in both. Note also that stepping onto the Goal square pays `0.0`, while every non-terminal step pays `−1.0`, so the shortest 9-step cliff-edge path totals `−8.0`.)*
 
 <Misconception>
 

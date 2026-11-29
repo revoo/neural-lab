@@ -65,6 +65,12 @@ describe('outlier quantisation catastrophe and group-wise rescue', () => {
     expect(int8Tensor.normalZeros).toBe(0);
     expect(int8Tensor.rmse).toBeCloseTo(0.0153, 4);
   });
+
+  it('pins the exact RMSEs quoted for the runnable Python snippet driver array', () => {
+    const w = [6.5, 0.31, -0.42, 0.18, -0.27, 0.54, -0.15, 0.39, -0.61, 0.22, -0.33, 0.47, -0.09, 0.28, -0.51, 0.16];
+    expect(quantizeIntSymmetric(w, 4, 16).rmse).toBeCloseTo(0.3021, 4);
+    expect(quantizeIntSymmetric(w, 4, 4).rmse).toBeCloseTo(0.1393, 4);
+  });
 });
 
 describe('mixed-precision QuantLab (exhaustive 625-config search)', () => {

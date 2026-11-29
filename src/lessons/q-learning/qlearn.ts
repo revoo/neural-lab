@@ -86,7 +86,13 @@ function runBanditEpisode(
 
     const r = rng.normal(BANDIT_MEANS[arm], 1.0);
     N[arm]++;
-    Q[arm] += (r - Q[arm]) / N[arm];
+    if (algo === 'optimistic') {
+      // Sutton & Barto §2.6: optimistic initial values require a constant step size α
+      // so Q₀ decays gradually across pulls rather than being erased on pull 1 by 1/N.
+      Q[arm] += 0.1 * (r - Q[arm]);
+    } else {
+      Q[arm] += (r - Q[arm]) / N[arm];
+    }
     rewards[t] = r;
     optimalFlags[t] = arm === BANDIT_OPTIMAL_ARM ? 1 : 0;
   }
@@ -136,7 +142,7 @@ export function runFairBanditRace(steps = 200, numSeeds = 40): BanditAlgoSummary
     { id: 'greedy', label: 'Pure greedy (ε=0)', grid: [0], fmt: () => 'ε = 0' },
     { id: 'eps-greedy', label: 'ε-greedy', grid: [0.02, 0.05, 0.1, 0.15, 0.2, 0.3], fmt: (p) => `ε = ${p}` },
     { id: 'eps-decay', label: 'Decaying ε', grid: [5, 10, 20, 40, 80], fmt: (p) => `τ = ${p}` },
-    { id: 'optimistic', label: 'Optimistic init', grid: [1.5, 2.0, 3.0, 4.0, 5.0], fmt: (p) => `Q₀ = ${p}` },
+    { id: 'optimistic', label: 'Optimistic init', grid: [1.5, 2.0, 3.0, 4.0, 5.0], fmt: (p) => `Q₀ = ${p}, α = 0.1` },
     { id: 'ucb1', label: 'UCB1', grid: [0.3, 0.5, 0.8, 1.0, 1.4, 2.0], fmt: (p) => `c = ${p}` },
   ];
 
