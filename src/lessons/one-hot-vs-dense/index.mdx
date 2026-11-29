@@ -2,38 +2,46 @@
 import { OrthogonalityWidget, LookupEquivalenceWidget, SynonymTransferWidget, RepresentationLab } from './Widgets';
 import { questions } from './quiz';
 
-Neural networks only speak one language: floating-point vectors. Images already arrived as pixel numbers. Audio arrives as pressure waves.
+Neural networks speak only one language: lists of floating-point numbers. Images arrive naturally as pixel brightnesses, and audio arrives as pressure waves.
 
-What about **discrete symbols** — words like `"kitten"` and `"espresso"`, user IDs, product SKUs, or musical notes? There is no ruler that tells you how many millimetres `"kitten"` is!
+What about **discrete symbols** — words like `"kitten"` and `"espresso"`, user IDs, product SKUs, or musical notes? There is no physical ruler that tells you how many millimetres `"kitten"` is.
 
-Historically, engineers tried two naive shortcuts before discovering **<Term id="embedding">dense embeddings</Term>**:
+Before **<Term id="embedding">dense embeddings</Term>** became standard, engineers tried two obvious shortcuts — and both broke down immediately:
 
-1. **Scalar integer IDs (`cat = 0, car = 1, dog = 2, bus = 3`):** tiny in memory, catastrophic in geometry — because feeding raw integers into a network tells it that `dog` is literally `2 × car` and halfway between `car` and `bus`!
-2. **<Term id="one-hot-encoding">One-hot vectors</Term>:** give every symbol in a vocabulary of size $V$ its own private coordinate axis (`cat = [1,0,0,…]`, `kitten = [0,1,0,…]`). No fake ordering!
+1. **Plain integer IDs (`cat = 0, car = 1, dog = 2, bus = 3`):** tiny in memory, but catastrophic in geometry. Feeding raw integers into a linear layer tells the network that `dog` is literally `2 × car` and sits halfway between `car` and `bus`.
+2. **<Term id="one-hot-encoding">One-hot vectors</Term>:** give every word in a vocabulary of size $V$ its own dedicated coordinate axis (`cat = [1,0,0,…]`, `kitten = [0,1,0,…]`). That gets rid of fake ordering, yet it introduces a subtler curse.
 
-Wait — what geometric price does one-hot pay?
+## The orthogonality curse
 
----
+Every distinct pair of one-hot vectors lives on completely separate axes. Their dot product is always `0`, their cosine similarity is always `0.000`, and their Euclidean distance is always $\sqrt{2} \approx 1.414$.
 
-## 1. The orthogonality curse
+To a one-hot representation, `"cat"` is just as unrelated to `"kitten"` (`0.000`) as it is to `"car"` or `"espresso"`.
 
-Every distinct pair of one-hot vectors lives on completely separate axes. Their dot product is **always `0`**, their cosine similarity is **always `0.000`**, and their Euclidean distance is **always $\sqrt{2} \approx 1.414$**.
+<Analogy title="An old telephone switchboard vs GPS coordinates">
 
-To a one-hot representation, `"cat"` has the **exact same similarity (`0.000`)** to `"kitten"` as it has to `"car"` or `"espresso"`!
+A **one-hot encoding** works like a vintage telephone switchboard with 50,000 separate sockets: `"cat"` is socket 14, `"kitten"` is socket 3,891, and `"car"` is socket 22,004. The switchboard never lets two sockets share a wire, so learning something about `"cat"` teaches the operator nothing about `"kitten"`.
 
-Now compress all 8 words down from 8 sparse binary axes into **3 dense real-valued coordinates** — say `[animal-ness, compactness, wheeled-ness]`. Suddenly every word becomes a point in a shared semantic landscape where similar meanings point in the same direction (`cos(cat, kitten) = +0.996`, `cos(cat, dog) = +0.971`, `cos(car, truck) = +0.931`, `cos(cat, car) = −0.923`).
+A **dense embedding** replaces the switchboard with **GPS coordinates** in a shared map of meaning. Now `"cat"` and `"kitten"` sit on the same street corner, `"dog"` sits one block over, and `"car"` lives across town in the vehicle district. Anything a model learns about one neighbourhood transfers immediately to every word living nearby.
 
-Flip the toggle below and click any pair of words.
+</Analogy>
+
+Compress all 8 words below from 8 sparse binary axes into **3 dense real-valued coordinates** — say `[animal-ness, compactness, wheeled-ness]`. Suddenly similar meanings point in nearly the same direction (`cos(cat, kitten) = +0.996`, `cos(cat, dog) = +0.971`, `cos(car, truck) = +0.931`, `cos(cat, car) = −0.923`).
+
+Flip the toggle below and click any pair of words to compare both worlds.
 
 <OrthogonalityWidget />
 
 <Callout kind="note" title="Words, or pieces of words?">
-This module treats every word as one item, because it keeps the pictures simple. Real language models first chop text into sub-word pieces called **tokens**: GPT-4's tokeniser splits "strawberry" into three of them (`str`, `aw`, `berry`). How that chopping works is the subject of <LessonLink to="tokenization">Tokenization & Byte-Pair Encoding</LessonLink>, at the start of <ModuleRef id="transformers" />. Everything here carries over unchanged: a token gets its vector exactly the way a word does.
+This module treats every word as one item, because it keeps the pictures simple. Real language models first chop text into sub-word pieces called **tokens**: GPT-4's tokeniser splits "strawberry" into three of them (`str`, `aw`, `berry`). How that chopping works is the subject of <LessonLink to="tokenization">Tokenization &amp; Byte-Pair Encoding</LessonLink>, at the start of <ModuleRef id="transformers" />. Everything here carries over unchanged: a token gets its vector the exact same way a word does.
 </Callout>
 
----
+<Misconception title="Real embedding axes do not have neat human labels">
 
-## 2. An embedding layer is just `E[token_id]`
+Our 3D toy example labelled its axes `[animal-ness, compactness, wheeled-ness]` so you can read them at a glance. Real learned embeddings almost never line up cleanly with individual axes. As you saw in <LessonLink to="high-dimensions">High-Dimensional Geometry</LessonLink>, a high-dimensional space can pack far more nearly perpendicular directions than it has coordinates (**superposition**). In a trained 4,096-dimensional LLM embedding table, concepts like "royalty", "plurality", or "French" live as tilted directions cutting across many coordinates at once — not as single labelled columns.
+
+</Misconception>
+
+## An embedding layer is just `E[token_id]`
 
 Suppose you take a one-hot row vector $\ca{e_i^\top} \in \mathbb{R}^{1 \times V}$ and multiply it by a learnable weight matrix $\cb{E} \in \mathbb{R}^{V \times d}$ (called the **<Term id="embedding-table">embedding table</Term>**):
 
@@ -46,30 +54,28 @@ Suppose you take a one-hot row vector $\ca{e_i^\top} \in \mathbb{R}^{1 \times V}
   - $\cb{E} \in \mathbb{R}^{V \times d}$ — learnable **embedding matrix** storing one dense row per symbol
 </Eq>
 
-Because $V - 1$ entries of $\ca{e_i^\top}$ are zero, doing an actual matrix multiply wastes $(V - 1)/V$ of its work! On Llama-3 8B (`V = 128,256, d = 4,096`), a naive matmul burns **1.05 billion FLOPs per token**, of which **99.9992%** multiply by zero. So PyTorch’s `nn.Embedding(V, d)` simply indexes row `E[i]` in $O(1)$ time — returning the **exact same vector** (`max error = 0.0`) — and during backpropagation routes the gradient straight back to row `i` alone!
+Because $V - 1$ entries of $\ca{e_i^\top}$ are zero, running an actual matrix multiplication wastes $(V - 1)/V$ of its work. On Llama-3 8B (`V = 128,256, d = 4,096`), a literal matrix multiply burns **1.05 billion FLOPs per token**, of which **99.9992%** multiply by zero. So PyTorch's `nn.Embedding(V, d)` simply indexes row `E[i]` in $O(1)$ time — returning the exact same vector (`max error = 0.0`) — and during backpropagation sends the gradient straight back to row `i` alone.
 
 <LookupEquivalenceWidget />
 
-Notice also how huge an embedding table can grow: Llama-3 8B’s token embedding table alone holds **525.3 million parameters** (**1,002 MiB** in FP16 — a full gigabyte before a single Transformer layer even runs!).
+Notice also how large an embedding table grows when both $V$ and $d$ are big: Llama-3 8B's token embedding table alone holds **525.3 million parameters** (**1,002 MiB** in FP16 — nearly a full gigabyte of VRAM before the first Transformer layer runs).
 
----
+## Why dense vectors generalise to unseen words
 
-## 3. Why dense vectors generalise to unseen words
+Here is the real payoff of putting similar meanings close together in $\mathbb{R}^d$.
 
-Here is the real payoff of putting similar meanings near each other in $\mathbb{R}^d$.
-
-Train a simple logistic classifier on just **8 known nouns** (`cat, car, dog, bus, bird, train, horse, boat`) to separate **Living** from **Vehicle**. Now test it zero-shot on **6 brand-new nouns** it *never* saw during training (`kitten, truck, puppy, tram, robin, ferry`).
+Train a tiny logistic classifier on just **8 known nouns** (`cat, car, dog, bus, bird, train, horse, boat`) to separate **Living** from **Vehicle**. Then test it zero-shot on **6 brand-new nouns** it *never* saw during training (`kitten, truck, puppy, tram, robin, ferry`).
 
 <Predict
   question="All three encodings train on the exact same 8 nouns. How does each one score on the 6 UNSEEN synonyms?"
   options={[
     'One-Hot hits 100% because it has the most dimensions (14D).',
-    'One-Hot memorises the 8 seen nouns (100% train) then guesses blindly (50%) on unseen IDs; Scalar ID fails both (50%); Dense 2D transfers immediately to 100%!',
+    'One-Hot memorises the 8 seen nouns (100% train) then guesses blindly (50%) on unseen IDs; Scalar ID fails both (50%); Dense 2D transfers immediately to 100%.',
     'Scalar ID wins because it only has 2 parameters and cannot overfit.',
   ]}
   answer={1}
 >
-  Under One-Hot, the weight columns for `kitten` through `ferry` were multiplied by `0` on every training example, so they stayed frozen at `0` (`P = 0.50` — coin flip!). Under Dense 2D, `kitten` already sits right beside `cat` (`cos = 0.996`), so the boundary learned from `cat` classifies `kitten` with **100.0%** accuracy!
+  Under One-Hot, the weight columns for `kitten` through `ferry` were multiplied by `0` on every training example, so they stayed frozen at `0` (`P = 0.50` — pure coin flip). Under Dense 2D, `kitten` already sits right beside `cat` (`cos = 0.996`), so the boundary learned from `cat` classifies `kitten` with **100.0%** accuracy.
 </Predict>
 
 Test all four encodings live below.
@@ -77,36 +83,38 @@ Test all four encodings live below.
 <SynonymTransferWidget />
 
 <Callout kind="note" title="Wait — where do those dense coordinates come from?">
-  In this lesson we handed the classifier clean pretrained coordinates to prove *why* geometry beats sparsity. Nobody types 768 coordinates for 50,000 words by hand! In <LessonLink to="word-embeddings">**Word Embeddings**</LessonLink>, we will train an embedding table completely from scratch from raw unlabelled text so the geometry emerges by itself.
+  In this lesson we handed the classifier clean pretrained coordinates to show *why* geometry beats sparsity. Nobody types 768 coordinates for 50,000 words by hand. In <LessonLink to="word-embeddings">Word Embeddings</LessonLink>, we will train an embedding table from scratch on raw unlabelled text so the geometry organises itself.
 </Callout>
 
----
+## Lab: Choose & Size the Representation
 
-## 4. Lab: Choose & Size the Representation
+<LabJob>You are shipping ML models across two very different constraints: an on-device keyboard with an 8 MiB RAM cap for 50,000 tokens, and a recommender handling 100,000 product SKUs. Inspect why sparse IDs freeze unseen weights, pack maximum vector width into 8-bit integer storage, and factor high-cardinality inputs through an embedding bottleneck.</LabJob>
 
-<LabJob>You are shipping ML models across two very different constraints: an on-device keyboard with an 8 MiB RAM cap for 50,000 tokens, and a recommender handling 100,000 product SKUs. Inspect why sparse IDs freeze unseen weights, pack maximum vector width into INT8, and factor high-cardinality inputs through an embedding bottleneck.</LabJob>
-
-Solve three real representation-engineering briefs and inspect the weights, boundaries, and memory layouts live.
+Solve three representation-engineering briefs and inspect the weights, decision boundaries, and memory layouts live.
 
 <RepresentationLab />
 
-<Deeper title="Exhaustive lab takeaways">
-  - **Brief 1 (Zero-shot transfer):** One-Hot (`15` params) and Scalar ID (`2` params) both stall at **50.0%** unseen accuracy. **`Dense 2D`** (`3` params) and `Dense 4D` (`5` params) both hit **100.0%** (`2/4` pass; fewest = **3 params**).
-  - **Brief 2 (Edge keyboard RAM ≤ 8.0 MiB, `V = 50,000, d ≥ 64`):** `d = 128` in FP16 takes `12.207 MiB` (FAIL), whereas **`d = 128` in INT8** fits cleanly in **6.104 MiB** — doubling vector capacity over `d = 64` FP16 (`6.104 MiB`) inside the exact same RAM cap (`3/12` pass).
-  - **Brief 3 (`100,000` SKU IDs → `128`-unit MLP):** Direct One-Hot burns **12.800M** parameters. Bottlenecking through **`Embedding(100,000, 16) → Linear(16, 128)`** drops that to **1.602M** — **8.0× smaller** while letting similar SKUs share representations (`2/5` pass).
+<Deeper title="Debrief: what the three representation briefs show" tag="Spoiler">
+
+Each brief highlights one side of the representation trade-off — geometry, byte width, and parameter factoring:
+
+- **Brief 1 (Zero-shot transfer):** One-Hot (`15` params) and Scalar ID (`2` params) both stall at **50.0%** unseen accuracy because unseen switches never receive gradients. **`Dense 2D`** (`3` params) and `Dense 4D` (`5` params) both hit **100.0%** (`2/4` pass; fewest = **3 params**).
+- **Brief 2 (Edge keyboard RAM ≤ 8.0 MiB, `V = 50,000, d ≥ 64`):** `d = 128` in 16-bit FP16 takes `12.207 MiB` (over budget), whereas **`d = 128` in 8-bit INT8** (one byte per entry) fits cleanly in **6.104 MiB** — doubling vector width over `d = 64` FP16 (`6.104 MiB`) inside the exact same RAM cap (`3/12` pass).
+- **Brief 3 (`100,000` SKU IDs → `128`-unit MLP):** Wiring One-Hot directly into the first dense layer burns **12.800M** parameters. Bottlenecking through **`Embedding(100,000, 16) → Linear(16, 128)`** drops that to **1.602M** — **8.0× smaller** while letting similar SKUs share learned structure (`2/5` pass).
+
 </Deeper>
 
 <ForReal>
 
-Large recommendation systems (such as Meta's DLRM) and modern LLMs spend a surprising share of total RAM on `nn.Embedding` lookup tables: a table of 100 million user or item IDs at `d = 64` in FP32 occupies over 23 GiB before a single dense layer runs. Production stacks routinely store embedding tables in FP16 or INT8 (via `torch.ao.quantization` or `bitsandbytes`), use hashing tricks for tail IDs, and often **tie** the input token embedding matrix to the final language-model output head to cut parameters in half.
+Large recommendation systems (such as Meta's DLRM) and modern LLMs spend a surprising share of total RAM on `nn.Embedding` lookup tables: a table of 100 million user or item IDs at `d = 64` in FP32 occupies over 23 GiB before a single dense layer runs. Production stacks store large tables in 16-bit or 8-bit formats (a compression family we explore fully in <LessonLink to="quantization">Floating-Point Formats &amp; Quantisation</LessonLink>), hash rare tail IDs into shared buckets, and frequently **tie** the input token embedding matrix to the final language-model output head to cut parameters in half.
 
 </ForReal>
 
 <HistoryCard id="one-hot-vs-dense" />
 
----
+## In code
 
-## 5. Verifying `e_iᵀ E == E[i]` in 10 lines of NumPy
+Verifying that multiplying a one-hot vector by `E` returns the exact same numbers as indexing `E[tok]` takes ten lines of NumPy:
 
 ```python
 import numpy as np
@@ -129,10 +137,23 @@ print(f"Table params: {E.size:,} | FP16 size: {E.size * 2 / 1024**2:.2f} MiB")
 # Table params: 38,597,376 | FP16 size: 73.62 MiB
 ```
 
----
-
 ## Check your understanding
 
 <Quiz questions={questions} />
+
+<Takeaways>
+
+- Raw integer IDs invent bogus ordering between categories; **one-hot vectors** remove ordering but make every pair perpendicular (`cos = 0`), blocking transfer to unseen synonyms.
+- **Dense embeddings** place symbols in a shared geometry where similar meanings point in similar directions, letting a 3-parameter linear classifier transfer zero-shot to unseen words (`100.0%`).
+- An embedding layer `nn.Embedding(V, d)` is mathematically identical to one-hot matrix multiplication $e_i^\top E$, computed in $O(1)$ time via row lookup `E[i]`.
+- Large vocabularies make embedding tables expensive in RAM (`V × d × bytes`); factoring high-cardinality IDs through a low-dimensional embedding bottleneck cuts parameters dramatically.
+
+</Takeaways>
+
+<InTheWild>
+
+Every modern transformer opens with one giant lookup table `E[token_id]`, and the same trick powers e-commerce, streaming, and ad-ranking engines: before a recommender scores a video or song, it looks up dense vectors for the user ID, creator ID, and item ID so new combinations of familiar tastes generalise immediately.
+
+</InTheWild>
 
 Nobody types 768 coordinates for 50,000 words by hand. Next, watch a dense embedding space emerge automatically from raw unlabelled text in <LessonLink to="word-embeddings">Word Embeddings</LessonLink>.
