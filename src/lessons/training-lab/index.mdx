@@ -12,7 +12,7 @@ Look back at what you've built up, one lesson at a time:
 | depth and width | decide how much the network can express, and at what cost | <LessonLink to="depth-and-width">depth and width</LessonLink> |
 | cross-entropy | measures how wrong each prediction is | <LessonLink to="loss-functions">loss functions</LessonLink> |
 | mini-batches | estimate the loss's slope cheaply | <LessonLink to="sgd-minibatch">SGD</LessonLink> |
-| optimizers | turn those slopes into good steps | <LessonLink to="optimizers">momentum and Adam</LessonLink> |
+| optimisers | turn those slopes into good steps | <LessonLink to="optimizers">momentum and Adam</LessonLink> |
 | backpropagation | computes every weight's slope at once | <LessonLink to="backpropagation">backpropagation</LessonLink> |
 
 Until now, each lesson isolated one piece and held the others still. Real training doesn't work that way: everything interacts. The step size that works for one architecture wrecks another; the right inputs can make a hard problem trivial; a network can look perfect on its training data and be useless on anything new.
@@ -29,7 +29,7 @@ A quick orientation:
 - **Inputs:** which numbers the network receives about each point. Normally just its coordinates, x and y, but you can also hand it ready-made combinations like x² or x·y. Each input's little map shows what it looks like across the plane.
 - **Network** (middle): add layers and neurons. Each neuron shows a live map of its own output, so you can watch the hidden layers build their features as training runs.
 - **Output** (right): the background is the network's current prediction everywhere; the numbers are its loss and accuracy on the training and test points.
-- **Settings** (below): activation, optimizer, step size, batch size, weight decay (L2) and the random start.
+- **Settings** (below): activation, optimiser, step size, batch size, weight decay (L2) and the random start.
 
 *(Quick warm-up: pick **Custom (paint)**, click **Seed starter**, and press **Train** — then drop a single wrong-coloured outlier dot right inside the opposite cluster and re-train to watch how hard a big network bends its boundary to chase one bad label.)*
 
@@ -148,7 +148,7 @@ Every line maps to a control in the lab: the `Sequential` is the network column,
 
 <Takeaways>
 
-- Training is the interaction of every piece at once: **data, inputs, architecture, loss, optimizer, step size, batch size and random start**. Change one and the best value of the others can move.
+- Training is the interaction of every piece at once: **data, inputs, architecture, loss, optimiser, step size, batch size and random start**. Change one and the best value of the others can move.
 - The **right inputs** can make a hard problem trivial; **hidden layers** learn such features automatically.
 - A network being able to **represent** a solution doesn't mean training will **find** it. Bigger networks are often used because they're easier to train.
 - Bad settings don't always explode. A step size that's too big can also **saturate** neurons and freeze training silently.

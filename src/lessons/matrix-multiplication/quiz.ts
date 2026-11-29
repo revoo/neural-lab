@@ -34,7 +34,7 @@ export const questions: Question[] = [
   {
     id: 'matmul.order',
     kind: 'choice',
-    concepts: ['composition'],
+    concepts: ['matrix-multiplication', 'linear-transformation'],
     prompt: 'In code, `y = A @ (B @ x)`. Which transformation is applied to `x` first, and what single matrix does the same job?',
     options: [
       { text: 'B first; the single matrix is `A @ B`.', correct: true, why: 'Parentheses make B act first, then A. Because matrix multiplication is associative, $A(B\\mathbf{x}) = (AB)\\mathbf{x}$: the product $AB$ is one matrix that performs “B then A”. Read matrix products right to left.' },
@@ -58,7 +58,7 @@ export const questions: Question[] = [
   {
     id: 'matmul.flops',
     kind: 'numeric',
-    concepts: ['complexity'],
+    concepts: ['matrix-multiplication'],
     make: (r) => {
       const n = [2, 4, 10][r.int(3)];
       const k = [3, 5, 100][r.int(3)];

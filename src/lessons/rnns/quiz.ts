@@ -5,6 +5,7 @@ export const questions: Question[] = [
   {
     id: 'rnn-weight-sharing',
     kind: 'choice',
+    concepts: ['rnn', 'bptt'],
     prompt: 'When we “unroll” a single-layer RNN across T = 50 time steps, how does it compare to a 50-layer feed-forward network?',
     options: [
       {
@@ -25,6 +26,8 @@ export const questions: Question[] = [
   {
     id: 'rnn-spectral-radius',
     kind: 'numeric',
+    concepts: ['rnn', 'vanishing-gradients'],
+    tolerance: 0.001,
     make: (rng) => {
       const choices = [
         { rho: 0.8, steps: 10 },
@@ -37,7 +40,6 @@ export const questions: Question[] = [
       return {
         prompt: `In a linear 1D recurrent chain h_t = w·h_{t−1} with w = ${c.rho}, what is the exact sensitivity |∂h_T / ∂h_{T−${c.steps}}| across ${c.steps} steps? (Round to 4 decimal places.)`,
         answer: ans,
-        tolerance: Math.max(0.002, ans * 0.02),
         explain: `Each step backwards multiplies the gradient by w = ${c.rho}, so across ${c.steps} steps the multiplier is ${c.rho}^${c.steps} = ${ans}.`,
       };
     },
@@ -45,6 +47,7 @@ export const questions: Question[] = [
   {
     id: 'rnn-clipping-what-it-fixes',
     kind: 'choice',
+    concepts: ['gradient-clipping', 'vanishing-gradients'],
     prompt: 'Gradient-norm clipping caps ‖g‖₂ at a threshold c (scaling g ← g · c / ‖g‖₂ whenever ‖g‖₂ > c). Which problem does it fix — and which does it NOT fix?',
     options: [
       {
@@ -65,6 +68,7 @@ export const questions: Question[] = [
   {
     id: 'rnn-tbptt-blindspot',
     kind: 'choice',
+    concepts: ['bptt', 'hidden-state'],
     prompt: 'You train an RNN with Truncated BPTT horizon K = 5 on a task where the answer at step t = 12 depends purely on the token at step t = 0. What happens to the gradient reaching step t = 0?',
     options: [
       {

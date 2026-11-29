@@ -131,7 +131,7 @@ Hand-picked merges can't do better here either: a beam search over non-greedy me
 
 <ForReal>
 
-Every production language model ships a tokenizer built this way, and its vocabulary size is a design decision with the same trade-off: GPT-2 used about 50,000 tokens and later models use 100,000 to 200,000. Libraries such as OpenAI's `tiktoken` and Hugging Face `tokenizers` train and apply byte-level BPE in a few lines, and the quirks you saw (a word split differently by a leading space, rare words in many pieces) show up in real model behaviour.
+Every production language model ships a tokeniser built this way, and its vocabulary size is a design decision with the same trade-off: GPT-2 used about 50,000 tokens and later models use 100,000 to 200,000. Libraries such as OpenAI's `tiktoken` and Hugging Face `tokenizers` train and apply byte-level BPE in a few lines, and the quirks you saw (a word split differently by a leading space, rare words in many pieces) show up in real model behaviour.
 
 </ForReal>
 

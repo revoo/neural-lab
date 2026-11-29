@@ -9,10 +9,19 @@ import { useFramePlayer } from '../../components/motion';
 export const SHRINK_FRAMES = 60;
 export const shrinkLogH = (i: number) => (-3 * i) / SHRINK_FRAMES;
 
-type Fn = { label: string; tex: string; dtex: string; f: (x: number) => number; df: (x: number) => number; y: [number, number] };
+type Fn = {
+  label: string;
+  tex: string;
+  dtex: string;
+  f: (x: number) => number;
+  df: (x: number) => number;
+  x?: [number, number];
+  y: [number, number];
+  dy?: [number, number];
+};
 
 export const FUNCTIONS: Record<string, Fn> = {
-  square: { label: 'x²', tex: 'f(x) = x^2', dtex: "f'(x) = 2x", f: (x) => x * x, df: (x) => 2 * x, y: [-2, 8] },
+  square: { label: 'x²', tex: 'f(x) = x^2', dtex: "f'(x) = 2x", f: (x) => x * x, df: (x) => 2 * x, x: [-3.5, 3.5], y: [-2, 10.5], dy: [-7, 7] },
   cubic: { label: 'x³ − 3x', tex: 'f(x) = x^3 - 3x', dtex: "f'(x) = 3x^2 - 3", f: (x) => x ** 3 - 3 * x, df: (x) => 3 * x * x - 3, y: [-5, 5] },
   sine: { label: 'sin x', tex: 'f(x) = \\sin x', dtex: "f'(x) = \\cos x", f: Math.sin, df: Math.cos, y: [-2.5, 2.5] },
   bumpy: {
@@ -48,9 +57,12 @@ export function TangentExplorer() {
   const slope = fn.df(x0);
   const err = Math.abs(secant - slope);
 
-  const span = 3 / zoom;
-  const xd: [number, number] = zoom === 1 ? [-3, 3] : [x0 - span, x0 + span];
-  const yd: [number, number] = zoom === 1 ? fn.y : [y0 - span * ((fn.y[1] - fn.y[0]) / 6), y0 + span * ((fn.y[1] - fn.y[0]) / 6)];
+  const baseX: [number, number] = fn.x ?? [-3, 3];
+  const baseDy: [number, number] = fn.dy ?? [-4, 4];
+  const xSpan = baseX[1] - baseX[0];
+  const span = (xSpan / 2) / zoom;
+  const xd: [number, number] = zoom === 1 ? baseX : [x0 - span, x0 + span];
+  const yd: [number, number] = zoom === 1 ? fn.y : [y0 - span * ((fn.y[1] - fn.y[0]) / xSpan), y0 + span * ((fn.y[1] - fn.y[0]) / xSpan)];
   const L = 100;
 
   const kink = key === 'relu' && Math.abs(x0) < 0.01;
@@ -119,10 +131,10 @@ export function TangentExplorer() {
           {showDeriv && zoom === 1 && (
             <>
               <div className="field-label" style={{ marginTop: 8 }}>The slope at every point — the derivative f′(x)</div>
-              <Plot x={xd} y={[-4, 4]} width={460} height={150} ariaLabel="Derivative curve">
+              <Plot x={xd} y={baseDy} width={460} height={150} ariaLabel="Derivative curve">
                 <FnPath f={fn.df} color="var(--c-c)" width={2.5} samples={600} />
-                <Seg from={[x0, -4]} to={[x0, 4]} dash="3 3" />
-                <Handle x={x0} y={Math.max(-4, Math.min(4, slope))} onDrag={(x) => setX0(Math.round(x * 100) / 100)} color="var(--c-c)" r={6} label="same point on the derivative curve" />
+                <Seg from={[x0, baseDy[0]]} to={[x0, baseDy[1]]} dash="3 3" />
+                <Handle x={x0} y={Math.max(baseDy[0], Math.min(baseDy[1], slope))} onDrag={(x) => setX0(Math.round(x * 100) / 100)} color="var(--c-c)" r={6} label="same point on the derivative curve" />
               </Plot>
             </>
           )}

@@ -33,7 +33,7 @@ export const questions: Question[] = [
   {
     id: 'dot.scale-b',
     kind: 'choice',
-    concepts: ['dot-product', 'scaling'],
+    concepts: ['dot-product', 'scalar'],
     prompt: 'You keep $\\mathbf{a}$ fixed and replace $\\mathbf{b}$ with $3\\mathbf{b}$ (same direction, three times as long). What happens to $\\mathbf{a} \\cdot \\mathbf{b}$?',
     options: [
       { text: 'It triples.', correct: true, why: 'Every product $a_i b_i$ becomes $a_i (3 b_i) = 3 a_i b_i$, so the sum triples too. Geometrically: the angle is unchanged, but $\\|\\mathbf{b}\\|$ is three times bigger.' },

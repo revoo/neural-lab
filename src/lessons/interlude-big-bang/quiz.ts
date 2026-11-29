@@ -5,7 +5,7 @@ export const questions: Question[] = [
   {
     id: 'interlude-big-bang.ingredients',
     kind: 'choice',
-    concepts: ['history'],
+    concepts: ['cnn', 'backpropagation'],
     prompt: 'AlexNet’s core architecture (a convolutional network trained by backpropagation) dated back to 1986–1989. What two new ingredients made its 2012 ImageNet win possible?',
     options: [
       {
@@ -26,7 +26,7 @@ export const questions: Question[] = [
   {
     id: 'interlude-big-bang.margin',
     kind: 'choice',
-    concepts: ['history'],
+    concepts: ['cnn', 'backpropagation'],
     prompt: 'Why did AlexNet’s 2012 result change computer vision almost overnight?',
     options: [
       {

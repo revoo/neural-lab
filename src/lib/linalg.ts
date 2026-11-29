@@ -68,7 +68,7 @@ export function broadcastShape(a: number[], b: number[]): { shape: number[] } | 
     const da = a[a.length - 1 - i] ?? 1;
     const db = b[b.length - 1 - i] ?? 1;
     if (da !== db && da !== 1 && db !== 1) {
-      return { error: `dimension ${n - 1 - i} from the right: ${da} vs ${db} (neither is 1)` };
+      return { error: `dimension ${i} from the right: ${da} vs ${db} (neither is 1)` };
     }
     out.unshift(Math.max(da, db));
   }

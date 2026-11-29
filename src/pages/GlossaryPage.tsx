@@ -3,14 +3,21 @@ import { GLOSSARY } from '../glossary';
 import { findLesson } from '../curriculum';
 import { glossaryHref, lessonHref } from '../router';
 
+export function filterGlossary(query: string) {
+  const s = query.trim().toLowerCase();
+  const sorted = [...GLOSSARY].sort((a, b) => a.term.localeCompare(b.term));
+  if (!s) return sorted;
+  return sorted.filter(
+    (g) =>
+      g.term.toLowerCase().includes(s) ||
+      g.short.toLowerCase().includes(s) ||
+      g.aka?.some((a) => a.toLowerCase().includes(s)),
+  );
+}
+
 export function GlossaryPage({ term }: { term?: string }) {
   const [q, setQ] = useState('');
-  const items = useMemo(() => {
-    const s = q.trim().toLowerCase();
-    const sorted = [...GLOSSARY].sort((a, b) => a.term.localeCompare(b.term));
-    if (!s) return sorted;
-    return sorted.filter((g) => g.term.toLowerCase().includes(s) || g.short.toLowerCase().includes(s) || g.aka?.some((a) => a.includes(s)));
-  }, [q]);
+  const items = useMemo(() => filterGlossary(q), [q]);
   useEffect(() => {
     if (term) document.getElementById(`g-${term}`)?.scrollIntoView({ block: 'center' });
   }, [term]);

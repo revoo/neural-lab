@@ -18,7 +18,7 @@ export const questions: Question[] = [
   {
     id: 'matrices.matvec',
     kind: 'numeric',
-    concepts: ['matrix-vector'],
+    concepts: ['matrix', 'linear-transformation'],
     make: (r) => {
       const m = [
         [r.int(7) - 3, r.int(7) - 3],

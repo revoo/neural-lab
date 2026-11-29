@@ -47,7 +47,7 @@ export const questions: Question[] = [
   {
     id: 'pg.push-numeric',
     kind: 'numeric',
-    concepts: ['policy-gradient', 'baseline'],
+    concepts: ['policy-gradient', 'advantage'],
     tolerance: 0.01,
     make: (r) => {
       const p = [0.25, 0.4, 0.5][r.int(3)];
@@ -65,7 +65,7 @@ export const questions: Question[] = [
   {
     id: 'pg.baseline-bias',
     kind: 'choice',
-    concepts: ['baseline'],
+    concepts: ['advantage'],
     prompt: 'Why is subtracting a baseline b(s) from the return allowed — why doesn’t it bias the gradient?',
     options: [
       {

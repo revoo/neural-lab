@@ -85,7 +85,7 @@ export function GradientField() {
         const n = Math.hypot(ax, ay);
         if (n < 1e-6) continue;
         const L = 0.25 * Math.min(1, 0.3 + n / 4);
-        fieldArrows.push(<Arrow key={`${i},${j}`} from={[i, j]} to={[i + (L * ax) / n, j + (L * ay) / n]} color="#fff" width={1.5} head={5} opacity={0.75} />);
+        fieldArrows.push(<Arrow key={`${i},${j}`} from={[i, j]} to={[i + (L * ax) / n, j + (L * ay) / n]} color="var(--c-on-heatmap)" width={1.5} head={5} opacity={0.8} />);
       }
   }
 
@@ -115,8 +115,8 @@ export function GradientField() {
             <Arrow from={p} to={[px + k * gx, py]} color="var(--c-c)" width={3} />
             <Arrow from={[px + k * gx, py]} to={[px + k * gx, py + k * gy]} color="var(--c-bad)" width={3} />
             <Arrow from={p} to={[px + k * gx, py + k * gy]} color="var(--c-grad)" width={4} />
-            {down && <Arrow from={p} to={[px - k * gx, py - k * gy]} color="#fff" width={3} dashed />}
-            {down && <Label at={[px - k * gx, py - k * gy]} dx={6} dy={14} color="#fff" size={12}>−∇f (downhill)</Label>}
+            {down && <Arrow from={p} to={[px - k * gx, py - k * gy]} color="var(--c-b)" width={3} dashed />}
+            {down && <Label at={[px - k * gx, py - k * gy]} dx={6} dy={14} color="var(--c-b)" size={12}>−∇f (downhill)</Label>}
             <Label at={[px + k * gx, py + k * gy]} dx={6} dy={-6} color="var(--c-grad)">∇f</Label>
             <Handle x={px} y={py} onDrag={(x, y) => setP([Math.round(x * 20) / 20, Math.round(y * 20) / 20])} color="var(--c-grad)" label="point on the landscape" />
           </Plot>

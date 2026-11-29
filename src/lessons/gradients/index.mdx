@@ -45,7 +45,7 @@ Some things to look for:
 
 - **Each partial derivative is an ordinary derivative of a slice.** Freeze $y$, and $f$ becomes a function of $x$ alone — the top small plot. Its slope at your point is $\partial f / \partial x$. Freeze $x$ instead, and the slope of the other slice is $\partial f / \partial y$. Nothing new is happening; we're reusing the one-input derivative twice.
 - **The gradient is always perpendicular to the contour lines.** Contours connect points of equal height, so walking along one changes nothing. The steepest direction has to be at right angles to that.
-- **Try the narrow valley.** The gradient mostly points across the valley, not along it towards the true minimum. Hold on to that observation: it's the reason plain gradient descent can zig-zag badly, and the reason optimizers like momentum and Adam exist.
+- **Try the narrow valley.** The gradient mostly points across the valley, not along it towards the true minimum. Hold on to that observation: it's the reason plain gradient descent can zig-zag badly, and the reason optimisers like momentum and Adam exist.
 - **Find the flat spots.** In the bowl, there's one: the minimum. On the saddle, the gradient is zero at the centre, yet it's not a minimum at all.
 
 <Predict
@@ -208,7 +208,7 @@ Look at the cost: two function evaluations *per input*. For a model with a billi
 
 <InTheWild>
 
-When you call `loss.backward()` in PyTorch, what you get back — stored in each parameter's `.grad` attribute — is exactly this: the gradient of the loss with respect to every parameter. The optimizer then uses it to update the weights. Almost every training algorithm in deep learning, from the simplest to Adam, is a recipe for turning this vector into a sensible step.
+When you call `loss.backward()` in PyTorch, what you get back — stored in each parameter's `.grad` attribute — is exactly this: the gradient of the loss with respect to every parameter. The optimiser then uses it to update the weights. Almost every training algorithm in deep learning, from the simplest to Adam, is a recipe for turning this vector into a sensible step.
 
 </InTheWild>
 

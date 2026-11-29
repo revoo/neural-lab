@@ -5,7 +5,7 @@ export const questions: Question[] = [
   {
     id: 'interlude-second-winter.rivals',
     kind: 'choice',
-    concepts: ['history'],
+    concepts: ['svm', 'backpropagation'],
     prompt: 'Even after backpropagation became well known in 1986, why were neural networks unfashionable through much of the 1990s and 2000s?',
     options: [
       {
@@ -26,7 +26,7 @@ export const questions: Question[] = [
   {
     id: 'interlude-second-winter.tabular',
     kind: 'choice',
-    concepts: ['classical-ml'],
+    concepts: ['decision-tree', 'svm'],
     prompt: 'Why does a modern AI course still dedicate a whole module to classical methods like trees, SVMs and linear models?',
     options: [
       {

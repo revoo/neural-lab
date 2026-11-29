@@ -34,7 +34,7 @@ export const questions: Question[] = [
   {
     id: 'chain.paths',
     kind: 'choice',
-    concepts: ['chain-rule', 'gradient-accumulation'],
+    concepts: ['chain-rule', 'computational-graph'],
     prompt: 'In a computational graph, a variable $x$ feeds into two different branches that later recombine into the output $y$. How do you get $\\frac{dy}{dx}$?',
     options: [
       { text: 'Multiply the local derivatives along each path, then add the paths together.', correct: true, why: 'Each path is a separate route by which a nudge to $x$ reaches $y$. Their effects add up. In backpropagation this is called **gradient accumulation**, and it’s why gradients are added (`+=`) rather than assigned.' },

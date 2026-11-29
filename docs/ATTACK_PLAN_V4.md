@@ -35,7 +35,7 @@ Read `AGENTS.md`, `HANDOFF.md`, and `docs/STYLE_GUIDE.md` before editing a singl
 
 - [ ] **Wave 1 — Silent Rendering, Quiz, UI & Guardrails**
   - [x] `AP-1`: Fix broken `<Predict>`, 22 broken `<Eq words>`, `\cg` misuse, 18 dup `<h1>`s, 11 invalid `<Callout kind>`, missing `<Eq>` legends
-  - [ ] `AP-2`: Fix widget UI bugs, ignored quiz tolerances, invalid quiz `concepts`, Glossary `aka` search, `linalg.ts` error string, raw links & British spelling
+  - [x] `AP-2`: Fix widget UI bugs, ignored quiz tolerances, invalid quiz `concepts`, Glossary `aka` search, `linalg.ts` error string, raw links & British spelling
   - [ ] `AP-3`: Add permanent regression guardrails to `src/curriculum.test.ts` / `src/mdxHygiene.test.ts`
 - [ ] **Wave 2 — Mathematical Accuracy & Experimental Fairness**
   - [ ] `AP-4`: Fix all prose/equation/quiz math & unit inaccuracies across M1–M18

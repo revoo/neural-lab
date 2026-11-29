@@ -51,7 +51,7 @@ Now plug that parameter reduction into the mixed-precision AdamW memory budget. 
 On **Llama-3 8B** (with $r = 16$ applied to all linear projections — attention $Q, K, V, O$ plus MLP Gate, Up, Down):
 - **Full fine-tuning:** 8.03B trainable params → **119.7 GiB** total (**59.8 GiB** in Adam states alone!) and a **15.3 GiB** checkpoint per task.
 - **LoRA (BF16 base):** **41.9M** trainable params (**0.52%**) → **15.6 GiB** total (**0.31 GiB** Adam states — **193× smaller!**) and an **80 MiB** adapter file.
-- **<Term id="qlora">QLoRA</Term> (4-bit base):** store the frozen $W_0$ in 4-bit (from [Floating-Point Formats & Quantisation](#/learn/quantization)) while keeping tiny BF16 adapters → **4.8 GiB** total on 8B, and just **40.1 GiB** on **Llama-3 70B** (down from **1,052 GiB** — a **26×** reduction that puts 70B fine-tuning on a single GPU!).
+- **<Term id="qlora">QLoRA</Term> (4-bit base):** store the frozen $W_0$ in 4-bit (from <LessonLink to="quantization">Floating-Point Formats & Quantisation</LessonLink>) while keeping tiny BF16 adapters → **4.8 GiB** total on 8B, and just **40.1 GiB** on **Llama-3 70B** (down from **1,052 GiB** — a **26×** reduction that puts 70B fine-tuning on a single GPU!).
 
 Explore Llama-3 8B and 70B across methods, ranks and target layers below.
 

@@ -4,7 +4,7 @@ export const questions: Question[] = [
   {
     id: 'vectors.add',
     kind: 'numeric',
-    concepts: ['vector-addition'],
+    concepts: ['vector'],
     make: (r) => {
       const a = [r.int(9) - 4, r.int(9) - 4];
       const b = [r.int(9) - 4, r.int(9) - 4];
@@ -38,7 +38,7 @@ export const questions: Question[] = [
   {
     id: 'vectors.scale-direction',
     kind: 'choice',
-    concepts: ['scaling'],
+    concepts: ['vector', 'scalar'],
     prompt: 'You multiply a vector by $-0.5$. What happens to its arrow?',
     options: [
       { text: 'It points the opposite way and becomes half as long.', correct: true, why: 'Every entry is multiplied by −0.5. The negative sign flips the direction; the 0.5 halves the length.' },
@@ -50,7 +50,7 @@ export const questions: Question[] = [
   {
     id: 'vectors.distance',
     kind: 'numeric',
-    concepts: ['distance'],
+    concepts: ['vector', 'magnitude'],
     make: (r) => {
       const triples = [
         [3, 4, 5],
@@ -70,7 +70,7 @@ export const questions: Question[] = [
   {
     id: 'vectors.sigma',
     kind: 'choice',
-    concepts: ['summation'],
+    concepts: ['vector'],
     prompt: 'Which loop computes $\\sum_{i=1}^{n} v_i^2$ for a Python list `v` of length n?',
     options: [
       { text: '`s = 0; for x in v: s += x * x`', correct: true, why: 'Σ means “add up a term for every value of the index”. Here the term is $v_i^2$, so the loop squares each entry and accumulates.' },

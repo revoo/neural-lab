@@ -5,7 +5,7 @@ import { questions } from './quiz'
 
 ## The problem: a transformer reads sequences, and a picture isn't one
 
-Everything in this module so far has been about sequences of tokens. A transformer takes a list of vectors, lets them attend to each other, and passes them through feed-forward networks. It doesn't care what the vectors stand for. In <LessonLink to="tokenization">the tokenization lesson</LessonLink>, text became that list by chopping it into pieces and giving each piece a vector.
+Everything in this module so far has been about sequences of tokens. A transformer takes a list of vectors, lets them attend to each other, and passes them through feed-forward networks. It doesn't care what the vectors stand for. In <LessonLink to="tokenization">the tokenisation lesson</LessonLink>, text became that list by chopping it into pieces and giving each piece a vector.
 
 A picture is a grid of pixels. <ModuleRef id="vision" /> handled grids with convolutional networks, which slide small filters across the image. For years that was simply how vision was done. So two questions: can a transformer read a picture at all? And if it can, should it?
 

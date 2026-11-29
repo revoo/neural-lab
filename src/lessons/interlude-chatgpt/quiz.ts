@@ -5,7 +5,7 @@ export const questions: Question[] = [
   {
     id: 'interlude-chatgpt.old-new',
     kind: 'choice',
-    concepts: ['history'],
+    concepts: ['transformer', 'rlhf'],
     prompt: 'Inside ChatGPT (released 30 November 2022), which part was the relatively recent addition on top of older ideas?',
     options: [
       {
@@ -26,7 +26,7 @@ export const questions: Question[] = [
   {
     id: 'interlude-chatgpt.nobel',
     kind: 'choice',
-    concepts: ['history'],
+    concepts: ['transformer', 'rlhf'],
     prompt: 'Which two 2024 Nobel Prizes recognised work rooted in artificial neural networks and computational modelling?',
     options: [
       {

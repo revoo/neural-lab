@@ -53,7 +53,7 @@ The training signal is the one you met in <LessonLink to="information">cross-ent
 
 </Eq>
 
-Gradients come from backpropagation through every one of those operations, and AdamW (from <LessonLink to="optimizers">the optimizers lesson</LessonLink>) turns them into updates. Our engine is plain TypeScript, every backward pass checked against finite differences, with a WebGPU version that runs the same maths on a graphics card.
+Gradients come from backpropagation through every one of those operations, and AdamW (from <LessonLink to="optimizers">the optimisers lesson</LessonLink>) turns them into updates. Our engine is plain TypeScript, every backward pass checked against finite differences, with a WebGPU version that runs the same maths on a graphics card.
 
 <AnatomyWidget />
 
@@ -61,7 +61,7 @@ Two things stand out. The blocks hold almost everything (86% here), and inside e
 
 ### Characters, or pieces of words?
 
-Real GPTs don't read characters. GPT-2 uses <Term id="bpe">byte-pair encoding</Term>, the merge procedure from <LessonLink to="tokenization">the tokenization lesson</LessonLink>, so common words become single tokens. Why not here?
+Real GPTs don't read characters. GPT-2 uses <Term id="bpe">byte-pair encoding</Term>, the merge procedure from <LessonLink to="tokenization">the tokenisation lesson</LessonLink>, so common words become single tokens. Why not here?
 
 <TokeniserWidget />
 
@@ -229,7 +229,7 @@ with torch.no_grad():
 print("".join(chars[i] for i in idx[0]))
 ```
 
-When we ran it (PyTorch 2.15, one CPU thread) it printed 29,696 parameters, a starting validation loss of 4.229 and a final one of 1.704: close to our engine's 1.712, though not identical, because PyTorch draws different random weights and batches and scores 64 random windows rather than our fixed ones.
+When we ran it (PyTorch 2.x, one CPU thread) it printed 29,696 parameters, a starting validation loss of 4.229 and a final one of 1.704: close to our engine's 1.712, though not identical, because PyTorch draws different random weights and batches and scores 64 random windows rather than our fixed ones.
 
 <Quiz questions={questions} />
 

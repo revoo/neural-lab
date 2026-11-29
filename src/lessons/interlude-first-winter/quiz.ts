@@ -5,7 +5,7 @@ export const questions: Question[] = [
   {
     id: 'interlude-first-winter.perceptrons',
     kind: 'choice',
-    concepts: ['history'],
+    concepts: ['perceptron', 'xor'],
     prompt: 'What did Minsky and Papert’s 1969 book Perceptrons actually prove — and what made it hard to move past?',
     options: [
       {
@@ -26,7 +26,7 @@ export const questions: Question[] = [
   {
     id: 'interlude-first-winter.hardware',
     kind: 'choice',
-    concepts: ['history'],
+    concepts: ['perceptron', 'xor'],
     prompt: 'Why did symbolic, rule-based AI look like the practical route during the 1960s and 1970s?',
     options: [
       {

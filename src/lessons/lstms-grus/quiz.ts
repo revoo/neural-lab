@@ -5,6 +5,7 @@ export const questions: Question[] = [
   {
     id: 'lstm-highway',
     kind: 'choice',
+    concepts: ['lstm', 'forget-gate'],
     prompt: 'What architectural change allows an LSTM to carry gradients cleanly across 25+ steps when a plain tanh RNN vanishes?',
     options: [
       {
@@ -25,6 +26,7 @@ export const questions: Question[] = [
   {
     id: 'lstm-forget-bias',
     kind: 'choice',
+    concepts: ['forget-gate', 'vanishing-gradients'],
     prompt: 'Why did Jozefowicz et al. (2015) recommend initialising an LSTM’s forget-gate bias b_f to +1 or +2 instead of 0?',
     options: [
       {
@@ -45,6 +47,8 @@ export const questions: Question[] = [
   {
     id: 'gru-vs-lstm-params',
     kind: 'numeric',
+    concepts: ['gru', 'lstm'],
+    tolerance: 0,
     make: (rng) => {
       const pairs = [
         { D: 8, H: 8 },
@@ -57,7 +61,6 @@ export const questions: Question[] = [
       return {
         prompt: `A single-layer GRU has 3 gates (update, reset, candidate), each with weight matrices of size H × (D + H) plus H biases. How many parameters does a GRU with input size D = ${D} and hidden size H = ${H} have?`,
         answer: gru,
-        tolerance: 0,
         explain: `GRU params = 3 × H × (D + H + 1) = 3 × ${H} × (${D} + ${H} + 1) = ${gru}. (A same-width LSTM would need 4 × ${H} × (${D + H + 1}) = ${(4 * H * (D + H + 1)).toLocaleString()}.)`,
       };
     },
@@ -65,6 +68,7 @@ export const questions: Question[] = [
   {
     id: 'lstm-output-vs-input-gate',
     kind: 'choice',
+    concepts: ['lstm', 'forget-gate'],
     prompt: 'During a noisy corridor of irrelevant tokens, an LSTM wants to keep its stored memory c_t untouched while hiding that memory from downstream layers until the end of the sentence. Which gate settings achieve this?',
     options: [
       {

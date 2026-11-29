@@ -110,39 +110,74 @@ export function SoftmaxLab() {
               color={['c-a', 'c-b', 'c-c', 'c-grad'][i]}
             />
           ))}
-          {method === 'softmax' && (
-            <>
-              <div className="btn-row">
-                <button className="btn small" onClick={() => setZ(z.map((v) => Math.min(4, v + 1)))}>shift all +1</button>
-                <button className="btn small" onClick={() => setZ(z.map((v) => Math.max(-4, v - 1)))}>shift all −1</button>
-              </div>
-              <Slider label="temperature T" value={T} min={0.05} max={5} step={0.05} onChange={(v) => { setT(v); setSamples(null); }} format={(v) => v.toFixed(2)} />
-            </>
-          )}
+          {method === 'softmax' && (() => {
+            const canShiftUp = z.every((v) => v <= 3 + 1e-9);
+            const canShiftDown = z.every((v) => v >= -3 - 1e-9);
+            const shiftAll = (delta: number) => {
+              setZ(z.map((v) => Math.round((v + delta) * 10) / 10));
+              setSamples(null);
+            };
+            return (
+              <>
+                <div className="btn-row">
+                  <button
+                    type="button"
+                    className="btn small"
+                    disabled={!canShiftUp}
+                    title={canShiftUp ? 'Add 1 to every raw score simultaneously' : 'All scores must stay within [−4, +4] to shift uniformly without changing differences.'}
+                    onClick={() => shiftAll(1)}
+                  >
+                    shift all +1
+                  </button>
+                  <button
+                    type="button"
+                    className="btn small"
+                    disabled={!canShiftDown}
+                    title={canShiftDown ? 'Subtract 1 from every raw score simultaneously' : 'All scores must stay within [−4, +4] to shift uniformly without changing differences.'}
+                    onClick={() => shiftAll(-1)}
+                  >
+                    shift all −1
+                  </button>
+                </div>
+                <Slider label="temperature T" value={T} min={0.05} max={5} step={0.05} onChange={(v) => { setT(v); setSamples(null); }} format={(v) => v.toFixed(2)} />
+              </>
+            );
+          })()}
         </div>
         <div className="widget-col" style={{ flex: '1 1 380px' }}>
           <div className="field-label">Resulting distribution</div>
-          <svg viewBox="0 0 380 190" width={380} height={190} role="img" aria-label="Probability bars">
-            <line x1={0} x2={380} y1={160} y2={160} stroke="var(--c-axis)" />
-            {CLASSES.map((c, i) => {
-              const v = p ? p[i] : 0;
-              const hgt = Math.max(-40, Math.min(150, (v / maxBar) * 150));
-              const x = 20 + i * 92;
-              const bad = v < 0 || !p;
-              return (
-                <g key={c}>
-                  <rect x={x} width={56} y={hgt >= 0 ? 160 - hgt : 160} height={Math.abs(hgt)} fill={bad ? 'var(--c-bad)' : COLORS[i]} opacity={0.85} rx={3} />
-                  {counts && <rect x={x + 14} width={28} y={160 - (counts[i] / 200) * 150} height={(counts[i] / 200) * 150} fill="none" stroke="var(--text)" strokeDasharray="3 2" />}
-                  <text x={x + 28} y={hgt >= 0 ? 152 - hgt : 172 - hgt} textAnchor="middle" fontSize={12.5} fontWeight={700} fill={bad ? 'var(--c-bad)' : 'var(--text)'} style={{ fontFamily: 'var(--font-mono)' }}>
-                    {p ? `${(v * 100).toFixed(1)}%` : '÷0'}
-                  </text>
-                  <text x={x + 28} y={180} textAnchor="middle" fontSize={12} fill="var(--text-muted)" style={{ fontFamily: 'var(--font-ui)' }}>
-                    {c}
-                  </text>
-                </g>
-              );
-            })}
-          </svg>
+          {(() => {
+            const hasNeg = !!p && p.some((v) => v < 0);
+            const svgH = hasNeg ? 248 : 190;
+            const baseY = hasNeg ? 148 : 160;
+            const posScale = hasNeg ? 120 : 140;
+            const maxPosH = hasNeg ? 124 : 138;
+            const maxNegH = 62;
+            const labelY = svgH - 8;
+            return (
+              <svg viewBox={`0 0 380 ${svgH}`} width={380} height={svgH} role="img" aria-label="Probability bars">
+                <line x1={0} x2={380} y1={baseY} y2={baseY} stroke="var(--c-axis)" />
+                {CLASSES.map((c, i) => {
+                  const v = p ? p[i] : 0;
+                  const hgt = Math.max(-maxNegH, Math.min(maxPosH, (v / maxBar) * posScale));
+                  const x = 20 + i * 92;
+                  const bad = v < 0 || !p;
+                  return (
+                    <g key={c}>
+                      <rect x={x} width={56} y={hgt >= 0 ? baseY - hgt : baseY} height={Math.abs(hgt)} fill={bad ? 'var(--c-bad)' : COLORS[i]} opacity={0.85} rx={3} />
+                      {counts && <rect x={x + 14} width={28} y={baseY - (counts[i] / 200) * posScale} height={(counts[i] / 200) * posScale} fill="none" stroke="var(--text)" strokeDasharray="3 2" />}
+                      <text x={x + 28} y={hgt >= 0 ? baseY - hgt - 8 : baseY + Math.abs(hgt) + 14} textAnchor="middle" fontSize={12.5} fontWeight={700} fill={bad ? 'var(--c-bad)' : 'var(--text)'} style={{ fontFamily: 'var(--font-mono)' }}>
+                        {p ? `${(v * 100).toFixed(1)}%` : '÷0'}
+                      </text>
+                      <text x={x + 28} y={labelY} textAnchor="middle" fontSize={12} fill="var(--text-muted)" style={{ fontFamily: 'var(--font-ui)' }}>
+                        {c}
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
+            );
+          })()}
           {problem ? (
             <div className="feedback bad" style={{ marginTop: 6 }}>
               <div className="feedback-title">✕ This method breaks</div>

@@ -55,7 +55,7 @@ export const questions: Question[] = [
   {
     id: 'open-questions.emergence',
     kind: 'choice',
-    concepts: ['scaling-laws'],
+    concepts: ['scaling-law'],
     prompt: 'In the debate over “emergent abilities” of large language models, what alternative explanation did Schaeffer, Miranda and Koyejo (2023) propose?',
     options: [
       {

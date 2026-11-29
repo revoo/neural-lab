@@ -97,7 +97,7 @@ Every weight decays towards zero a little on every step, and only survives if th
 
 For plain gradient descent, "add $\lambda w$ to the gradient" and "shrink every weight by $(1 - \eta\lambda)$" are the same thing, as the equation shows. For Adam they aren't. Adam divides each gradient by a running estimate of its typical size, so if the penalty is added to the gradient, it gets divided too: weights with large, noisy gradients are barely decayed at all.
 
-Ilya Loshchilov and Frank Hutter pointed this out in 2019 and proposed applying the shrink directly to the weights instead, outside Adam's rescaling. That's **AdamW** ("Adam with decoupled weight decay"), and it's the default optimizer for training transformers. The widgets in this lesson use the penalty form, $L_{\text{data}} + \frac{\lambda}{2}\sum w^2$, which is the clearest to reason about.
+Ilya Loshchilov and Frank Hutter pointed this out in 2019 and proposed applying the shrink directly to the weights instead, outside Adam's rescaling. That's **AdamW** ("Adam with decoupled weight decay"), and it's the default optimiser for training transformers. The widgets in this lesson use the penalty form, $L_{\text{data}} + \frac{\lambda}{2}\sum w^2$, which is the clearest to reason about.
 
 </Deeper>
 

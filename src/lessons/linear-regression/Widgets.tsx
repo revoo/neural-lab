@@ -116,9 +116,11 @@ export function NormalEqWidget() {
       <div className="live-note" style={{ marginTop: 10 }}>
         {rho <= 0.7
           ? `Low correlation (${rho}): the loss bowl is nearly round (κ = ${res.condNumber.toFixed(1)}), so both OLS and batch gradient descent (${res.gdStepsToTol} steps) recover weights right near (1.50, 1.50).`
-          : rho === 0.99
-            ? `At correlation 0.99, the bowl stretches into a 303:1 canyon: batch GD takes ${res.gdStepsToTol} steps even with its theoretically optimal step size, while the normal equations jump straight to the exact floor in one solve.`
-            : `At correlation 0.999 (κ = ${res.condNumber.toFixed(0)}), XᵀX is nearly singular: OLS splits into (${res.wOls[0].toFixed(2)}, ${res.wOls[1].toFixed(2)}) and test MSE jumps to ${res.testMseOls.toFixed(3)}. Adding Ridge λ = ${lambda.toFixed(1)} lifts the tiny eigenvalue and restores (${res.wRidge[0].toFixed(2)}, ${res.wRidge[1].toFixed(2)}) with test MSE ${res.testMseRidge.toFixed(3)}.`}
+          : rho === 0.9
+            ? `At correlation 0.9, the bowl elongates (κ = ${res.condNumber.toFixed(1)}): batch GD needs ${res.gdStepsToTol} steps while the normal equations jump to the exact floor in one solve. OLS weights (${res.wOls[0].toFixed(2)}, ${res.wOls[1].toFixed(2)}) start to split slightly relative to Ridge (${res.wRidge[0].toFixed(2)}, ${res.wRidge[1].toFixed(2)}).`
+            : rho === 0.99
+              ? `At correlation 0.99, the bowl stretches into a 303:1 canyon: batch GD takes ${res.gdStepsToTol} steps even with its theoretically optimal step size, while the normal equations jump straight to the exact floor in one solve.`
+              : `At correlation 0.999 (κ = ${res.condNumber.toFixed(0)}), XᵀX is nearly singular: OLS splits into (${res.wOls[0].toFixed(2)}, ${res.wOls[1].toFixed(2)}) and test MSE jumps to ${res.testMseOls.toFixed(3)}. Adding Ridge λ = ${lambda.toFixed(1)} lifts the tiny eigenvalue and restores (${res.wRidge[0].toFixed(2)}, ${res.wRidge[1].toFixed(2)}) with test MSE ${res.testMseRidge.toFixed(3)}.`}
       </div>
     </Widget>
   );

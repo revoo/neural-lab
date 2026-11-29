@@ -13,14 +13,14 @@ To understand what actually happens inside a GPU while an LLM writes a reply —
 
 ## 1. The wasteful loop — and the memoisation trick
 
-Recall from [Next-Token Prediction & Perplexity](#/learn/next-token-prediction) that an autoregressive transformer generates text one token at a time. Suppose you feed it a 512-token prompt and ask for a 256-token reply.
+Recall from <LessonLink to="next-token-prediction">Next-Token Prediction & Perplexity</LessonLink> that an autoregressive transformer generates text one token at a time. Suppose you feed it a 512-token prompt and ask for a 256-token reply.
 
 If you naively call the model on the growing sequence at every step:
 1. Step 1 feeds 512 tokens in, runs all 32 layers on every token, and reads only token 512’s logits to pick token 513.
 2. Step 2 feeds **513** tokens in, recomputes the hidden states, queries, keys and values for all 512 earlier tokens from scratch, and throws away the first 512 outputs again.
 3. By step 256, you have run **163,712** token forward passes — over **213×** more work than the 767 tokens in the conversation!
 
-Now remember the <Term id="causal-mask">causal mask</Term> from [The Transformer Block](#/learn/transformer-block). Because token 3 is forbidden from ever looking at token 4, 5 or 6, token 3’s hidden state — and therefore its key vector $k_3$ and value vector $v_3$ in every layer — **never changes** once token 3 has been processed.
+Now remember the <Term id="causal-mask">causal mask</Term> from <LessonLink to="transformer-block">The Transformer Block</LessonLink>. Because token 3 is forbidden from ever looking at token 4, 5 or 6, token 3’s hidden state — and therefore its key vector $k_3$ and value vector $v_3$ in every layer — **never changes** once token 3 has been processed.
 
 So instead of recomputing past keys and values on every step, we save them in GPU memory: the **<Term id="kv-cache">KV cache</Term>**.
 
@@ -114,7 +114,7 @@ To generate 1 token, the GPU must stream **all 16.06 GB** of FP16 weights from H
 </Predict>
 
 Look at the simple arithmetic behind that shock:
-- In a forward pass of $T$ tokens through a model with $N$ parameters, linear layers do $\approx 2NT$ FLOPs (the exact same $2ND$ forward factor we met in [Scaling Laws](#/learn/scaling-laws)).
+- In a forward pass of $T$ tokens through a model with $N$ parameters, linear layers do $\approx 2NT$ FLOPs (the exact same $2ND$ forward factor we met in <LessonLink to="scaling-laws">Scaling Laws</LessonLink>).
 - Regardless of whether $T = 1$ or $T = 2,048$, the GPU has to stream all $N \cdot b_w$ bytes of model weights from HBM **once**.
 - When $T = 1$ (batch = 1 decoding) in FP16 ($b_w = 2$ bytes), the ratio is literally:
   $$\frac{2N \times 1}{2N} \;=\; 1\text{ FLOP/byte!}$$

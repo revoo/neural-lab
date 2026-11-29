@@ -5,6 +5,7 @@ export const questions: Question[] = [
   {
     id: 'seq2seq-bottleneck',
     kind: 'choice',
+    concepts: ['seq2seq', 'encoder-decoder'],
     prompt: 'Why does a plain fixed-vector LSTM Encoder–Decoder degrade sharply as sentence length L grows from 4 words to 24 words, even when the LSTM has no vanishing-gradient problem?',
     options: [
       {
@@ -25,6 +26,7 @@ export const questions: Question[] = [
   {
     id: 'seq2seq-cross-attention',
     kind: 'choice',
+    concepts: ['cross-attention', 'attention'],
     prompt: 'In Bahdanau/Luong cross-attention during English → French translation (“the black cat” → “le chat noir”), what does the decoder compute at every output step t?',
     options: [
       {
@@ -45,6 +47,8 @@ export const questions: Question[] = [
   {
     id: 'seq2seq-parallelism',
     kind: 'numeric',
+    concepts: ['seq2seq', 'rnn'],
+    tolerance: 0,
     make: (rng) => {
       const lengths = [128, 256, 512, 1024];
       const L = lengths[Math.floor(rng.next() * lengths.length)];
@@ -52,7 +56,6 @@ export const questions: Question[] = [
       return {
         prompt: `An LSTM Encoder–Decoder with cross-attention processes a source sentence of length L = ${L} and generates a target sentence of length L = ${L}. Even though cross-attention cuts the maximum dependency path to O(1), how many sequential recurrent steps (encoder + decoder) must still execute one after another?`,
         answer: depth,
-        tolerance: 0,
         explain: `The encoder must step L = ${L} times sequentially and the decoder L = ${L} times sequentially, giving 2L = ${depth} serial steps — which is why Transformers removed the RNN altogether!`,
       };
     },
@@ -60,6 +63,7 @@ export const questions: Question[] = [
   {
     id: 'seq2seq-bridge-to-transformer',
     kind: 'choice',
+    concepts: ['cross-attention', 'transformer'],
     prompt: 'Bahdanau’s RNN + Cross-Attention already broke the fixed-vector bottleneck and achieved O(1) dependency path length. What single remaining limitation motivated Vaswani et al. (2017) to invent the Transformer (“Attention Is All You Need”)?',
     options: [
       {

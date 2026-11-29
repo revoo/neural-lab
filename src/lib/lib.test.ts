@@ -50,7 +50,8 @@ describe('linalg', () => {
   it('broadcasting follows numpy rules', () => {
     expect(broadcastShape([32, 10, 64], [64])).toEqual({ shape: [32, 10, 64] });
     expect(broadcastShape([5, 1], [1, 7])).toEqual({ shape: [5, 7] });
-    expect('error' in broadcastShape([3, 4], [3])).toBe(true);
+    expect(broadcastShape([3, 4], [3])).toEqual({ error: 'dimension 0 from the right: 4 vs 3 (neither is 1)' });
+    expect(broadcastShape([2, 3, 4], [5, 4])).toEqual({ error: 'dimension 1 from the right: 3 vs 5 (neither is 1)' });
   });
 });
 

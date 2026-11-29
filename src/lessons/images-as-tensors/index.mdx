@@ -90,7 +90,7 @@ Configure three real vision input pipelines. Watch the live road-camera crops an
 <VisionPreprocessorLab />
 
 <Deeper title="What the three lab briefs show">
-  - **Brief 1 (Shadow-proof traffic signals):** Raw RGB gets **100.0%** in daylight but collapses to **66.7%** in tunnel shadow (**83.3%** overall). Grayscale drops even further (**56.7%** avg, **62.2%** Rec. 709) because brightness cannot separate red from green once lighting varies. Both brightness-invariant colour encodings — **Chromaticity (`RGB / sum`)** and **HSV Hue** — hit **100.0%** across daylight and shadow (`2/5` pass).
+  - **Brief 1 (Shadow-proof traffic signals):** Raw RGB gets **100.0%** in daylight but collapses to **66.7%** in tunnel shadow (**83.3%** overall). Greyscale drops even further (**56.7%** avg, **62.2%** Rec. 709) because brightness cannot separate red from green once lighting varies. Both brightness-invariant colour encodings — **Chromaticity (`RGB / sum`)** and **HSV Hue** — hit **100.0%** across daylight and shadow (`2/5` pass).
   - **Brief 2 (Anti-aliased thumbnailer):** On the thin 1-px blueprint grid (true mean `125.0`), strided `[::4, ::4]` lands in dark gaps (mean error **96.3**, RMSE **100.9**), while `[1::4, 1::4]` and `4×4 Max Pool` land on bright grid lines (mean error **115.0**, RMSE **116.0**). Only **4×4 Box Average** preserves the true block brightness (`1/4` pass, error `0.0`).
   - **Brief 3 (PyTorch batch under 24 MiB):** `FP32` blows the budget (**36.750 MiB**), `uint8` fits in **9.188 MiB** but cannot represent negative z-scores, and `NHWC` fails PyTorch’s channels-first convention. Out of 18 configurations, **`NCHW` + `FP16` + channel z-score** (**18.375 MiB**) is the unique winner.
 </Deeper>

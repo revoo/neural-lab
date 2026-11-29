@@ -91,7 +91,7 @@ If you played for a while, you discovered the central tension:
 
 **One step size has to serve every direction at once**, and in a narrow valley no single value is good for both. The best plain gradient descent can manage is to set the step size just below the point where the walls start to bounce it out — notice how the best runs zig-zag across the valley while drifting along it.
 
-Now flip on **momentum**. The walker becomes a heavy ball that keeps some of its previous velocity. The side-to-side bounces cancel out, while the consistent push along the valley floor builds up speed. The par drops from over twenty steps to a handful. Fixing exactly this weakness is what modern optimizers like momentum, RMSProp and Adam are for — and they'll get a lesson of their own.
+Now flip on **momentum**. The walker becomes a heavy ball that keeps some of its previous velocity. The side-to-side bounces cancel out, while the consistent push along the valley floor builds up speed. The par drops from over twenty steps to a handful. Fixing exactly this weakness is what modern optimisers like momentum, RMSProp and Adam are for — and they'll get a lesson of their own.
 
 <MathExhibit title="Why does the bowl diverge at exactly 1.0?" teaser="A two-line calculation that explains all four behaviours you saw.">
 
@@ -114,7 +114,7 @@ In general the safe limit depends on how sharply the loss curves: the steeper th
 
 <ForReal>
 
-The narrow valley is what a badly scaled problem looks like: one direction steep, another almost flat. Real training hits it whenever inputs are on very different scales (floor area in hundreds, bathrooms in single digits), which is why practitioners standardise their features before training and why adaptive optimizers like Adam were invented: they give each direction its own effective step size.
+The narrow valley is what a badly scaled problem looks like: one direction steep, another almost flat. Real training hits it whenever inputs are on very different scales (floor area in hundreds, bathrooms in single digits), which is why practitioners standardise their features before training and why adaptive optimisers like Adam were invented: they give each direction its own effective step size.
 
 </ForReal>
 
@@ -194,14 +194,14 @@ Compare **Near ridge `(1.2, 0.02)`** against **Dead on ridge `(1.2, 0.0)`** abov
 - Training a model is searching for weights with low loss. **Gradient descent** does it by repeatedly stepping downhill: *new weight = old weight − step size × slope*.
 - It only uses **local** information — the slope where it stands — so it can settle in local dips.
 - The **step size (learning rate)** is critical: too small is slow, too big zig-zags, and beyond a limit it **diverges**.
-- In **narrow valleys** a single step size can't suit every direction. Momentum and adaptive optimizers exist to fix this.
+- In **narrow valleys** a single step size can't suit every direction. Momentum and adaptive optimisers exist to fix this.
 
 </Takeaways>
 
 <InTheWild>
 
-The learning rate is often the single most important setting in training a neural network, and practitioners treat it with great care. Large language models are typically trained with a peak learning rate somewhere around $10^{-4}$, reached by gradually "warming up" from almost zero over the first few thousand steps (big early steps on a random network can blow it up) and then slowly decayed. Almost all of them use **AdamW**, a descendant of the momentum idea you just previewed — but underneath, every one of those optimizers is still walking downhill in the fog.
+The learning rate is often the single most important setting in training a neural network, and practitioners treat it with great care. Large language models are typically trained with a peak learning rate somewhere around $10^{-4}$, reached by gradually "warming up" from almost zero over the first few thousand steps (big early steps on a random network can blow it up) and then slowly decayed. Almost all of them use **AdamW**, a descendant of the momentum idea you just previewed — but underneath, every one of those optimisers is still walking downhill in the fog.
 
 </InTheWild>
 
-There's one piece missing. Gradient descent needs the slope of the loss with respect to *every* weight — potentially billions of them — at every step. Computing those efficiently is the job of backpropagation. Before we get there, though, we'll look harder at the other ingredients: what exactly the loss should measure, how to estimate its slope cheaply, and the optimizers and schedules that walk downhill better than a plain step.
+There's one piece missing. Gradient descent needs the slope of the loss with respect to *every* weight — potentially billions of them — at every step. Computing those efficiently is the job of backpropagation. Before we get there, though, we'll look harder at the other ingredients: what exactly the loss should measure, how to estimate its slope cheaply, and the optimisers and schedules that walk downhill better than a plain step.

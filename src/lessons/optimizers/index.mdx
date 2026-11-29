@@ -7,7 +7,7 @@ Plain gradient descent has one knob: the step size. And in <LessonLink to="gradi
 
 Real loss landscapes are like that everywhere, and in millions of dimensions at once. Some weights sit in steep directions, others in nearly flat ones. Some regions of the landscape are cliffs, others are vast plains where the slope is almost zero. Plain gradient descent treats all of them with the same step size, and pays for it.
 
-The optimizers in this lesson are two simple ideas, and one combination of them:
+The optimisers in this lesson are two simple ideas, and one combination of them:
 
 - **Momentum** remembers which way it has been going, so consistent pushes add up and back-and-forth pushes cancel.
 - **RMSProp** gives every weight its own step size, scaled by how big that weight's slopes have recently been.
@@ -99,7 +99,7 @@ Adam fixes this by dividing each average by $1 - \beta^t$, where $t$ is the step
 
 ## The race
 
-Now let's race all four on three landscapes. One subtlety first: the step size means different things to different optimizers. For plain gradient descent and momentum, it multiplies the slope; for RMSProp and Adam, it's closer to a distance. So giving all four the same number would be meaningless. Instead, each runner gets **its own best step size for each landscape**, found by trying dozens of values and keeping the winner.
+Now let's race all four on three landscapes. One subtlety first: the step size means different things to different optimisers. For plain gradient descent and momentum, it multiplies the slope; for RMSProp and Adam, it's closer to a distance. So giving all four the same number would be meaningless. Instead, each runner gets **its own best step size for each landscape**, found by trying dozens of values and keeping the winner.
 
 <Predict
   question="Adam combines momentum with RMSProp's per-weight scaling. On the **narrow valley** — tilted at an angle — each at its best step size, how does Adam compare with momentum alone?"
@@ -121,13 +121,13 @@ Three landscapes, and the results don't crown a single champion:
 - **Plateau:** RMSProp and Adam arrive in 9 steps; plain gradient descent needs 49. Out on the plain, every slope is tiny, so plain descent shuffles; the adaptive methods divide by that tininess and stride across.
 - **Banana:** Adam wins, in 39 steps, with momentum close behind at 49. Plain gradient descent needs 240 and RMSProp alone does no better: the curving floor needs both the persistence of momentum and the per-weight scaling.
 
-That pattern is the honest summary of optimizer research: each trick fixes a particular shape of trouble. Adam has become the default not because it wins every race, but because it's rarely terrible on any of them — and real loss landscapes contain every kind of trouble at once.
+That pattern is the honest summary of optimiser research: each trick fixes a particular shape of trouble. Adam has become the default not because it wins every race, but because it's rarely terrible on any of them — and real loss landscapes contain every kind of trouble at once.
 
-## Optimizer golf
+## Optimiser golf
 
 The banana is a notoriously awkward shape: the valley is easy to find and hard to follow. Your turn.
 
-<LabJob>You're choosing the optimizer line for a real training script. The banana-shaped valley is the classic test of whether an optimizer can follow a curving floor; the settings you pick here map one-to-one onto PyTorch's `torch.optim` (the live code line under the controls).</LabJob>
+<LabJob>You're choosing the optimiser line for a real training script. The banana-shaped valley is the classic test of whether an optimiser can follow a curving floor; the settings you pick here map one-to-one onto PyTorch's `torch.optim` (the live code line under the controls).</LabJob>
 
 <OptimizerGolf />
 
@@ -135,11 +135,11 @@ If you played for a while, you probably found that:
 
 - **Plain gradient descent can get there, but only just.** Its step size is capped by the valley's steep walls, and then it creeps along the floor for hundreds of steps.
 - **Momentum helps a lot,** but heavier isn't always better. In my search, it does best with $\beta_1$ around 0.9 to 0.95 (about 48 steps at its best step size); at 0.98 the ball overshoots the bend and sloshes around, and it needs 79.
-- **The best settings are not the defaults.** Par is set by a configuration nobody would guess — which is exactly why practitioners tune their optimizers, and why defaults like $\beta_2 = 0.999$ are a starting point rather than a law.
+- **The best settings are not the defaults.** Par is set by a configuration nobody would guess — which is exactly why practitioners tune their optimisers, and why defaults like $\beta_2 = 0.999$ are a starting point rather than a law.
 
 <ForReal>
 
-Almost every large model today trains with **AdamW**, Adam with decoupled weight decay (`torch.optim.AdamW`), usually with β₁ = 0.9 and β₂ between 0.95 and 0.999. Plain SGD with momentum is still common for image models, where it often generalises as well or better. The rule you met here is the real one: the best step size depends on the optimizer, so comparing optimizers at a single shared step size is unfair to all but one of them.
+Almost every large model today trains with **AdamW**, Adam with decoupled weight decay (`torch.optim.AdamW`), usually with β₁ = 0.9 and β₂ between 0.95 and 0.999. Plain SGD with momentum is still common for image models, where it often generalises as well or better. The rule you met here is the real one: the best step size depends on the optimiser, so comparing optimisers at a single shared step size is unfair to all but one of them.
 
 </ForReal>
 
@@ -149,7 +149,7 @@ Almost every large model today trains with **AdamW**, Adam with decoupled weight
 
 There's a cost hidden in all of this. Plain gradient descent needs nothing but the weights and their gradients. Momentum keeps one extra number per weight (the velocity); Adam keeps **two** (the average slope and the average squared slope).
 
-For small models, nobody cares. For large ones, it dominates. A common recipe for training large models in mixed precision stores, for every parameter, a 16-bit copy of the weight and of its gradient, a 32-bit master copy of the weight, and Adam's two 32-bit averages: 2 + 2 + 4 + 4 + 4 = 16 bytes. A 7-billion-parameter model therefore needs about 112 GB just for that, before storing any activations — far more than the 14 GB the weights alone would take. Much of the engineering of large-scale training is about splitting those optimizer states across many GPUs.
+For small models, nobody cares. For large ones, it dominates. A common recipe for training large models in mixed precision stores, for every parameter, a 16-bit copy of the weight and of its gradient, a 32-bit master copy of the weight, and Adam's two 32-bit averages: 2 + 2 + 4 + 4 + 4 = 16 bytes. A 7-billion-parameter model therefore needs about 112 GB just for that, before storing any activations — far more than the 14 GB the weights alone would take. Much of the engineering of large-scale training is about splitting those optimiser states across many GPUs.
 
 ## In code
 
@@ -177,7 +177,7 @@ class Adam:
             w -= self.lr * m_hat / (np.sqrt(s_hat) + self.eps)
 ```
 
-In PyTorch, switching optimizer is one line — which is why it's worth knowing what each one does:
+In PyTorch, switching optimiser is one line — which is why it's worth knowing what each one does:
 
 ```python
 torch.optim.SGD(model.parameters(), lr=0.1, momentum=0.9)
@@ -190,7 +190,7 @@ The last one, **AdamW**, is Adam with *weight decay* — a gentle pull of every 
 
 <Misconception>
 
-"Adaptive optimizers like Adam make the step size irrelevant." They make it *less* sensitive to the scale of the gradients, which is genuinely useful. But the step size is still the most important setting in training: switch on "choose the step sizes myself" in the race and give Adam a step size of 0.001 on the valley, and after 300 steps it has barely moved; give it 30 and its first strides carry it far off the map before it finds its way back. Adam turns the step size from "a multiple of the slope" into "roughly how far to move" — you still have to choose how far.
+"Adaptive optimisers like Adam make the step size irrelevant." They make it *less* sensitive to the scale of the gradients, which is genuinely useful. But the step size is still the most important setting in training: switch on "choose the step sizes myself" in the race and give Adam a step size of 0.001 on the valley, and after 300 steps it has barely moved; give it 30 and its first strides carry it far off the map before it finds its way back. Adam turns the step size from "a multiple of the slope" into "roughly how far to move" — you still have to choose how far.
 
 </Misconception>
 
@@ -207,8 +207,8 @@ The last one, **AdamW**, is Adam with *weight decay* — a gentle pull of every 
 
 <InTheWild>
 
-Almost every large language model is trained with AdamW, typically with $\beta_1 = 0.9$, $\beta_2$ around 0.95 (a shorter memory than the 0.999 default, which tends to be more stable at scale) and a peak step size of a few times $10^{-4}$. Convolutional image models are still often trained with plain SGD plus momentum 0.9, which some practitioners find generalises slightly better there. And optimizer research hasn't stopped: newer methods such as Lion and Muon have been reported to train some large models with less memory or in fewer steps — though, as the race showed, a new optimizer's advantage often depends on the shape of the problem.
+Almost every large language model is trained with AdamW, typically with $\beta_1 = 0.9$, $\beta_2$ around 0.95 (a shorter memory than the 0.999 default, which tends to be more stable at scale) and a peak step size of a few times $10^{-4}$. Convolutional image models are still often trained with plain SGD plus momentum 0.9, which some practitioners find generalises slightly better there. And optimiser research hasn't stopped: newer methods such as Lion and Muon have been reported to train some large models with less memory or in fewer steps — though, as the race showed, a new optimiser's advantage often depends on the shape of the problem.
 
 </InTheWild>
 
-Every optimizer here still has a step size, and every one of them, sooner or later, faces the noise you saw at the end of the SGD lesson: near the bottom, a fixed step size keeps jittering. Next: changing the step size *during* training.
+Every optimiser here still has a step size, and every one of them, sooner or later, faces the noise you saw at the end of the SGD lesson: near the bottom, a fixed step size keeps jittering. Next: changing the step size *during* training.

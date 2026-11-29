@@ -5,7 +5,7 @@ export const questions: Question[] = [
   {
     id: 'hd.shell-numeric',
     kind: 'numeric',
-    concepts: ['high-dimensional-geometry'],
+    concepts: ['curse-of-dimensionality'],
     tolerance: 0.005,
     make: (r) => {
       const d = [10, 50, 200][r.int(3)];
@@ -21,7 +21,7 @@ export const questions: Question[] = [
   {
     id: 'hd.why-perpendicular',
     kind: 'choice',
-    concepts: ['high-dimensional-geometry', 'cosine-similarity'],
+    concepts: ['curse-of-dimensionality', 'cosine-similarity'],
     prompt: 'Why are two random 768-dimensional vectors almost always nearly perpendicular?',
     options: [
       {
@@ -63,7 +63,7 @@ export const questions: Question[] = [
   {
     id: 'hd.knn',
     kind: 'choice',
-    concepts: ['high-dimensional-geometry'],
+    concepts: ['curse-of-dimensionality'],
     prompt: 'For 1,000 uniformly random points in a 1,000-dimensional cube, the farthest point from a query is only about 12% farther than the nearest. Why does nearest-neighbour search on real embeddings still work?',
     options: [
       {
@@ -84,7 +84,7 @@ export const questions: Question[] = [
   {
     id: 'hd.superposition',
     kind: 'choice',
-    concepts: ['high-dimensional-geometry'],
+    concepts: ['superposition'],
     prompt: 'In 6 dimensions you can have at most 6 exactly perpendicular directions — yet the lab packed 16 vectors with every |cos| ≤ 1/3. What does this suggest about how a network can store features?',
     options: [
       {
@@ -105,7 +105,7 @@ export const questions: Question[] = [
   {
     id: 'hd.attention-scale',
     kind: 'choice',
-    concepts: ['attention', 'high-dimensional-geometry'],
+    concepts: ['attention', 'curse-of-dimensionality'],
     prompt: 'Attention divides its scores q·k by √d. Which fact from this lesson explains why?',
     options: [
       {

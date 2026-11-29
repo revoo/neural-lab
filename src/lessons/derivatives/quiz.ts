@@ -18,7 +18,7 @@ export const questions: Question[] = [
   {
     id: 'derivatives.linear-approx',
     kind: 'numeric',
-    concepts: ['derivative', 'linear-approximation'],
+    concepts: ['derivative'],
     tolerance: 0.001,
     make: (r) => {
       const fx = r.int(9) + 1;
@@ -59,7 +59,7 @@ export const questions: Question[] = [
   {
     id: 'derivatives.float',
     kind: 'choice',
-    concepts: ['numerical-derivative'],
+    concepts: ['derivative', 'gradient-check'],
     prompt: 'You estimate a derivative in code as `(f(x + h) - f(x)) / h`. Why does making `h = 1e-15` give a *worse* answer than `h = 1e-6`?',
     options: [
       { text: 'Floating-point numbers only keep about 16 significant digits, so subtracting two nearly equal values wipes out most of the precision.', correct: true, why: 'This is called *catastrophic cancellation*. The rounding error in each $f$ value is roughly $10^{-16}$, and dividing it by a tiny $h$ magnifies it enormously. Mathematically smaller is better; numerically there’s a sweet spot.' },
