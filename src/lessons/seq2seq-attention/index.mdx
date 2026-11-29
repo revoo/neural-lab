@@ -80,14 +80,14 @@ At `L = 512` tokens, **LSTM + Cross-Attention** still executes **`1,024` sequent
 ## 4. Lab: Break the Bottleneck
 
 <LabJob>
-  You are migrating a legacy neural machine translation stack from a fixed-vector LSTM encoder–decoder onto attention. Fix the 20-token copy collapse without bloating state width, tune cross-attention sharpness on a French–English word-order swap without FP16 logit overflow, and hit a 20 ms GPU training SLA on 512-token documents.
+  You are migrating a legacy neural machine translation stack from a fixed-vector LSTM encoder–decoder onto attention. Fix the 20-token copy collapse without bloating state width, tune cross-attention sharpness on a French–English word-order swap without softmax saturation and extreme gradient spikes, and hit a 20 ms GPU training SLA on 512-token documents.
 </LabJob>
 
 <Seq2SeqLab />
 
 <Deeper title="Exhaustive lab takeaways">
   - **Brief 1 (20-token copy):** Every Fixed Bottleneck config fails (`d = 8, 16, 32` maxes out at `51.4%`). All 3 Cross-Attention configs hit `100.0%` (`3/6` pass), with **`cross-attn d = 8`** winning minimal width!
-  - **Brief 2 (Sharp alignment without overflow):** `τ = 0.05` overflows `max |logit| > 15`; `τ ≥ 0.40` smears weight below `85%`. **`Luong dot at τ = 0.15`** is the unique winner (`1/8` pass: `96.0%` mean gold weight, `max |e| = 6.67`).
+  - **Brief 2 (Sharp alignment without saturation instability):** `τ = 0.05` drives `max |logit| > 15` (extreme `1/τ` gradient norms and softmax saturation — note that shifted softmax `z − max(z)` does not overflow FP16, while unshifted `exp(z)` already overflows FP16 at `11.09`); `τ ≥ 0.40` smears weight below `85%`. **`Luong dot at τ = 0.15`** is the unique winner (`1/8` pass: `96.0%` mean gold weight, `max |e| = 6.67`).
   - **Brief 3 (512-token 20 ms GPU SLA):** Fixed LSTM fails both path (`512`) and latency (`81.92 ms`); LSTM + Cross-Attention fixes path (`1`) but still serialises at `85.07 ms`. **Transformer** is the unique winner (`1/3` pass: `7.75 ms`, serial depth `1`, max path `1`).
 </Deeper>
 

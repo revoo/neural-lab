@@ -431,7 +431,7 @@ export function seqLabHint(
       return `Mean gold alignment weight is ${(100 * r.meanGoldWeight).toFixed(1)}% with max |logit| = ${r.maxAbsLogit.toFixed(2)} (safely under 15).`;
     }
     if (r.maxAbsLogit > 15) {
-      return `Scores are so peaked that max |logit| hits ${r.maxAbsLogit.toFixed(2)} (over the 15.0 FP16 cap). A gentler temperature keeps softmax logits inside safe dynamic range.`;
+      return `Scores are so peaked that max |logit| hits ${r.maxAbsLogit.toFixed(2)} (over the 15.0 stability cap — risking softmax saturation and extreme 1/τ gradient norms). A gentler temperature keeps attention well-conditioned.`;
     }
     if (state.b2Kind === 'bahdanau' && r.meanGoldWeight < 0.85) {
       return `Mean gold weight is only ${(100 * r.meanGoldWeight).toFixed(1)}% — notice how tanh squashes the additive score margin between the right word and distractors, leaving weights smeared across the heatmap.`;

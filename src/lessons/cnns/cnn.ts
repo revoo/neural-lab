@@ -549,7 +549,7 @@ export function evalCnnBrief2(choice: ShiftChoice): Brief2Eval {
 export type HeadChoice = 'vgg-fc' | 'flatten-linear' | 'bottleneck-gap' | 'gap-linear';
 
 export const HEAD_CHOICES: { value: HeadChoice; label: string }[] = [
-  { value: 'vgg-fc', label: 'Flatten → 4096 → 1000 (VGG-style)' },
+  { value: 'vgg-fc', label: 'Flatten → 4096 → 4096 → 1000 (VGG-16)' },
   { value: 'flatten-linear', label: 'Flatten → 1000' },
   { value: 'bottleneck-gap', label: '1×1 Conv (512→128) → GAP → 1000' },
   { value: 'gap-linear', label: 'Global Avg Pool (512) → 1000 (ResNet)' },
@@ -558,7 +558,7 @@ export const HEAD_CHOICES: { value: HeadChoice; label: string }[] = [
 export function evalCnnBrief3(head: HeadChoice) {
   const flat = 7 * 7 * 512; // 25,088
   if (head === 'vgg-fc') {
-    const params = flat * 4096 + 4096 + 4096 * 1000 + 1000;
+    const params = flat * 4096 + 4096 + 4096 * 4096 + 4096 + 4096 * 1000 + 1000;
     return { head, params, channelsKept: 512, pass: false };
   }
   if (head === 'flatten-linear') {
@@ -653,6 +653,6 @@ export function cnnLabExhaustive(id: CnnBriefId) {
   return {
     total: all.length,
     passing: pass.length,
-    summary: `Unique solution: Global Avg Pool → 1000 (${(pass[0].r.params / 1e6).toFixed(3)}M params vs VGG’s 106.9M!)`,
+    summary: `Unique solution: Global Avg Pool → 1000 (${(pass[0].r.params / 1e6).toFixed(3)}M params vs VGG-16’s 123.6M!)`,
   };
 }

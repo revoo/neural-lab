@@ -2,11 +2,11 @@
 import { LowRankWorkshop, LoraMemoryCalc, LiveLoraTrainer, LoraBudgetLab } from './Widgets';
 import { questions } from './quiz';
 
-Suppose you have downloaded **Llama-3 8B** — 8 billion weights occupying **15 GiB** in BF16 — and you want to fine-tune it on your company’s support tickets or SQL dialect. You rent a shiny **80 GiB H100**, load the model, hit `train()`, and immediately crash with **`CUDA Out Of Memory`**.
+Suppose you have downloaded **Llama-3 8B** — 8.03 billion weights occupying **14.96 GiB** (`16.06 GB`) in BF16 — and you want to fine-tune it on your company’s support tickets or SQL dialect. You rent a shiny **80 GiB H100**, load the model, hit `train()`, and immediately crash with **`CUDA Out Of Memory`**.
 
-Wait — how can a **15 GiB** model overflow an **80 GiB** GPU before you even feed in a batch of text?
+Wait — how can a **14.96 GiB** model overflow an **80 GiB** GPU before you even feed in a batch of text?
 
-Because *training* with mixed-precision <Term id="adam">AdamW</Term> does not store just the BF16 weights (2 bytes/param). For every trainable weight, it also keeps an FP32 master copy (4 bytes), a BF16 gradient (2 bytes), and Adam’s two FP32 moving averages $m$ and $v$ (8 bytes) — **16 bytes per trainable parameter**, or **119.7 GiB** for Llama-3 8B (and **1,052 GiB** for 70B!). Worse still, if you serve 50 customers, storing 50 separate full fine-tunes means 50 × 15.3 GB = **765 GB** of checkpoints!
+Because *training* with mixed-precision <Term id="adam">AdamW</Term> does not store just the BF16 weights (2 bytes/param). For every trainable weight, it also keeps an FP32 master copy (4 bytes), a BF16 gradient (2 bytes), and Adam’s two FP32 moving averages $m$ and $v$ (8 bytes) — **16 bytes per trainable parameter**, or **119.7 GiB** for Llama-3 8B (and **1,052 GiB** for 70B!). Worse still, if you serve 50 customers, storing 50 separate full fine-tunes means 50 × 14.96 GiB = **748 GiB** (**803 GB**) of checkpoints!
 
 **Low-Rank Adaptation (<Term id="lora">LoRA</Term>)** solves both problems with one linear-algebra observation: *when you adapt a pretrained model to a new task, the change you make to each weight matrix is tiny in rank, even when the matrix itself is huge.*
 
@@ -49,7 +49,7 @@ Notice the sanity check when you drag $r$ past 6 on a 12×12 matrix: $24r$ actua
 Now plug that parameter reduction into the mixed-precision AdamW memory budget. Because $W_0$ is **frozen**, we store zero master weights, zero gradients, and zero Adam $m, v$ states for 99.5% of the network!
 
 On **Llama-3 8B** (with $r = 16$ applied to all linear projections — attention $Q, K, V, O$ plus MLP Gate, Up, Down):
-- **Full fine-tuning:** 8.03B trainable params → **119.7 GiB** total (**59.8 GiB** in Adam states alone!) and a **15.3 GiB** checkpoint per task.
+- **Full fine-tuning:** 8.03B trainable params → **119.7 GiB** total (**59.8 GiB** in Adam states alone!) and a **14.96 GiB** checkpoint per task.
 - **LoRA (BF16 base):** **41.9M** trainable params (**0.52%**) → **15.6 GiB** total (**0.31 GiB** Adam states — **193× smaller!**) and an **80 MiB** adapter file.
 - **<Term id="qlora">QLoRA</Term> (4-bit base):** store the frozen $W_0$ in 4-bit (from <LessonLink to="quantization">Floating-Point Formats & Quantisation</LessonLink>) while keeping tiny BF16 adapters → **4.8 GiB** total on 8B, and just **40.1 GiB** on **Llama-3 70B** (down from **1,052 GiB** — a **26×** reduction that puts 70B fine-tuning on a single GPU!).
 

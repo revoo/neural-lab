@@ -19,7 +19,7 @@ Images obey two deep symmetries:
 
 ## 1. The sliding dot product
 
-At every output coordinate $(r, c)$, centre your $K \times K$ kernel $\cb{W}$ over the matching patch of the input image $\ca{I}$, multiply the overlapping numbers element by element, and add them up:
+At every output coordinate $(r, c)$, place your $K \times K$ kernel $\cb{W}$ with its top-left corner at $(r\cdot S - P,\, c\cdot S - P)$ in the input image $\ca{I}$ (which centres the kernel right on $(r, c)$ whenever $S = 1$ and $P = \lfloor K/2 \rfloor$), multiply the overlapping numbers element by element, and add them up:
 
 <Eq
   words="\cc{\text{feature map pixel}} = \text{sum over the } K \times K \text{ window of } (\ca{\text{input patch}} \times \cb{\text{kernel weight}})"

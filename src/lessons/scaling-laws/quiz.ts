@@ -57,7 +57,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Because Chinchilla scaling laws stop working below 10B parameters.',
-        why: 'Chinchilla was fitted across models from 44M up to 16B+ parameters; the shift is about minimising inference cost, not a failure of the loss law.',
+        why: 'Chinchilla was fitted across models from 70M to 16B parameters (down to 44M on its IsoFLOP curves); the shift is about minimising inference cost, not a failure of the loss law.',
       },
       {
         text: 'Because training on more tokens costs zero extra FLOPs.',

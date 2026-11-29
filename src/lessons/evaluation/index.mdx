@@ -23,8 +23,8 @@ Now run **both** models on the **exact same 100 questions** — a **<Term id="pa
 Think about the questions where both models agreed. Easy questions ("What's the warranty?") get answered right by both; impossible questions get missed by both. Neither tells you which model is better. **Only the disagreements carry signal.** If A and B are truly equally good, each disagreement is a fair coin flip — 50% chance A wins, 50% chance B wins. Checking how lopsided the coin flips are is **McNemar's exact test**:
 
 <Eq
-  words="\cc{\text{chance of seeing a split this lopsided by luck}} = 2 \sum_{k = \max(\ca{n_{10}}, \cb{n_{01}})}^{\cp{m}} \binom{\cp{m}}{k} \Big(\frac{1}{2}\Big)^{\cp{m}}"
-  tex="\cc{p_{\text{McNemar}}} = 2 \sum_{k = \max(\ca{n_{10}},\, \cb{n_{01}})}^{\cp{m}} \binom{\cp{m}}{k} 2^{-\cp{m}}, \qquad \cp{m} = \ca{n_{10}} + \cb{n_{01}}"
+  words="\cc{\text{chance of seeing a split this lopsided by luck}} = \min\!\left(1,\; 2 \sum_{k = \max(\ca{n_{10}}, \cb{n_{01}})}^{\cp{m}} \binom{\cp{m}}{k} \Big(\frac{1}{2}\Big)^{\cp{m}}\right)"
+  tex="\cc{p_{\text{McNemar}}} = \min\!\left(1,\; 2 \sum_{k = \max(\ca{n_{10}},\, \cb{n_{01}})}^{\cp{m}} \binom{\cp{m}}{k} 2^{-\cp{m}}\right), \qquad \cp{m} = \ca{n_{10}} + \cb{n_{01}}"
 >
 
 - $\ca{n_{10}}$ — questions **only A** got right (A's wins)
@@ -58,11 +58,11 @@ At the end of the RAG lesson, we warned that tuning 125 retriever settings on 34
   answer={2}
 >
 
-Each 50-question run has a standard error of $\sqrt{0.8 \times 0.2 / 50} = 5.7$ points. Draw 20 independent runs and pick the luckiest one, and the exact expected maximum is **89.9%** — a **+9.9 percentage point mirage**! In fact, **98.5%** of the time, the "winner" looks at least +5 points better than truth, even though it's worth zero on fresh data.
+Each 50-question run has a standard error of $\sqrt{0.8 \times 0.2 / 50} = 5.7$ points. Draw 20 independent runs and pick the luckiest one, and the exact expected maximum is **89.9%** — a **+9.9 percentage point mirage**! In fact, **98.5%** of the time, the "winner" looks at least +5 points better than truth, even though it's worth zero on fresh data. (When all 20 prompts are tested on the *same* 50 questions, shared easy and hard items correlate the runs positively, so the independent model is a clean upper bound on the mirage.)
 
 </Predict>
 
-Because the maximum of $K$ independent draws is $\le k$ only if *all* $K$ draws are $\le k$, we get the exact distribution of **<Term id="eval-overfitting">eval overfitting</Term>** in one line:
+Because the maximum of $K$ independent draws is $\le k$ only if *all* $K$ draws are $\le k$, we get the exact upper-bound distribution of **<Term id="eval-overfitting">eval overfitting</Term>** in one line:
 
 <Eq
   words="\cc{P(\text{best of } \cb{K} \text{ prompts} \le k)} = \Big(\ca{P(\text{one prompt} \le k)}\Big)^{\cb{K}}"
@@ -71,7 +71,7 @@ Because the maximum of $K$ independent draws is $\le k$ only if *all* $K$ draws 
 
 - $\ca{F_{\text{Bin}(n, p)}(k)}$ — probability a **single** prompt scores at most $k$ right out of $n$ questions
 - $\cb{K}$ — number of **candidate prompts or configs** tried on the same eval set
-- $\cc{F_{\max}(k)}$ — exact cumulative probability for the **highest score** among all $K$ tries
+- $\cc{F_{\max}(k)}$ — exact cumulative probability for the **highest score** among $K$ independent tries (an upper bound when tries share correlated questions)
 
 </Eq>
 
@@ -177,7 +177,7 @@ Best of 20 identical prompts (n=50, true 80%): expected max = 89.9% (+9.9 pp)
 
 Every eval suite balances three numbers: **<Term id="statistical-power">statistical power</Term>** (probability you detect a real improvement when one exists), **false-positive rate** (probability you ship a no-op change by luck), and **grading cost**.
 
-For each brief below, pick **Unpaired** or **Paired**, a grader (**Exact 100%** at 5 cr/item, **Dual-pass LLM 93%** at 1 cr, or **Fast LLM 85%** at 0.4 cr), the number of test questions $n$, and your false-positive cap. Every power and false-positive number is computed by exact binomial / McNemar sums. Meet all three briefs — and optionally, find the cheapest suite for each.
+For each brief below, pick **Unpaired** ($1.0\times$ base grader cost) or **Paired** ($1.5\times$ per item to score both models side by side — though when you cache a frozen baseline's answers across many candidates, the marginal cost drops back to $1.0\times$), a grader (**Exact 100%** at 5 cr/item, **Dual-pass LLM 93%** at 1 cr, or **Fast LLM 85%** at 0.4 cr), the number of test questions $n$, and your false-positive cap. Every power and false-positive number is computed by exact binomial / McNemar sums. Meet all three briefs — and optionally, find the cheapest suite for each.
 
 <LabJob>
 You are the evaluation engineer signing off on release gates for a production LLM assistant. Before anyone spends budget running graders or freezes a release decision, you have to size the test suite so real improvements are reliably caught (high statistical power) while no-op changes stay out of production (bounded false-positive rate) — without burning thousands of unnecessary credits.
@@ -193,7 +193,7 @@ Each brief has a unique cheapest optimum — and **all three graders win one bri
 - **Brief 2 (Capped Benchmark: +5% gain, $n \le 1{,}000$):** 10 of 216 designs pass — and **zero** unpaired designs and **zero** Fast LLM designs pass. The cheapest costs **1,500 credits**: **Paired + Dual-pass LLM judge at $n = 1{,}000$, cap 5%** (87.7% power, 4.31% FPR), half the cost of Exact human grading (3,000 cr). Once you run out of questions, reducing judge noise beats collecting more volume.
 - **Brief 3 (High-Stakes +3% Lift: power ≥ 85%, strict FPR ≤ 2%):** Only 5 of 264 designs pass — **zero** unpaired designs and **zero** LLM-judge designs pass at any $n \le 2{,}000$! The cheapest costs **7,500 credits**: **Paired + Exact human/unit test at $n = 1{,}000$, cap 2%** (85.4% power, 1.47% FPR). When the effect is small and false alarms are expensive, only exact paired grading preserves enough signal-to-noise ratio.
 
-Notice one pattern across all three briefs: **every single optimum is Paired.** Paying 1.5× per item to evaluate both models on the same frozen questions beats unpaired grading every time.
+Notice one pattern across all three briefs: **every single optimum is Paired.** Even paying this lab's 1.5× per-item overhead to evaluate both models on the same frozen questions beats unpaired grading every time (and with a cached baseline, paired costs only 1.0× per new candidate!).
 
 </Deeper>
 

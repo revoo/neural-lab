@@ -41,18 +41,18 @@ Look at those exact numbers on the default sequence: with `W_h = 0.55`, the back
 
 ## 2. Why RNNs vanish and explode: the $\rho^k$ law
 
-In a deep MLP, each layer has its own weight matrix. In an RNN, stepping $k$ steps backwards multiplies by the **exact same matrix** $\cp{W_h}^\top$ over and over:
+In a deep MLP, each layer has its own weight matrix. In an RNN, stepping $k$ steps backwards multiplies the column gradient by the **exact same matrix** $\cp{W_h}^\top$ over and over:
 
 <Eq
-  words="\cg{\text{sensitivity } k \text{ steps earlier}} = \text{product of } k \text{ copies of } \big(\text{tanh slope} \times \cp{\text{recurrent weight}}\big)"
-  tex="\cg{\frac{\partial h_T}{\partial h_{T-k}}} = \prod_{t=T-k+1}^{T} \operatorname{diag}(1 - \cb{h_t}^2)\,\cp{W_h}^\top"
+  words="\cg{\text{backward Jacobian across } k \text{ steps}} = \text{product of } k \text{ copies of } \big(\cp{\text{recurrent weight}^\top} \times \text{tanh slope}\big)"
+  tex="\cg{\left(\frac{\partial h_T}{\partial h_{T-k}}\right)^\top} = \prod_{t=T-k+1}^{T} \cp{W_h^\top}\,\operatorname{diag}(1 - \cb{h_t}^2)"
 >
-  - $\cp{W_h}^\top$ — the same recurrent matrix multiplied $k$ times; its largest singular value (spectral radius $\rho$) governs exponential growth or decay
-  - $\operatorname{diag}(1 - \cb{h_t}^2)$ — diagonal $\tanh$ derivative matrix; strictly $\le 1$, pulling gradients downward even when $\rho = 1$
+  - $\cp{W_h}^\top$ — the same recurrent matrix multiplied $k$ times; its **largest singular value** $\sigma_{\max}(W_h)$ bounds worst-case shrinkage/growth per step, while its **spectral radius** $\rho(W_h)$ (largest eigenvalue magnitude) governs asymptotic powers $W_h^k$ (for symmetric or orthogonal matrices the two are equal, which is why our orthogonal matrix below has $\sigma_{\max} = \rho$; Pascanu et al. use $\sigma_{\max} < 1$ as the sufficient condition for vanishing and $\rho > 1$ as the necessary condition for exploding)
+  - $\operatorname{diag}(1 - \cb{h_t}^2)$ — diagonal $\tanh$ derivative matrix; strictly $\le 1$, pulling gradients downward even when $\rho = \sigma_{\max} = 1$
 </Eq>
 
 <Predict
-  question="Suppose an orthogonal 2×2 recurrent matrix has exact spectral radius ρ = 1.0 (so a linear chain preserves gradient norm = 1.000 over 20 steps). What happens to the step-1 gradient over 20 steps when we add tanh?"
+  question="Suppose an orthogonal 2×2 recurrent matrix is scaled to ρ = σ_max = 1.0 (so a linear chain preserves gradient norm = 1.000 over 20 steps). What happens to the step-1 gradient over 20 steps when we add tanh?"
   options={[
     'It still stays at 1.000 because ρ = 1.0.',
     'It shrinks below 1.0 (here to 0.550) because 1 − tanh²(a_t) is strictly less than 1 whenever activations are non-zero.',
@@ -60,7 +60,7 @@ In a deep MLP, each layer has its own weight matrix. In an RNN, stepping $k$ ste
   ]}
   answer={1}
 >
-  Even with a perfectly norm-preserving orthogonal matrix (`ρ = 1.0`), `tanh` multiplies every backward step by `1 − h_t² ≤ 1`. Over 20 steps with modest inputs, the step-1 Jacobian drops from `1.000` to **`0.550`** — and with `ρ = 0.5`, both linear (`1.91×10⁻⁶`) and `tanh` (`1.67×10⁻⁶`) vanish by a factor of **half a million**!
+  Even with a perfectly norm-preserving orthogonal matrix (`ρ = σ_max = 1.0`), `tanh` multiplies every backward step by `1 − h_t² ≤ 1`. Over 20 steps with modest inputs, the step-1 Jacobian drops from `1.000` to **`0.550`** — and with `ρ = 0.5`, both linear (`1.91×10⁻⁶`) and `tanh` (`1.67×10⁻⁶`) vanish by a factor of **half a million**!
 </Predict>
 
 Drag the **spectral radius $\rho$** below and watch the exact Jacobian norm across 10–30 steps on a log chart:

@@ -25,7 +25,7 @@ The trick that made it work, in the 2020 paper *An Image is Worth 16x16 Words*, 
 
 </Eq>
 
-The original ViT used 16 × 16 patches on 224 × 224 images: 14 × 14 = 196 tokens. Halve the patch side and you get four times the tokens and sixteen times the attention work, because attention compares every token with every other. Patch size is a trade between detail and cost.
+The original ViT used 16 × 16 patches on 224 × 224 images: 14 × 14 = 196 patch tokens (197 once the paper prepends a learned `[CLS]` summary token). Halve the patch side and you get four times the tokens and sixteen times the attention work, because attention compares every token with every other. Patch size is a trade between detail and cost.
 
 <PatchifyWidget />
 
@@ -49,7 +49,7 @@ The CNN averages 81.2% over three seeds; the ViT 55.7%, barely better than guess
 
 That's the ViT paper's central finding in miniature. Trained on a mid-sized dataset such as ImageNet, the authors' ViTs fell a few points short of comparable convolutional networks, which they put down to the missing inductive biases. Pre-trained on 14 to 300 million images, they matched or beat the best convolutional networks. In their words, large-scale training trumps inductive bias. <Src href="https://arxiv.org/abs/2010.11929" />
 
-Our race doesn't reach that crossover (the CNN is still ahead at 1,024 images, and the ViT's seeds vary much more), so we'll only claim what it shows: the transformer pays for its flexibility in data.
+Our race doesn't reach that crossover (the CNN is still ahead at 1,024 images, and the ViT's seeds vary much more; also note that our browser-sized toy ViT keeps the patch embedding, position embeddings, and self-attention layer while omitting the per-block MLP and LayerNorm of a full ViT), so we'll only claim what it shows: the transformer pays for its flexibility in data.
 
 ## Two worlds in one space: CLIP
 
@@ -88,7 +88,7 @@ You're building the vision side of a product that answers questions about pictur
 
 <Deeper title="Debrief: what the recorded runs showed" tag="Spoiler">
 
-- **Brief 1 (patch budget):** one-pixel patches make 64 tokens, which costs 16,384 multiply-adds per image even at width 4: over budget. Four-pixel patches are cheap, but each token is a 16-pixel square, so a 3×3 sprite is usually split across tokens and mixed in with background; they stay below 71% at every width. Two-pixel patches pass at width 8 (81.8%, 2,048 multiply-adds, the cheapest) and width 16 (86.1%); width 4 just misses (79.2%).
+- **Brief 1 (patch budget):** one-pixel patches make 64 tokens, which costs 16,384 $QK^\top$ multiply-adds per image ($N^2 d$; counting the value blend $AV$ as well doubles that to $2N^2 d$) even at width 4: over budget. Four-pixel patches are cheap, but each token is a 16-pixel square, so a 3×3 sprite is usually split across tokens and mixed in with background; they stay below 71% at every width. Two-pixel patches pass at width 8 (81.8%, 2,048 $QK^\top$ multiply-adds, the cheapest) and width 16 (86.1%); width 4 just misses (79.2%).
 - **Brief 2 (32 images):** four settings pass, and every one uses random shifts with two-pixel patches. The surprise is position embeddings: without shifts, the ViT does better *without* them (76.4% at width 8) than with them (67.3%). In this task position carries no information, so position embeddings are extra weights to fit noise with. Random shifts fix both versions (86.8% without, 84.9% with): they show the model each sprite in new places, which is the translation knowledge a CNN has built in. Augmentation is how you hand a model an inductive bias it lacks.
 - **Brief 3 (zero-shot):** 6 of 36 settings reach 90%. A two-number space never gets there (below 80% in every setting): eight classes don't fit comfortably on a circle. Temperature 0.3 works best here; bigger batches mostly help, because each image is pushed away from more wrong captions per step. The smallest passing batch is 8.
 

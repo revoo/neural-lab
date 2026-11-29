@@ -32,7 +32,7 @@ export const questions: Question[] = [
       {
         text: 'Dividing cosines by a smaller τ sharpens the softmax so almost 100% of the repulsive gradient concentrates on the hardest (most similar) wrong negatives rather than wasting updates on easy unrelated negatives.',
         correct: true,
-        why: 'On our 4-way example, lowering τ from 1.00 to 0.05 lifted the hard negative’s share of push from 49.5% to 100.0% — though setting τ too small (e.g. 0.01) risks gradient spikes and FP16 overflow.',
+        why: 'On our 4-way example, lowering τ from 1.00 to 0.05 lifted the hard negative’s share of push from 49.5% to 100.0% — though setting τ too small (e.g. 0.01) spikes gradient norms (∝ 1/τ) and saturates softmax into training instability.',
       },
       {
         text: 'Lowering τ makes every negative pair receive equal gradient regardless of similarity.',

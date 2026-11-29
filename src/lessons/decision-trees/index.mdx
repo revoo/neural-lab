@@ -22,7 +22,7 @@ How does the tree decide *which* feature and threshold to split on? It measures 
   tex="\cc{G} = 2\,\ca{p}(1 - \ca{p}), \qquad \cp{\Delta G} = G_{\text{parent}} - \left(\frac{n_L}{n} G_L + \frac{n_R}{n} G_R\right)"
 >
 
-- $\ca{p}$ — fraction of class-1 examples in a bucket ($0$ or $1$ gives $G = 0$, completely pure; $0.5$ gives $G = 0.5$, maximally mixed)
+- $\ca{p}$ — fraction of class-1 examples in a bucket ($0$ or $1$ gives $G = 0$, completely pure; $0.5$ gives $G = 0.5$, maximally mixed; $2p(1 - p)$ is the two-class special case of the general multi-class formula $G = 1 - \sum_{k} p_k^2$)
 - $n_L, n_R$ — number of rows sent to the left and right child buckets ($n_L + n_R = n$)
 - $\cp{\Delta G}$ — **impurity reduction (gain)**: the greedy CART algorithm scans every candidate threshold on every feature and picks the split with the largest $\Delta G$
 

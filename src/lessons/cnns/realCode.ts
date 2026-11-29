@@ -36,7 +36,8 @@ export function cnnRealCode(
   if (st.headChoice === 'vgg-fc') {
     return [
       `head = nn.Sequential(`,
-      `    nn.Flatten(), nn.Linear(7 * 7 * 512, 4096), nn.ReLU(), nn.Linear(4096, 1000),`,
+      `    nn.Flatten(), nn.Linear(7 * 7 * 512, 4096), nn.ReLU(),`,
+      `    nn.Linear(4096, 4096), nn.ReLU(), nn.Linear(4096, 1000),`,
       `)`,
     ].join('\n');
   }

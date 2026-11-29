@@ -72,7 +72,7 @@ export const questions: Question[] = [
     id: 'clustering-pca.pca-scaling-trap',
     kind: 'choice',
     concepts: ['pca', 'feature-scaling'],
-    prompt: 'You run PCA directly on 6 raw sensors where Sensor 1 is measured in millimetres (100× larger numbers than Sensors 2–6). PC1 reports 99.97% explained variance. What actually happened?',
+    prompt: 'You run PCA directly on 6 raw sensors where Sensor 1 is measured in centimetres (100× larger numbers than Sensors 2–6 in metres). PC1 reports 99.97% explained variance. What actually happened?',
     options: [
       {
         text: 'Because variance scales as the square of units (100² = 10,000×), PC1 simply copied Sensor 1 and discarded the other five sensors.',

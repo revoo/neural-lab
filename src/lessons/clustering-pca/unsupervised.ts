@@ -475,7 +475,7 @@ export const LAB_BRIEFS: UnsupBrief[] = [
   {
     id: 'pca-scale',
     title: 'Brief 1 · Compress 6 Unscaled Sensors (PCA)',
-    story: 'Six telemetry sensors capture 2 underlying physical modes (plus mild noise), except Sensor 1 is logged in millimetres (100× larger numeric scale than Sensors 2–6). Choose whether to standardise and how many components m to keep to preserve ≥ 90% of true standardised variance using as few components as possible.',
+    story: 'Six telemetry sensors capture 2 underlying physical modes (plus mild noise), except Sensor 1 is logged in centimetres (100× larger numeric scale than Sensors 2–6 in metres). Choose whether to standardise and how many components m to keep to preserve ≥ 90% of true standardised variance using as few components as possible.',
   },
   {
     id: 'segment',

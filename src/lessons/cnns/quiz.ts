@@ -67,15 +67,15 @@ export const questions: Question[] = [
     id: 'cnns.gap-head',
     kind: 'choice',
     concepts: ['global-average-pooling'],
-    prompt: 'Replacing VGG’s Flatten → 4096 → 1000 head with Global Average Pooling → 1000 on a 7×7×512 feature map cuts head parameters from 106.9 million down to 0.513 million (208× smaller). What does GAP compute?',
+    prompt: 'Replacing VGG-16’s Flatten → 4096 → 4096 → 1000 head with Global Average Pooling → 1000 on a 7×7×512 feature map cuts head parameters from 123.6 million down to 0.513 million (241× smaller). What does GAP compute?',
     options: [
       {
         text: 'The spatial mean across all 7×7 = 49 positions for each of the 512 channels independently, turning (7, 7, 512) into one 512-element vector.',
         correct: true,
-        why: 'That removes every spatial index from the classifier head, slashes parameters by >200×, and even lets the CNN accept arbitrary input resolutions!',
+        why: 'That removes every spatial index from the classifier head, slashes parameters by 241×, and even lets the CNN accept arbitrary input resolutions!',
       },
       {
-        text: 'The average across the 512 channels at each pixel, turning (7, 7, 512) into a 7×7 grayscale image.',
+        text: 'The average across the 512 channels at each pixel, turning (7, 7, 512) into a 7×7 greyscale image.',
         why: 'Averaging across channels would throw away all 512 learned semantic detectors (eyes, wheels, fur); GAP averages across *space* (H, W) per channel.',
       },
       {

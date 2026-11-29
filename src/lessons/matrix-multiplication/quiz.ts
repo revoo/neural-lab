@@ -66,7 +66,7 @@ export const questions: Question[] = [
       return {
         prompt: `How many multiply-add operations does it take to multiply an (${n}×${k}) matrix by a (${k}×${m}) matrix with the straightforward triple loop?`,
         answer: n * k * m,
-        explain: `The output has $${n}\\times${m} = ${n * m}$ entries, and each is a dot product of length ${k}. So $${n} \\times ${m} \\times ${k} = ${n * k * m}$ multiply-adds. For two square $n\\times n$ matrices that’s $n^3$ — which is why doubling a model’s width roughly quadruples the work per layer.`,
+        explain: `The output has $${n}\\times${m} = ${n * m}$ entries, and each is a dot product of length ${k}. So $${n} \\times ${m} \\times ${k} = ${n * k * m}$ multiply-adds. For two square $n\\times n$ matrices that’s $n^3$ (so doubling $n$ takes **8×** the work); in a fixed-batch neural layer $(B\\times d)\\mathbin{@}(d\\times d)$ the cost is $B d^2$, which is why doubling a layer’s width $d$ **quadruples** per-layer work.`,
       };
     },
   },

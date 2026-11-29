@@ -18,7 +18,7 @@ So you hire a fast junior assistant. The junior drafts **5 words** ahead. The se
 That is **<Term id="speculative-decoding">speculative decoding</Term>**:
 
 1. A small, cheap **draft model** $q$ autoregressively proposes $k$ candidate tokens $x_1, \dots, x_k$.
-2. The large **target model** $p$ verifies all $k$ tokens in **one parallel forward pass** — a mini-prefill of length $k + 1$. While $k + 1$ stays well below the GPU’s roofline ridge point (163.9 tokens on an RTX 4090, 295.2 on an H100), checking 5 or 8 tokens moves almost the exact same bytes as generating 1 token.
+2. The large **target model** $p$ verifies all $k$ tokens in **one parallel forward pass** — a mini-prefill of length $k + 1$ (feeding the last committed token — whose logits score $x_1$ — together with all $k$ drafted tokens $x_1, \dots, x_k$, whose logits score $x_2, \dots, x_k$ and produce the bonus token $x_{k+1}$). While $k + 1$ stays well below the GPU’s roofline ridge point (163.9 tokens on an RTX 4090, 295.2 on an H100), checking 5 or 8 tokens moves almost the exact same bytes as generating 1 token.
 3. Walking left to right, each drafted token $x_i$ is accepted with probability $\min(1, p(x_i)/q(x_i))$.
 4. At the **first rejection**, we discard the remaining draft tokens — in our real `Decoder`, rolling back three rejected KV entries is literally **one integer assignment** (`decoder.len = keepLen`), because later slots are simply overwritten — and draw one replacement token from the **residual distribution** $\text{norm}(\max(0, p - q))$.
 5. If all $k$ drafted tokens pass, the target’s parallel pass has *already* produced logits for position $k + 1$, giving us a **free bonus token** from $p$ — up to $k + 1$ tokens in a single target pass!

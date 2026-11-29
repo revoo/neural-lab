@@ -170,7 +170,7 @@ To be a true local minimum, **all ten** directions must flip heads at once: $(1/
 >
 
 - $\cb{d}$ — the **number of weights** (dimensions of the loss landscape)
-- $\ca{(1/2)^d}$ — the chance that all $\cb{d}$ principal directions curve upward simultaneously (assuming independent 50/50 signs)
+- $\ca{(1/2)^d}$ — the chance that all $\cb{d}$ principal directions curve upward simultaneously (assuming independent 50/50 signs — real neural-network Hessians have correlated eigenvalues, so the exact fraction differs, though saddles still vastly outnumber bad local minima in high dimensions)
 - $\cc{1 - 2(1/2)^d}$ — the chance of a **saddle**: at least one direction curves up and at least one curves down
 
 </Eq>

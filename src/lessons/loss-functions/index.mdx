@@ -141,7 +141,7 @@ For a yes/no question, cross-entropy has to handle both possible truths. It's us
 
 </Eq>
 
-With more than two classes, the model outputs a softmax distribution $\mathbf{p}$ over all of them, and the loss is again the surprise at the correct one: $L = -\ln p_{\text{correct}}$. With softmax, the push on each class's score works out to the same tidy form, $p_k - y_k$. That one fact is why softmax with cross-entropy is used to train nearly every classifier and every language model.
+With more than two classes, the model outputs a softmax distribution $\mathbf{p}$ over all of them, and the loss is again the surprise at the correct one: $L = -\ln p_{\text{correct}}$. Writing the truth as a one-hot vector ($y_k = 1$ for the correct class and $y_k = 0$ for every other class), the push on each class's score works out to the same tidy form, $p_k - y_k$. That one fact is why softmax with cross-entropy is used to train nearly every classifier and every language model.
 
 ## The loss decides what the model learns
 

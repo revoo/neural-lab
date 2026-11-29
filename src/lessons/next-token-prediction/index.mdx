@@ -115,7 +115,7 @@ At each position, distribute your 100% probability budget across the five candid
 Notice two lessons you feel immediately when playing Shannon's game:
 
 - **Context shrinks the branching factor dramatically.** After `"the cat drank the cold"`, you know the next word is a drink (`milk` or `water`) even though the 2-word window only sees `"the cold"` (which could equally precede `rain` or `wind`!). That is why real transformers expand the context window from 2 words to hundreds of thousands of tokens.
-- **Calibration beats bravado.** Because the five candidate buttons never peek at the true word, the true word occasionally sits in the `"other 55 words"` bucket (for instance `watched` in sentence #1, or `hid` in sentence #3). Starving that bucket down to 1% can hand you a 10-nat surprise that erases five great guesses. Every well-trained language model learns the same humility.
+- **Calibration beats bravado.** Because the five candidate buttons never peek at the true word, the true word occasionally sits in the `"other 55 words"` bucket (for instance `watched` in sentence #1, or `hid` in sentence #3). Starving that bucket down to 1% spreads `0.01 / 55` across each word inside it — handing you an **8.61-nat** surprise (or up to **9.21 nats** at the `10⁻⁴` probability floor; note that the per-word strip above displays the same surprise in bits, $-\log_2 p = \text{nats}/\ln 2$) that erases five great guesses. Every well-trained language model learns the same humility.
 
 </Deeper>
 

@@ -82,7 +82,7 @@ Ten fold layers: 20 neurons, 61 parameters, **1,024 pieces**. To make the same f
 
 - $\cb{L}$ — the number of **folding layers** (the depth)
 - $2^{\cb{L}}$ — the pieces **double** with every layer: *exponential* growth, compared with the *linear* growth of width
-- $6\cb{L} + 1$ — each folding layer costs 6 parameters (2 neurons, each with 2 incoming weights and a bias), plus 1 for the output bias — the first layer reads a single input, so it's 2 cheaper, and the output neuron adds 3
+- $6\cb{L} + 1$ — the first folding layer reads 1 input into 2 neurons (`4` params), each of the remaining $\cb{L} - 1$ layers reads 2 inputs into 2 neurons (`6` params each), and the output neuron adds `3` (`4 + 6(L - 1) + 3 = 6L + 1`)
 
 </Eq>
 
@@ -165,17 +165,17 @@ As you travel further through this course you will meet convolutional networks, 
 They almost never do. Nearly every major architecture in deep learning is still a **linear mixing matrix $W$** applied to an input vector $\mathbf{x}$ (plus a bias and a bend) — with a clever **structural constraint** placed on which entries of $W$ are forced to be zero, forced to copy each other, or allowed to depend on the input itself:
 
 - **1D Convolution** (<LessonLink to="convolution">Convolution</LessonLink>) zeros out distant entries and repeats the same tiny kernel along the diagonals — weight sharing across *space* (3 weights instead of 36 on a 6-element input: **12× fewer**).
-- **Recurrent networks** (<LessonLink to="rnns">Recurrent Networks</LessonLink>) zero out the upper triangle (causality) and repeat the same input and memory blocks across *time* (8 weights instead of 36).
+- **Linear unrolled recurrent networks** (<LessonLink to="rnns">Recurrent Networks</LessonLink>) zero out the upper triangle (causality) and repeat the same input and memory blocks across *time* (8 weights instead of 36 — adding a step-by-step `tanh` makes the full recurrence nonlinear, while the linear recurrence unrolls to this exact fixed block matrix).
 - **LoRA** (<LessonLink to="lora">LoRA</LessonLink>) keeps a pretrained matrix $W_0$ frozen and adds a rank-1 outer product $\mathbf{a}\mathbf{b}^\top$ (**12** trainable numbers instead of 36: **3× fewer**).
 - **Self-Attention** (<LessonLink to="attention">Attention</LessonLink>) makes the boldest leap of all.
 
 <Predict
   question="All five architectures below act as a 6 × 6 matrix multiplying the same 6-number input vector x. Which one changes the numbers inside its effective weight matrix every time you feed it a new input?"
-  options={['1D Convolution, because the kernel slides across the input', 'An unrolled RNN, because its hidden state updates at every time step', 'Self-Attention, because its mixing weights are computed live from query–key dot products of x', 'LoRA, because the adapter modifies W₀']}
+  options={['1D Convolution, because the kernel slides across the input', 'A linear unrolled RNN, because its hidden state updates at every time step', 'Self-Attention, because its mixing weights are computed live from query–key dot products of x', 'LoRA, because the adapter modifies W₀']}
   answer={2}
 >
 
-In a dense layer, a convolution, a linear unrolled RNN, and LoRA, the effective matrix $W$ is **fixed** once training stops: feed in a new $\mathbf{x}$ and the exact same numbers multiply it. Self-attention computes its row-stochastic mixing matrix $W(\mathbf{x}) = \text{softmax}(QK^\top / \sqrt{d})$ **on the fly from the input itself** — every token dynamically chooses which other tokens to read from. Test it below by switching to **Self-Attention** and dragging any `x` slider.
+In a dense layer, a convolution, a linear unrolled RNN, and LoRA, the effective matrix $W$ is **fixed** once training stops: feed in a new $\mathbf{x}$ and the exact same numbers multiply it. Self-attention computes its row-stochastic mixing matrix $W(\mathbf{x}) = \text{softmax}(QK^\top / \sqrt{d})$ **on the fly from the input itself** (setting $V = \mathbf{x}$ directly here so the output is $W(\mathbf{x})\mathbf{x}$) — every token dynamically chooses which other tokens to read from. Test it below by switching to **Self-Attention** and dragging any `x` slider.
 
 </Predict>
 

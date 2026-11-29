@@ -220,7 +220,7 @@ export const CONTRAST_LAB_BRIEFS: { id: ContrastBriefId; title: string; story: s
   {
     id: 'temp',
     title: 'Brief 2 · Focus Repulsion on the Hard Negative Without Logit Overflow',
-    story: 'On our 4-way CLIP query (true match 0.85, hard negative dog 0.70, easy negatives 0.10 & −0.05), pick temperature τ ∈ {0.02, 0.05, 0.10, 0.25, 0.50, 1.00} so the hard negative receives ≥ 80% of all repulsive weight WHILE keeping logit scale 1/τ ≤ 25 (preventing FP16 softmax instability).',
+    story: 'On our 4-way CLIP query (true match 0.85, hard negative dog 0.70, easy negatives 0.10 & −0.05), pick temperature τ ∈ {0.02, 0.05, 0.10, 0.25, 0.50, 1.00} so the hard negative receives ≥ 80% of all repulsive weight WHILE keeping logit scale 1/τ ≤ 25 (preventing extreme gradient norms ∝ 1/τ and softmax saturation instability).',
   },
   {
     id: 'batch',
@@ -286,7 +286,7 @@ export function contrastLabHint(
         : `Safe and focused: ${(100 * r.hardShareOfNegs).toFixed(1)}% hard-negative share at logit scale ${r.invTau.toFixed(0)} (≤ 25). Optional goal: can you sharpen focus further without crossing 25?`;
     }
     if (r.invTau > 25) {
-      return `Hard-negative focus is ${(100 * r.hardShareOfNegs).toFixed(1)}%, but dividing cosines by ${st.b2Tau} pushes logit scale to ${r.invTau.toFixed(0)} (> 25), risking FP16 softmax overflow.`;
+      return `Hard-negative focus is ${(100 * r.hardShareOfNegs).toFixed(1)}%, but dividing cosines by ${st.b2Tau} pushes logit scale to ${r.invTau.toFixed(0)} (> 25), risking extreme gradient norms (∝ 1/τ) and softmax saturation instability.`;
     }
     return `Logit scale is safe (${r.invTau.toFixed(0)} ≤ 25), but the hard negative gets only ${(100 * r.hardShareOfNegs).toFixed(1)}% of repulsive weight (< 80%) — easy negatives are still soaking up gradient.`;
   }

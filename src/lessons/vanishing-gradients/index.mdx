@@ -11,7 +11,7 @@ For a 16-layer or 100-layer network, multiplying 16 or 100 numbers together is a
 
 You already saw the seed of this failure in miniature in <LessonLink to="backpropagation">the backpropagation lesson</LessonLink>. In the 2 → 2 → 2 credit-assignment explorer's *Saturated tanh* preset, just **one** hidden neuron sitting out on the flat shelf at $z_1 = 4.0$ had a local slope of $1 - h_1^2 = 0.0013$ and choked its incoming weight gradients by **682×** compared with its active neighbour. And in the single-step XOR microscope right beneath it, you watched what a starved gradient means geometrically: when a hidden neuron's incoming gradients vanish, its crease line ($h_j = 0$) physically stops rotating, leaving the early layer frozen while the output neuron struggles to compensate on its own.
 
-Now imagine stacking **16 or 32** of those activation valves in series — the real-world depth of modern networks. Every layer multiplies the backward signal by another local slope and another transposed weight matrix. For nearly two decades — from the late 1980s until the early 2010s — this single exponential knife-edge kept neural networks shallow. In 1991, a student named Sepp Hochreiter formally identified this failure — the vanishing gradient problem — in his German diploma thesis at the Technical University of Munich. <Src href="https://en.wikipedia.org/wiki/Vanishing_gradient_problem" /> <Src href="https://en.wikipedia.org/wiki/Sepp_Hochreiter" /> Practical fixes that made very deep feedforward networks train reliably took roughly two more decades. Let’s take the compound-interest machine apart and watch the four inventions that finally tamed it: **ReLU**, **variance-preserving initialisation (Xavier & He)**, **LayerNorm** (which pulls pre-activations back off the flat shelf into the active slope zone), and **residual skip connections** (which wire a `+1` highway straight past every valve).
+Now imagine stacking **16 or 32** of those activation valves in series — the real-world depth of modern networks. Every layer multiplies the backward signal by another local slope and another transposed weight matrix. For nearly two decades — from the late 1980s until the early 2010s — this single exponential knife-edge kept neural networks shallow. In 1991, a student named Sepp Hochreiter formally identified this failure — the vanishing gradient problem — in his German diploma thesis at the Technical University of Munich. <Src href="https://en.wikipedia.org/wiki/Vanishing_gradient_problem" /> <Src href="https://en.wikipedia.org/wiki/Sepp_Hochreiter" /> Practical fixes that made very deep feedforward networks train reliably took roughly two more decades. Let’s take the compound-interest machine apart and watch the four inventions that finally tamed it: **ReLU**, **variance-preserving initialisation (Xavier & He)**, **LayerNorm** (which rescales activations — placed as **Pre-Norm**, `act(W_l · norm(h_l))`, inside a residual block, or right after the linear step, `act(norm(W_l · h_l))`, in a plain stack), and **residual skip connections** (which wire a `+1` highway straight past every valve).
 
 ---
 
@@ -19,11 +19,11 @@ Now imagine stacking **16 or 32** of those activation valves in series — the r
 
 Imagine sending a random vector of 32 numbers forward through 16 dense layers, then sending a unit-length gradient backward from layer 16 down to layer 0.
 
-At every layer $\ell$, the forward pass multiplies by a matrix $W_\ell$ and applies an activation $\phi$; the backward pass multiplies by the transpose $W_\ell^\top$ and the activation’s slope $\phi'(z_\ell)$:
+At every layer $\ell$, the forward pass multiplies by a matrix $W_\ell$ and applies an activation $\phi$; the backward pass multiplies the column gradient by the activation’s local slope $\phi'(z_\ell)$ and then by the transpose $W_\ell^\top$:
 
 <Eq
-  words="\ca{\text{layer-0 gradient}} = \cg{\text{output gradient}} \times \prod_{\ell} \big(\cb{\text{weights}^\top} \times \cc{\text{activation slope}}\big)"
-  tex="\ca{\frac{\partial L}{\partial h_0}} \;=\; \cg{\frac{\partial L}{\partial h_L}} \cdot \prod_{\ell=0}^{L-1} \left( \cb{W_\ell^\top} \cdot \cc{\operatorname{diag}\!\big(\phi'(z_\ell)\big)} \right)"
+  words="\ca{\text{layer-0 gradient}} = \prod_{\ell} \big(\cb{\text{weights}^\top} \times \cc{\text{activation slope}}\big) \times \cg{\text{output gradient}}"
+  tex="\ca{\frac{\partial L}{\partial h_0}} \;=\; \left(\prod_{\ell=0}^{L-1} \cb{W_\ell^\top} \cdot \cc{\operatorname{diag}\!\big(\phi'(z_\ell)\big)}\right) \cg{\frac{\partial L}{\partial h_L}}"
 >
 
 - $\ca{\partial L / \partial h_0}$ — the **learning signal** reaching the very first layer
@@ -70,23 +70,23 @@ $$z \;=\; \sum_{j=1}^{d} w_j x_j.$$
 When inputs $x_j$ have mean 0 and variance 1, and weights $w_j$ are drawn independently with mean 0 and variance $\sigma_w^2$, the variance of the sum **adds up $d$ times**:
 
 <Eq
-  words="\ca{\text{output variance}} = \cc{\text{survival factor}} \times \cb{\text{fan-in width}} \times \cp{\text{weight variance}} \times \text{input variance}"
-  tex="\ca{\operatorname{Var}(y)} \;=\; \cc{g} \cdot \cb{d_{\text{in}}} \cdot \cp{\sigma_w^2} \cdot \operatorname{Var}(x) \quad \Longrightarrow \quad \cp{\sigma_w} \;=\; \sqrt{\frac{1}{\cc{g} \cdot \cb{d_{\text{in}}}}}"
+  words="\ca{\text{output second moment}} = \cc{\text{survival factor}} \times \cb{\text{fan-in width}} \times \cp{\text{weight variance}} \times \text{input second moment}"
+  tex="\ca{E[y^2]} \;=\; \cc{g} \cdot \cb{d_{\text{in}}} \cdot \cp{\sigma_w^2} \cdot E[x^2] \quad \Longrightarrow \quad \cp{\sigma_w} \;=\; \sqrt{\frac{1}{\cc{g} \cdot \cb{d_{\text{in}}}}}"
 >
 
-- $\ca{\operatorname{Var}(y)}$ — the **variance** (squared RMS) of the layer’s outputs — we want this to stay near $1$
+- $\ca{E[y^2]}$ — the **second moment** (mean squared output, or squared RMS) of the layer’s outputs — we want this to stay near $1$ because the next zero-mean weight layer has pre-activation variance $d_{\text{in}}\sigma_w^2 E[y^2]$
 - $\cb{d_{\text{in}}}$ — the **fan-in width**: number of inputs feeding into each neuron
 - $\cp{\sigma_w}$ — the initial **standard deviation** of the layer’s weights
 - $\cc{g}$ — the **activation survival factor**: $1$ for linear (Xavier), $\tfrac{1}{2}$ for ReLU (He)
 
 </Eq>
 
-Look how cleanly the two famous initialisation formulas fall right out of setting $\operatorname{Var}(y) = 1$:
+Look how cleanly the two famous initialisation formulas fall right out of setting $E[y^2] = 1$ (which coincides with $\operatorname{Var}(y) = 1$ whenever the mean is zero):
 
 - **<Term id="xavier-init">Xavier / Glorot initialisation</Term>** (linear or small-signal tanh, $g = 1$): choose $\sigma_w = 1/\sqrt{d_{\text{in}}}$.
-- **<Term id="he-init">He / Kaiming initialisation</Term>** (ReLU, $g = \tfrac{1}{2}$): because ReLU zeroes out the entire negative half of a symmetric distribution, it throws away **exactly half** the second moment $E[y^2]$. To put that factor of 2 back, double $\sigma_w^2$ — so $\sigma_w = \sqrt{2 / d_{\text{in}}}$!
+- **<Term id="he-init">He / Kaiming initialisation</Term>** (ReLU, $g = \tfrac{1}{2}$): because ReLU zeroes out the entire negative half of a symmetric distribution, it throws away **exactly half** the second moment $E[y^2]$ (note that ReLU's centred variance is $\operatorname{Var}(y) = \tfrac{1}{2} - \tfrac{1}{2\pi} \approx 0.341$ because $\operatorname{ReLU}(z)$ has positive mean $1/\sqrt{2\pi}$, whereas its second moment $E[y^2] = \tfrac{1}{2}$ is what the next zero-mean linear layer propagates). To put that factor of 2 back, double $\sigma_w^2$ — so $\sigma_w = \sqrt{2 / d_{\text{in}}}$!
 
-Verify that algebra directly on 400 real random dot products below. Notice how ReLU piles half the dots onto exact zero (orange), halving the variance until you click **He**.
+Verify that algebra directly on 400 real random dot products below. Notice how ReLU piles half the dots onto exact zero (orange), halving the second moment $E[y^2]$ until you click **He**.
 
 <VarianceDerivation />
 
@@ -133,7 +133,7 @@ Differentiate with respect to $h_\ell$ and look at the **`1`** sitting right in 
 
 </Eq>
 
-Even if the branch $f_\ell$ uses **Sigmoid** — or hits a saturated `tanh` valve like the **682×** choke from <LessonLink to="backpropagation">the backpropagation lesson</LessonLink> — the identity term $I$ delivers the upstream gradient straight around the closed valve and back to layer 0, while **LayerNorm** re-centres each layer's pre-activations off the flat shelf before the activation ever sees them. Flip on **LayerNorm + Residual** for 16-layer Sigmoid in our probe and the gradient ratio jumps eleven orders of magnitude, from `6.1 × 10⁻¹¹` straight to **`1.02×`**.
+Even if the branch $f_\ell$ uses **Sigmoid** — or hits a saturated `tanh` valve like the **682×** choke from <LessonLink to="backpropagation">the backpropagation lesson</LessonLink> — the identity term $I$ delivers the upstream gradient straight around the closed valve and back to layer 0, while **LayerNorm** rescales the incoming activation in our **Pre-Norm** residual block (`act(W_l · norm(h_l))`) — or normalises pre-activations (`act(norm(W_l · h_l))`) in a plain stack — so weights never see runaway inputs. Flip on **LayerNorm + Residual** for 16-layer Sigmoid in our probe and the gradient ratio jumps eleven orders of magnitude, from `6.1 × 10⁻¹¹` straight to **`1.02×`**.
 
 ---
 

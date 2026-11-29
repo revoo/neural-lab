@@ -2,9 +2,9 @@
 import { LstmGatePlayground, CarouselWidget, RaceAndParamsWidget, LstmLab } from './Widgets';
 import { questions } from './quiz';
 
-In Lesson 1 we watched a plain `tanh` RNN hit a wall: gradient clipping rescued exploding cliffs, yet by lag 10–15 its memory still collapsed to coin-flip chance. The root cause wasn’t the optimiser — it was the wiring. Because a vanilla RNN **overwrites** its entire hidden state at every step through `W_h` and `tanh`, every step backwards multiplies gradients by `diag(1 − h_t²) · W_hᵀ`.
+In Lesson 1 we watched a plain `tanh` RNN hit a wall: gradient clipping rescued exploding cliffs, yet by lag 10–15 its memory still collapsed to coin-flip chance. The root cause wasn’t the optimiser — it was the wiring. Because a vanilla RNN **overwrites** its entire hidden state at every step through `W_h` and `tanh`, every step backwards multiplies column gradients by `W_hᵀ · diag(1 − h_t²)`.
 
-In 1997, Hochreiter & Schmidhuber solved this with a breakthrough idea that foreshadowed ResNets by nearly twenty years: **stop overwriting memory — build an additive conveyor belt and guard it with learned gates.**
+In 1997, Hochreiter & Schmidhuber solved this with a breakthrough idea that foreshadowed ResNets by nearly twenty years: **stop overwriting memory — build an additive conveyor belt and guard it with learned gates.** (Their 1997 cell had input and output gates; Gers, Schmidhuber & Cummins added the **forget gate** in 1999/2000 so the cell could reset itself when a sequence moves on.)
 
 ---
 
@@ -15,9 +15,9 @@ A **<Term id="lstm">Long Short-Term Memory (LSTM)</Term>** splits memory into tw
 - **Cell state $\ca{c_t}$** — the protected **conveyor belt** (highway) running straight across time with *no* matrix multiplication and *no* `tanh` blocking it!
 - **Hidden state $\cb{h_t}$** — the working output exposed to downstream layers.
 
-Three sigmoid gates (each outputting numbers in $(0, 1)$) control traffic onto and off the highway:
+Three sigmoid gates (each outputting numbers in $(0, 1)$) plus one `tanh` candidate update — four weight blocks in total — control traffic onto and off the highway:
 
-1. **<Term id="forget-gate">Forget gate</Term> $\cc{f_t} = \sigma(W_f[x_t, h_{t-1}] + b_f)$:** how much of old memory $\ca{c_{t-1}}$ to keep (`1` = preserve intact, `0` = wipe clean).
+1. **<Term id="forget-gate">Forget gate</Term> $\cc{f_t} = \sigma(W_f[x_t, h_{t-1}] + b_f)$** (introduced by Gers et al., 1999/2000): how much of old memory $\ca{c_{t-1}}$ to keep (`1` = preserve intact, `0` = wipe clean).
 2. **Input gate $\cv{i_t} = \sigma(W_i[x_t, h_{t-1}] + b_i)$:** how much of the new candidate $\tilde{c}_t = \tanh(W_c[x_t, h_{t-1}] + b_c)$ to write onto the belt (`0` = ignore noisy distractors!).
 3. **Output gate $\cp{o_t} = \sigma(W_o[x_t, h_{t-1}] + b_o)$:** how much of $\tanh(\ca{c_t})$ to expose right now as $\cb{h_t}$.
 
@@ -70,7 +70,7 @@ Slide **b_f** below and watch the 25-step highway come alive:
 
 ## 3. GRUs: merging the tracks to save 25% of the parameters
 
-In 2014, Cho et al. asked: *do we really need four separate gates and two separate state vectors?* A **<Term id="gru">Gated Recurrent Unit (GRU)</Term>** merges $c_t$ and $h_t$ into a single vector and ties the forget and input valves into one **update gate** $\cc{z_t} \in (0, 1)^H$ plus a **reset gate** $r_t$:
+In 2014, Cho et al. asked: *do we really need four separate weight blocks (three gates plus a candidate) and two separate state vectors?* A **<Term id="gru">Gated Recurrent Unit (GRU)</Term>** merges $c_t$ and $h_t$ into a single vector and ties the forget and input valves into one **update gate** $\cc{z_t} \in (0, 1)^H$ plus a **reset gate** $r_t$:
 
 <Eq
   words="\cb{\text{new hidden state}} = (1 - \cc{\text{update}}) \times \cb{\text{old state}} + \cc{\text{update}} \times \text{fresh candidate}"
@@ -80,7 +80,7 @@ In 2014, Cho et al. asked: *do we really need four separate gates and two separa
   - $r_t = \sigma(W_r[x_t, h_{t-1}] + b_r)$ — **reset gate** deciding how much past context feeds into $\tilde{h}_t = \tanh(W_{hx}x_t + W_{hh}(r_t \odot h_{t-1}) + b_h)$
 </Eq>
 
-Because a GRU has **3 gate matrices** instead of an LSTM’s **4**, it uses **`25%` fewer parameters** at the same hidden width (`3 H (D + H + 1)` vs `4 H (D + H + 1)`). How do all three cells perform head-to-head on real BPTT delayed recall (averaged across 3 fixed seeds, with Vanilla RNN even given wider `H = 4` vs `H = 3` for GRU & LSTM)?
+Because a GRU has **3 weight blocks** (2 sigmoid gates + 1 candidate) instead of an LSTM’s **4** (3 sigmoid gates + 1 candidate), it uses **`25%` fewer parameters** at the same hidden width (`3 H (D + H + 1)` vs `4 H (D + H + 1)`). How do all three cells perform head-to-head on real BPTT delayed recall (averaged across 3 fixed seeds, with Vanilla RNN even given wider `H = 4` vs `H = 3` for GRU & LSTM)?
 
 <RaceAndParamsWidget />
 

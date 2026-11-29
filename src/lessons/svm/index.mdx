@@ -87,6 +87,16 @@ You already met the first half of the solution in <LessonLink to="linear-regress
 
 Here is the second half — the **<Term id="kernel-trick">kernel trick</Term>**, applied to maximum-margin hyperplanes by Bernhard Boser, Isabelle Guyon and Vladimir Vapnik in 1992. <Src href="https://en.wikipedia.org/wiki/Support_vector_machine" /> In the dual formulation of the SVM, the training data only ever enters through pairwise **dot products** $\mathbf{x}_i \cdot \mathbf{x}_j$. Replace every dot product with a **kernel function** $k(\mathbf{x}_i, \mathbf{x}_j) = \phi(\mathbf{x}_i) \cdot \phi(\mathbf{x}_j)$ — such as the polynomial kernel $(\mathbf{x}_i \cdot \mathbf{x}_j + 1)^d$ or the Gaussian RBF kernel $\exp(-\gamma \|\mathbf{x}_i - \mathbf{x}_j\|^2)$ — and the SVM finds the widest flat street inside a huge (for RBF, *infinite*-dimensional) lifted space without ever computing or storing the lifted coordinates $\phi(\mathbf{x})$ explicitly.
 
+<Deeper title="The dual score: why non-support points carry αᵢ = 0">
+
+In the dual form, the SVM scores a new point $\mathbf{x}$ as a weighted sum over the training examples:
+
+$$f(\mathbf{x}) \;=\; \sum_{i=1}^{n} \alpha_i\, y_i\, k(\mathbf{x}_i, \mathbf{x}) + b, \qquad \alpha_i \ge 0.$$
+
+Every point safely inside its own side of the street (not touching or violating a gutter) gets exact weight $\alpha_i = 0$ and drops out of the sum completely. Only the **support vectors** carry $\alpha_i > 0$, which is why moving a non-support point cannot budge the decision boundary.
+
+</Deeper>
+
 <Insight title="The method that out-competed neural networks for a decade">
 
 Between 1990 and 2010, support vector machines and kernel methods routinely matched or outperformed neural networks on vision, text and bioinformatics benchmarks. <Src href="https://en.wikipedia.org/wiki/AlexNet" /> They had a single global convex optimum, strong generalisation theory from Vapnik and Chervonenkis, and only a couple of hyperparameters ($C$ and the kernel width) — none of the vanishing gradients or local-minima headaches of 1990s deep nets. Only when million-image datasets and GPU training arrived in 2012 did deep networks overtake kernel SVMs on raw pixels, because building an $n \times n$ kernel matrix scales poorly once $n$ reaches millions.

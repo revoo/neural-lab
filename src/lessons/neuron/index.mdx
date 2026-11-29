@@ -90,7 +90,7 @@ Here's where the earlier lessons pay off, and something surprising appears.
 
 Take a neuron with two inputs, so every possible input is a point on a plane. Which inputs make the neuron fire?
 
-Think about what $z$ depends on. The bias is the same for every input. So the only thing that varies is $\mathbf{w}\cdot\mathbf{x}$ — and from the dot product lesson, you know what that measures: *how far $\mathbf{x}$ reaches in the direction of $\mathbf{w}$*. Two inputs that reach equally far along $\mathbf{w}$ get exactly the same tally, even if they're far apart in other ways.
+Think about what $z$ depends on. The bias is the same for every input. So the only thing that varies is $\mathbf{w}\cdot\mathbf{x}$ — and from the dot product lesson, you know what that measures: *how far $\mathbf{x}$ reaches in the direction of $\mathbf{w}$, scaled by $\|\mathbf{w}\|$*. Two inputs that reach equally far along $\mathbf{w}$ get exactly the same tally, even if they're far apart in other ways.
 
 So the plane is sliced into strips, at right angles to $\mathbf{w}$, where the tally is constant — like contour lines on a map. Moving *along* a strip doesn't change $z$ at all; moving *in the direction of* $\mathbf{w}$ increases it steadily.
 

@@ -337,7 +337,7 @@ const SEQ_BRIEFS: { id: SeqBriefId; tab: string; title: string; text: string }[]
     id: 'align',
     tab: 'Brief 2 · Sharp Alignment',
     title: 'Sharpen Cross-Attention Without Logit Overflow',
-    text: 'Tune scoring rule and temperature on “the black cat saw the red bird” → “le chat noir vit l’oiseau rouge” so mean gold alignment weight reaches ≥ 85% while keeping max |logit| ≤ 15.0 (safe FP16 softmax).',
+    text: 'Tune scoring rule and temperature on “the black cat saw the red bird” → “le chat noir vit l’oiseau rouge” so mean gold alignment weight reaches ≥ 85% while keeping max |logit| ≤ 15.0 (avoiding softmax saturation and extreme 1/τ gradient norms).',
   },
   {
     id: 'latency',
@@ -708,7 +708,7 @@ export function Seq2SeqLab() {
               </div>
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontFamily: 'var(--mono)', marginBottom: 4 }}>
-                  <span>Max |logit| (FP16 ceiling ≤ 15.0)</span>
+                  <span>Max |logit| (stability ceiling ≤ 15.0)</span>
                   <strong style={{ color: r2.maxAbsLogit <= 15 ? 'var(--c-good)' : 'var(--c-bad)' }}>{r2.maxAbsLogit.toFixed(2)}</strong>
                 </div>
                 <div style={{ position: 'relative', height: 8, borderRadius: 4, background: 'var(--bg-elev)', border: '1px solid var(--border)' }}>

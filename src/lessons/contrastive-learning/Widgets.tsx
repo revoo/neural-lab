@@ -608,7 +608,7 @@ export function ContrastiveLab() {
               </div>
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 4 }}>
-                  <span>Logit scale 1/τ (FP16 ceiling ≤ 25)</span>
+                  <span>Logit scale 1/τ (stability ceiling ≤ 25)</span>
                   <strong style={{ fontFamily: 'var(--mono)', color: r2.invTau <= 25 ? 'var(--c-good)' : 'var(--c-bad)' }}>
                     {r2.invTau.toFixed(0)} / 25
                   </strong>

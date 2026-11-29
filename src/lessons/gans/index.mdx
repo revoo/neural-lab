@@ -6,7 +6,7 @@ import { questions } from './quiz'
 
 ## The problem: why pixel averages look blurry
 
-In <LessonLink to="autoencoders">autoencoders and VAEs</LessonLink>, we saw why training a generator with squared pixel error tends to produce slightly soft, blurry samples: whenever two sharp outputs are equally plausible, the average sitting between them has lower squared error than guessing either one.
+In <LessonLink to="autoencoders">autoencoders and VAEs</LessonLink>, we saw why training a generator with pixel-wise cross-entropy (or squared error) tends to produce slightly soft, blurry samples: whenever two sharp outputs are equally plausible, the average sitting between them has lower per-pixel loss than guessing either one.
 
 In June 2014, Ian Goodfellow and seven colleagues at the Université de Montréal proposed a radically different training signal: **throw away pixel-by-pixel reconstruction error and let a second neural network judge realism instead.** <Src href="https://arxiv.org/abs/1406.2661" /> <Src href="https://en.wikipedia.org/wiki/Generative_adversarial_network" />
 
@@ -26,7 +26,7 @@ Below is a real GAN running in your browser: both the generator $G$ and the disc
 
 <GanDuelWidget />
 
-Watch the detective curve $D(x)$ in **Balanced duel**. Early on, $D(x)$ shoots near $1$ over the empty real peaks at $\pm 2.4$ and dips near $0$ where the forger piles too many fakes at $0$. That slope in $D(x)$ literally pushes the forger's samples downhill and uphill toward the missing peaks. By step 240, all three peaks are covered (`30% · 19% · 33%`, distribution error $W_1 = 0.307$) and $D(x)$ flattens toward $0.5$ — the theoretical equilibrium where even the best detective can do no better than flipping a fair coin. <Src href="https://arxiv.org/abs/1406.2661" />
+Watch the detective curve $D(x)$ in **Balanced duel**. Early on, $D(x)$ shoots near $1$ over the empty real peaks at $\pm 2.4$ and dips near $0$ where the forger piles too many fakes at $0$. That slope in $D(x)$ literally pushes the forger's samples downhill and uphill toward the missing peaks. By step 240, all three peaks are covered (`30% · 19% · 33%`, 1D Wasserstein or "earth-mover's" distance $W_1 = 0.307$ — the average distance needed to slide the fake samples onto the real ones) and $D(x)$ flattens toward $0.5$ — the theoretical equilibrium where even the best detective can do no better than flipping a fair coin. <Src href="https://arxiv.org/abs/1406.2661" />
 
 ## Two ways the duel breaks
 

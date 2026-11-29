@@ -136,7 +136,7 @@ How does PCA find those magical orthogonal directions in any dimension $d$ witho
 Keeping the top $m$ eigenvectors gives the provably best linear $m$-dimensional compression in squared error, and their share of variance is simply $(\lambda_1 + \dots + \lambda_m) / (\lambda_1 + \dots + \lambda_d)$.
 
 <Deeper title="Why libraries compute PCA with SVD instead of forming XᵀX">
-  Forming $\Sigma = \frac{1}{n} X^\top X$ explicitly squares the condition number of $X$ (losing floating-point precision when some directions are much smaller than others) and costs $O(nd^2)$ memory if $d$ is huge. In practice, libraries run the **Singular Value Decomposition** $X = U S V^\top$ directly on the centred data matrix $X$. The rows of $V^\top$ are the exact same principal directions $\ca{u_k}$, and the eigenvalues are simply $\cp{\lambda_k} = S_k^2 / n$.
+  Forming $\Sigma = \frac{1}{n} X^\top X$ explicitly squares the condition number of $X$ (losing floating-point precision when some directions are much smaller than others) and costs $O(nd^2)$ time and $O(d^2)$ memory if $d$ is huge. In practice, libraries run the **Singular Value Decomposition** $X = U S V^\top$ directly on the centred data matrix $X$. The rows of $V^\top$ are the exact same principal directions $\ca{u_k}$, and the eigenvalues are simply $\cp{\lambda_k} = S_k^2 / n$.
 </Deeper>
 
 ---
@@ -145,10 +145,10 @@ Keeping the top $m$ eigenvectors gives the provably best linear $m$-dimensional 
 
 Remember how kNN collapsed when Income (€) was $2,000\times$ larger numerically than Age (years)? Both **k-Means** and **PCA** fall into the exact same trap — and PCA falls into it *twice as hard*, because variance scales as the **square** of the units.
 
-Multiply one sensor column by $100$ (say, logging millimetres instead of metres), and its variance inflates by $100^2 = \mathbf{10,000\times}$. PCA sees that single gigantic variance and immediately points PC1 straight along that one sensor, proudly reporting **99.97% explained variance** while throwing away the other five sensors completely!
+Multiply one sensor column by $100$ (say, logging centimetres instead of metres), and its variance inflates by $100^2 = \mathbf{10,000\times}$. PCA sees that single gigantic variance and immediately points PC1 straight along that one sensor, proudly reporting **99.97% explained variance** while throwing away the other five sensors completely!
 
 <Misconception title="High apparent explained variance does not mean you kept the signal">
-  If one feature is measured in millimetres and five others are measured in metres, unscaled PCA will claim 1 component explains 99.97% of the variance — even though it discarded 5 of the 6 sensors. Unless all columns already share identical physical units (like pixels in an image or word-embedding coordinates), **standardise every column to mean 0, SD 1** before running PCA or k-Means.
+  If one feature is measured in centimetres and five others are measured in metres, unscaled PCA will claim 1 component explains 99.97% of the variance — even though it discarded 5 of the 6 sensors. Unless all columns already share identical physical units (like pixels in an image or word-embedding coordinates), **standardise every column to mean 0, SD 1** before running PCA or k-Means.
 </Misconception>
 
 And here is why these two algorithms pair so well together in real pipelines: **PCA before k-Means**. In high dimensions with lots of noisy columns, the curse of dimensionality blurs pairwise Euclidean distances, making k-Means clusters mushy and dragging down Silhouette. Projecting onto the top $m$ principal components strips away low-variance noise directions first so k-Means sees the clean low-dimensional clusters underneath.
@@ -189,7 +189,7 @@ import numpy as np
 rng = np.random.default_rng(7)
 f1, f2 = rng.normal(size=150), rng.normal(size=150)
 X = np.column_stack([
-    100 * (0.9 * f1 + 0.15 * rng.normal(size=150)),   # Sensor 0 in mm (100x scale)
+    100 * (0.9 * f1 + 0.15 * rng.normal(size=150)),   # Sensor 0 in cm (100x scale)
     0.85 * f1 + 0.20 * f2 + 0.15 * rng.normal(size=150),
     -0.80 * f1 + 0.25 * f2 + 0.15 * rng.normal(size=150),
     0.15 * f1 + 0.90 * f2 + 0.15 * rng.normal(size=150),

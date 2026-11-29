@@ -225,8 +225,8 @@ export function computeRosetta(arch: ArchId, x: readonly number[]): RosettaView 
     const nonZeroMults = W.flat().filter((v) => Math.abs(v) > 1e-12).length;
     return {
       arch,
-      title: 'Unrolled RNN',
-      shortRule: 'Causal lower-triangular blocks: the same 2 × 2 input (Wₓ) and memory (Wₕ) weights repeat across time.',
+      title: 'Linear unrolled RNN',
+      shortRule: 'Causal lower-triangular blocks: the same 2 × 2 input (Wₓ) and memory (Wₕ) weights repeat across time (linear recurrence).',
       W,
       tags,
       y: matVec(W, x),

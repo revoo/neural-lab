@@ -689,7 +689,7 @@ export function UnsupervisedLab() {
               value={st.b1Scaled ? 'std' : 'raw'}
               onChange={(v) => updateState({ b1Scaled: v === 'std' })}
               options={[
-                { value: 'raw', label: 'Raw units (mm + m)' },
+                { value: 'raw', label: 'Raw units (cm + m)' },
                 { value: 'std', label: 'Standardised (z-score)' },
               ]}
             />
@@ -743,10 +743,10 @@ export function UnsupervisedLab() {
 
             {/* Actual per-sensor reconstruction R^2 */}
             <div style={{ padding: '10px 12px', borderRadius: 8, background: 'var(--bg-sunken)', border: '1px solid var(--border)', display: 'grid', gap: 6 }}>
-              <div className="field-label" style={{ margin: 0 }}>True signal kept per sensor (S1 is logged in mm!)</div>
+              <div className="field-label" style={{ margin: 0 }}>True signal kept per sensor (S1 is logged in cm!)</div>
               {shownSensors.map((pct, i) => (
                 <div key={i} style={{ display: 'grid', gridTemplateColumns: '64px 1fr 48px', gap: 8, alignItems: 'center', fontSize: 12 }} className="mono">
-                  <span>{i === 0 ? 'S1 (mm)' : `S${i + 1} (m)`}</span>
+                  <span>{i === 0 ? 'S1 (cm)' : `S${i + 1} (m)`}</span>
                   <div style={{ height: 10, borderRadius: 4, background: 'var(--bg)', border: '1px solid var(--border)', overflow: 'hidden' }}>
                     <div style={{ width: `${Math.min(100, pct)}%`, height: '100%', background: pct >= 85 ? 'var(--c-good)' : pct >= 40 ? 'var(--c-b)' : 'var(--c-bad)' }} />
                   </div>

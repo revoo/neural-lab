@@ -30,9 +30,9 @@ export const questions: Question[] = [
     prompt: 'Why does He (Kaiming) initialisation multiply Xavier’s 1/√d weight standard deviation by an extra factor of √2 for ReLU networks?',
     options: [
       {
-        text: 'Because ReLU zeroes out the entire negative half of a symmetric pre-activation distribution, cutting the output variance exactly in half at every layer — so Var(w) must be doubled (σ multiplied by √2) to keep signal variance equal to 1.',
+        text: 'Because ReLU zeroes out the entire negative half of a symmetric pre-activation distribution, cutting the second moment E[y²] (the mean squared output that drives the next layer’s pre-activation variance) exactly in half — so Var(w) must be doubled (σ multiplied by √2) to conserve signal scale.',
         correct: true,
-        why: 'Without that √2 factor, a 16-layer ReLU network shrinks signal RMS by (1/√2)¹⁶ = 1/256 ≈ 0.0039 (measured 0.0031 in our 16-layer probe).',
+        why: 'Note a neat subtlety: because ReLU outputs are non-negative (mean 1/√(2π)), their centred variance is 1/2 − 1/(2π) ≈ 0.341, whereas their second moment E[y²] is exactly 1/2 — and for zero-mean weights, Var(z_{next}) = d·σ_w²·E[y²]. Without that √2 factor, a 16-layer ReLU stack shrinks signal RMS by (1/√2)¹⁶ = 1/256 ≈ 0.0039 (measured 0.0031 in our 16-layer probe).',
       },
       {
         text: 'Because ReLU’s slope is 2 for positive inputs.',

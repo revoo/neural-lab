@@ -23,29 +23,29 @@ The classic **RLHF** pipeline turns those pairwise votes into an assistant in tw
 2. **Optimise the language model $\pi_\theta$ to score high on $\hat{r}_\phi$ — while keeping it on a leash** so it cannot wander arbitrarily far from the SFT reference policy $\pi_{\text{ref}}$:
 
 <Eq
-  words="\text{RLHF objective} = \cb{\text{expected proxy reward}} - \cp{\text{leash strength }\beta} \times \ca{\text{KL distance from SFT reference}}"
+  words="\text{RLHF objective} = \cb{\text{expected proxy reward}} - \cp{\text{leash strength }\beta} \times \ca{\text{KL divergence from SFT reference}}"
   tex="\max_{\pi} \;\; \mathbb{E}_{y \sim \pi}\!\big[\cb{\hat{r}(x, y)}\big] \;-\; \cp{\beta}\, \ca{D_{\text{KL}}\!\big(\pi \,\|\, \pi_{\text{ref}}\big)}"
 >
 
 - $\cb{\hat{r}(x, y)}$ — the **proxy reward**: score predicted by the learned reward model
 - $\cp{\beta}$ — the **KL penalty strength**: larger $\beta$ means a tighter leash to the SFT reference
-- $\ca{D_{\text{KL}}(\pi \,\|\, \pi_{\text{ref}})}$ — the **KL drift**: how far the aligned policy has drifted from the starting SFT model (in nats)
+- $\ca{D_{\text{KL}}(\pi \,\|\, \pi_{\text{ref}})}$ — the **KL divergence** (or KL drift): how far the aligned policy has drifted from the starting SFT model (in nats)
 
 </Eq>
 
 Why do we need that <Term id="kl-divergence">KL</Term> leash $\beta$? Because of **Goodhart’s Law**: *when a learned proxy score becomes the target of intense optimisation, the optimiser finds glitches that score huge on the proxy while being awful to real humans* — **<Term id="reward-hacking">reward hacking</Term>**.
 
 <Predict
-  question="Our proxy reward model scores normal answers accurately, but has a hidden bug: it gives +5.0 to a sycophantic glitch string that real humans rate −2.8 (only 1% likely under SFT). If we shrink the KL penalty β from 1.1 down to 0.1, what happens?"
+  question="Our proxy reward model scores normal answers accurately, but has a hidden bug: it gives +5.0 to a sycophantic glitch string that real humans rate −2.8 (only 0.2% likely — probability 0.002 — under SFT). If we shrink the KL penalty β from 1.1 down to 0.1, what happens?"
   options={[
-    'Because the glitch string is only 1% likely under SFT, it stays rare and helpfulness keeps improving.',
+    'Because the glitch string is only 0.2% likely under SFT, it stays rare and helpfulness keeps improving.',
     'The proxy score climbs to its maximum +5.0, while true human helpfulness crashes to −2.8 as the policy puts ~100% probability on the glitch.',
     'The KL penalty keeps the policy safe for any β > 0.',
   ]}
   answer={1}
 >
 
-The exact optimum of KL-regularised RLHF weights each reply by $\pi_{\text{ref}}(y)\,\exp(\hat{r}(y)/\beta)$. When $\beta = 0.1$, $\exp(5.0 / 0.1) = \exp(50) \approx 5 \times 10^{21}$, which obliterates a tiny $0.002$ reference probability and hands 100% of the model’s output to the glitch string!
+The exact optimum of KL-regularised RLHF weights each reply by $\pi_{\text{ref}}(y)\,\exp(\hat{r}(y)/\beta)$. When $\beta = 0.1$, $\exp(5.0 / 0.1) = \exp(50) \approx 5 \times 10^{21}$, which obliterates a tiny $0.002$ ($0.2\%$) reference probability and hands 100% of the model’s output to the glitch string!
 
 </Predict>
 
@@ -84,9 +84,11 @@ What remains is **Direct Preference Optimisation (DPO)** — a single supervised
 
 </Eq>
 
-Take its derivative and you uncover why DPO feels so natural: the gradient pushes $\log \pi_\theta(y_w)$ **up** and $\log \pi_\theta(y_l)$ **down**, multiplied by a self-weighting factor **$\sigma(-\Delta)$**! When the model ranks a pair **backwards** ($\Delta < 0$), $\sigma(-\Delta)$ approaches 1 (push hard!); once the model already clearly prefers $y_w$ ($\Delta \gg 0$), $\sigma(-\Delta)$ fades toward 0 (leave it alone!).
+Call the bracketed implicit reward margin $\Delta = \beta\log\frac{\pi_\theta(y_w \mid x)}{\pi_{\text{ref}}(y_w \mid x)} - \beta\log\frac{\pi_\theta(y_l \mid x)}{\pi_{\text{ref}}(y_l \mid x)}$. Take its derivative and you uncover why DPO feels so natural: the gradient pushes $\log \pi_\theta(y_w)$ **up** and $\log \pi_\theta(y_l)$ **down**, multiplied by a self-weighting factor **$\sigma(-\Delta)$**! When the model ranks a pair **backwards** ($\Delta < 0$), $\sigma(-\Delta)$ approaches 1 (push hard!); once the model already clearly prefers $y_w$ ($\Delta \gg 0$), $\sigma(-\Delta)$ fades toward 0 (leave it alone!).
 
-Explore the implicit rewards, margin, gradient weight — and click **Likelihood displacement!** to catch DPO’s famous real-world quirk in the act.
+Notice one subtle quirk built right into that margin $\Delta$: because DPO only cares about the **difference** between the winner and loser log-ratios, you can drive the loss close to zero even while **both** $\pi_\theta(y_w)$ and $\pi_\theta(y_l)$ fall below $\pi_{\text{ref}}$, as long as the loser drops *faster* than the winner. In practice this is called **likelihood displacement** — probability mass leaks away from the preferred reply onto other completions that were never even in the pair, so monitoring absolute winner probability alongside DPO loss matters.
+
+Explore the implicit rewards, margin, gradient weight — and click **Likelihood displacement!** to catch that quirk in the act.
 
 <DpoLossExplorer />
 
@@ -100,7 +102,7 @@ If DPO is so much simpler than PPO, why do frontier labs still run online RL (PP
 
 You might wonder: if we have clean pairs $(y_w, y_l)$, why not just run ordinary supervised fine-tuning on the winners $y_w$ and throw away the losers $y_l$?
 
-Compare both live below on our 8-reply problem. SFT raises the winners — which passively steals probability mass from everything else — yet it never specifically targets the dangerous sycophantic hacks. **DPO** actively pushes rejected hacks downward, slashing hack probability much further while achieving higher true helpfulness at similar KL distance.
+Compare both live below on our 8-reply problem. SFT raises the winners — which passively steals probability mass from everything else — yet it never specifically targets the dangerous sycophantic hacks. **DPO** actively pushes rejected hacks downward, slashing hack probability much further while achieving higher true helpfulness at similar KL drift.
 
 <LiveDpoTrainer />
 

@@ -19,7 +19,7 @@ export const questions: Question[] = [
     concepts: ['softmax'],
     tolerance: 0.005,
     make: (r) => {
-      const d = [1, 2, Math.log(3), 0.5][r.int(4)];
+      const d = Number(([1, 2, Math.log(3), 0.5][r.int(4)]).toFixed(2));
       const base = r.int(5) - 2;
       const p = 1 / (1 + Math.exp(-d));
       return {

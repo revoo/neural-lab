@@ -45,7 +45,7 @@ Add **`2×2` Max Pooling** (stride 2): each `2×2` block simply reports its sing
 
 <PoolingWidget />
 
-At the very end of a modern CNN (ResNet, ConvNeXt, MobileNet), **<Term id="global-average-pooling">Global Average Pooling (GAP)</Term>** takes that idea all the way: average each of the $C$ channels across the entire remaining spatial grid `(H, W)`, turning `(7, 7, 512)` into a single `512`-number vector before the final linear classifier. That cuts VGG-16’s **106.9 million**-parameter dense head down to just **0.513 million** parameters (**208× smaller!**) while making the classifier completely blind to where in the photo the object appeared.
+At the very end of a modern CNN (ResNet, ConvNeXt, MobileNet), **<Term id="global-average-pooling">Global Average Pooling (GAP)</Term>** takes that idea all the way: average each of the $C$ channels across the entire remaining spatial grid `(H, W)`, turning `(7, 7, 512)` into a single `512`-number vector before the final linear classifier. That cuts VGG-16’s **123.6 million**-parameter dense head (`25,088→4,096→4,096→1,000`) down to just **0.513 million** parameters (**241× smaller!**) while making the classifier completely blind to where in the photo the object appeared.
 
 ---
 
@@ -91,7 +91,7 @@ Apply receptive-field arithmetic, shift generalisation, and classification-head 
 <Deeper title="Exhaustive lab takeaways">
   - **Brief 1 (RF ≥ 15×15 under 10,000 params):** Only **3 of 18** configs pass. Plain `3×3` convs without pooling never reach `15×15` in 4 layers (max `9×9`); `5×5` layers blow the parameter budget. Interleaving two `2×2` MaxPools with three `3×3` convs hits **`18×18`** receptive field in just **6,960 parameters**!
   - **Brief 2 (Unseen bottom-right shifts):** **0 of 3** Dense MLPs pass (even `1,091` params scores just `33.3%`). A 2-filter CNN lacks capacity (`45.0%`), 3 filters hits `73.3%`, and **`CNN + GlobalMaxPool (4 filters)`** is the smallest passing model at **55 parameters** (**100.0%** unseen-shift accuracy).
-  - **Brief 3 (ImageNet 7×7×512 head ≤ 3M params):** VGG’s `Flatten→4096→1000` burns **106.862M** params; `Flatten→1000` still burns **25.089M**; squeezing `512→128` drops channel capacity. **`Global Avg Pool → 1000`** is the unique winner at **0.513M** params with all 512 channels intact.
+  - **Brief 3 (ImageNet 7×7×512 head ≤ 3M params):** VGG-16’s `Flatten→4096→4096→1000` burns **123.643M** params; `Flatten→1000` still burns **25.089M**; squeezing `512→128` drops channel capacity. **`Global Avg Pool → 1000`** is the unique winner at **0.513M** params with all 512 channels intact.
 </Deeper>
 
 <ForReal>

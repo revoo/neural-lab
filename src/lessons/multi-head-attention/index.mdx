@@ -52,7 +52,7 @@ You'd expect twelve heads to cost twelve times as much as one. They don't, becau
 
 <HeadCost />
 
-So the parameters are $4d^2$ — the stacked $W_Q$, $W_K$, $W_V$ and $W_O$ — whatever $h$ is: for GPT-2 small, 2,359,296 weights plus 3,072 biases, 2,362,368 in all, in every attention layer. The arithmetic doesn't depend on $h$ either. Splitting into heads doesn't buy more computation; it buys more *separate questions*, each with its own softmax budget, at the price of each question being asked with shorter vectors.
+So the parameters are $4d^2$ — the stacked $W_Q$, $W_K$, $W_V$ and $W_O$ — whatever $h$ is: for GPT-2 small, 2,359,296 weights plus 3,072 biases, 2,362,368 in all, in every attention layer. The matrix-multiplication arithmetic doesn't depend on $h$ either (only the $h$ separate $n \times n$ softmaxes and attention-weight matrices scale with $h n^2$). Splitting into heads doesn't buy more matrix-multiplication work; it buys more *separate questions*, each with its own softmax budget, at the price of each question being asked with shorter vectors.
 
 Why not then use as many heads as possible? Because shorter vectors have less room. You saw in the attention puzzles that fine distinctions between similar keys need length; a head working with vectors of length 4 can't make many fine distinctions. Real models settle on head sizes of 64 or 128 and choose the number of heads to match the width.
 
@@ -91,7 +91,7 @@ Notice that the heads aren't separate matrices at all: one big `X @ W_q` compute
 
 <Misconception>
 
-"More heads means a bigger, more expensive model." With the width fixed, the number of heads changes neither the parameter count nor the arithmetic: twelve heads of size 64 cost the same as one head of size 768. What heads change is how the attention is *organised*: how many separate softmaxes, and so how many different things each word can look for at the same time.
+"More heads means a bigger, more expensive model." With the width fixed, the number of heads changes neither the parameter count nor the matrix-multiplication arithmetic: twelve heads of size 64 do the same projection and dot-product multiply-adds as one head of size 768 (only the $h$ separate $n \times n$ softmaxes and attention maps grow as $h n^2$). What heads change is how the attention is *organised*: how many separate softmaxes, and so how many different things each word can look for at the same time.
 
 </Misconception>
 
@@ -101,7 +101,7 @@ Notice that the heads aren't separate matrices at all: one big `X @ W_q` compute
 
 - One head has one softmax, and a softmax is a **fixed 100% budget**: one head can't give two different things more than half its attention each, and what it gathers arrives blended in one vector.
 - **Multi-head attention** runs $h$ attention heads side by side, each with its own $W_Q, W_K, W_V$, then **concatenates** their outputs and mixes them with $W_O$.
-- Each head works with vectors of length $d/h$, so the parameters ($4d^2$) and arithmetic don't depend on $h$: heads are **free**; they trade vector length for more separate questions.
+- Each head works with vectors of length $d/h$, so the parameters ($4d^2$) and matrix-multiplication arithmetic don't depend on $h$ (only the $h$ softmax matrices scale as $h n^2$): heads trade vector length for more separate questions.
 - Trained heads specialise on their own: previous-word heads, subject heads, pronoun heads, induction heads, and many that nobody has yet explained.
 
 </Takeaways>

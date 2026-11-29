@@ -9,9 +9,9 @@ export const questions: Question[] = [
     prompt: 'With the original minimax generator loss log(1 − D(G(z))), what happens to the generator’s gradient if the discriminator becomes almost perfect (D(G(z)) ≈ 0 on every fake)?',
     options: [
       {
-        text: 'The gradient vanishes: d/dz log(1 − σ(z)) = −σ(z) ≈ 0, leaving the generator with almost no learning signal.',
+        text: 'The gradient vanishes: with discriminator logit u, d/du log(1 − σ(u)) = −σ(u) ≈ 0, leaving the generator with almost no learning signal.',
         correct: true,
-        why: 'When D(fake) ≈ 0, log(1 − D) is nearly flat, so its derivative shrinks toward zero. Switching to Goodfellow’s non-saturating loss −log D(G(z)) gives derivative σ(z) − 1 ≈ −1, keeping a strong gradient even when fakes are terrible.',
+        why: 'When D(fake) ≈ 0, log(1 − D) is nearly flat, so its derivative shrinks toward zero. Switching to Goodfellow’s non-saturating loss −log D(G(z)) gives derivative σ(u) − 1 ≈ −1, keeping a strong gradient even when fakes are terrible.',
       },
       {
         text: 'The gradient becomes huge and forces the generator to converge in one step.',

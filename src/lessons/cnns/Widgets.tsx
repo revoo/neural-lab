@@ -522,7 +522,7 @@ export function CnnArchitectLab() {
       log.push('B2: reset to Dense MLP (h=8)');
     } else {
       setSt((p) => ({ ...p, headChoice: CNN_LAB_DEFAULT.headChoice }));
-      log.push('B3: reset to Flatten → 4096 → 1000');
+      log.push('B3: reset to Flatten → 4096 → 4096 → 1000');
     }
   };
 
@@ -1046,7 +1046,7 @@ export function CnnArchitectLab() {
                 <span>→</span>
                 <span style={{ padding: '4px 8px', borderRadius: 6, background: 'var(--bg)', border: `1px solid ${r3.pass ? 'var(--c-good)' : 'var(--c-bad)'}`, fontWeight: 600 }}>
                   {st.headChoice === 'vgg-fc'
-                    ? 'Flatten (25,088) → Dense (4,096)'
+                    ? 'Flatten (25,088) → Dense (4,096) → Dense (4,096)'
                     : st.headChoice === 'flatten-linear'
                       ? 'Flatten (25,088)'
                       : st.headChoice === 'bottleneck-gap'

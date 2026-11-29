@@ -89,7 +89,7 @@ By the exact same rule: **multiply along each outgoing weight, then add across e
 
 - $\ca{h_j}$ — the output of **hidden neuron $j$**
 - $\cp{y_k}$ — each **downstream output** that reads $h_j$
-- $\cg{\partial L / \partial y_k}$ — the **blame on output $k$** (for squared error, simply $y_k - t_k$)
+- $\cg{\partial L / \partial y_k}$ — the **blame on output $k$** (for half squared error $\tfrac{1}{2}\sum_k (y_k - t_k)^2$, simply $y_k - t_k$)
 - $\cc{W_2[j, k]}$ — the **weight connecting $h_j$ to $y_k$**: row $j$ of $W_2$, which is **column $j$ of $W_2^{\mathsf T}$**
 
 </Eq>

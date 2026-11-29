@@ -33,7 +33,7 @@ A clock tells the time with hands turning at different speeds. The second hand d
 
 </Analogy>
 
-A sinusoidal position vector is a clock with many hands. Each pair of its numbers is the sine and cosine of one hand's angle, and each hand turns at its own speed per position: the first by one radian per word, each subsequent one about 3.2 times slower than the one before, down to hands so slow they barely move across a whole book.
+A sinusoidal position vector is a clock with many hands. Each pair of its numbers is the sine and cosine of one hand's angle, and each hand turns at its own speed per position: the first by one radian per word, each subsequent hand slower by a constant ratio (about 3.2× slower per hand in the 16-dimensional widget below, or a much finer 1.037× per hand in a 512-dimensional transformer), down to hands so slow they barely move across a whole book.
 
 <PositionClocks />
 
@@ -130,7 +130,7 @@ With RoPE, positions never touch the word vectors themselves: `Q, K = rope(X @ W
 
 <Misconception>
 
-"The model knows word order because it reads the text left to right." It doesn't read in any order: attention processes every word at once, and without position information it would be entirely order-blind, as "dog bites man" showed. Everything a transformer knows about order comes from position vectors or rotations like these. (Language models do also use a *mask* that stops each word from looking at later words, which you'll meet with the transformer block. That controls what a word may see, not where things are.)
+"The model knows word order because it reads the text left to right." It doesn't read in any order: unmasked attention processes every word at once, and without position information it would be entirely order-blind, as "dog bites man" showed. In practice, models supply order explicitly through position vectors or rotations like these. (Decoder language models also apply a *causal mask* that stops each word from looking at later words, which you'll meet with the transformer block; interestingly, Haviv et al. 2022 showed that stacking causal-masked layers can actually leak implicit position information even with NoPE — no position embeddings — though explicit schemes like RoPE remain the standard.)
 
 </Misconception>
 

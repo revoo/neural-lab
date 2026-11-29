@@ -28,7 +28,7 @@ Picture a tutor marking practice questions who says nothing at all when you get 
 
 </Analogy>
 
-Why does adding the input help? Adding $\mathbf{x}$ to the weights raises the score for that same input by $\mathbf{x}\cdot\mathbf{x}$, which is never negative. So the fix always pushes the score in the right direction for the example that was wrong. It may push other examples the wrong way, and that is where things get interesting.
+Why does adding the input help? Including the bias (whose input is always `1`), updating the weights and bias raises the score for that same input by $\mathbf{x}\cdot\mathbf{x} + 1 \ge 1$, which is strictly positive even if $\mathbf{x} = \mathbf{0}$. So the fix always pushes the score in the right direction for the example that was wrong. It may push other examples the wrong way, and that is where things get interesting.
 
 <PerceptronStepper />
 

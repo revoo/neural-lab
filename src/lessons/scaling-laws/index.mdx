@@ -35,7 +35,7 @@ Check that formula on a famous run: GPT-3 had $N = 175 \times 10^9$ parameters t
 
 ## Writing it down: the parametric scaling law
 
-Hoffmann and colleagues trained over 400 language models from 70M to 16B parameters across a huge grid of token counts and found that final cross-entropy loss $L(N, D)$ splits cleanly into three additive pieces:
+Hoffmann and colleagues trained over 400 language models from 70M to 16B parameters (with Approach 2's IsoFLOP curves reaching down to 44M) across a huge grid of token counts and found that final cross-entropy loss $L(N, D)$ splits cleanly into three additive pieces:
 
 <Eq
   words="\text{predicted loss} = \text{language floor} \;+\; \text{penalty for finite model} \;+\; \text{penalty for finite data}"
@@ -45,7 +45,7 @@ Hoffmann and colleagues trained over 400 language models from 70M to 16B paramet
 - $\ca{N}$ — **model size** (number of non-embedding parameters)
 - $\cb{D}$ — **dataset size** (number of training tokens seen)
 - $\cp{C}$ — **training compute budget** in FLOPs ($\approx 6ND$)
-- $\cv{E}$ — the **irreducible entropy** of natural language (~1.82 nats/token here): the floor even an infinite model on infinite text can never cross
+- $\cv{E}$ — the **irreducible entropy** of natural language (~1.82 nats/token on Chinchilla's tokeniser — the numerical value depends on vocabulary size and tokeniser): the floor even an infinite model on infinite text can never cross
 - $A / \ca{N}^\alpha$ — the **finite-model penalty** (shrinks slowly as a power law as you add parameters)
 - $B / \cb{D}^\beta$ — the **finite-data penalty** (shrinks slowly as a power law as you add training tokens)
 
@@ -61,10 +61,10 @@ Switch between **Excess loss ($L - E$)** and **Total loss ($L$)**. On log–log 
 
 ## The Chinchilla surprise: scaling N and D together
 
-In 2020, Kaplan et al. had estimated that as compute grows, you should put ~73% of it into bigger models and only ~27% into more data. Labs took that advice to heart: GPT-3 scaled to **175B parameters** on just **300B tokens** ($1.7$ tokens/param), and DeepMind's own Gopher scaled to **280B parameters** on **300B tokens** ($1.1$ tokens/param).
+In 2020, Kaplan et al. had estimated optimal scaling exponents of $N^* \propto C^{0.73}$ and $D^* \propto C^{0.27}$: because compute $C \approx 6ND$ is a **product**, a 10× jump in compute meant scaling model size by **$5.4\times$** ($10^{0.73}$) and training data by only **$1.86\times$** ($10^{0.27}$). Labs took that advice to heart: GPT-3 scaled to **175B parameters** on just **300B tokens** ($1.7$ tokens/param), and DeepMind's own Gopher scaled to **280B parameters** on **300B tokens** ($1.1$ tokens/param).
 
 <Predict
-  question="In 2022 DeepMind took Gopher’s exact compute budget (~5–6 × 10²³ FLOPs) and instead trained Chinchilla: 4× fewer parameters (70B) on nearly 5× more tokens (1.4T). What happened to its loss compared to 280B-parameter Gopher?"
+  question="In 2022 DeepMind took a compute budget right alongside Gopher’s (6ND ≈ 5.04 × 10²³ FLOPs for Gopher vs 5.88 × 10²³ for Chinchilla, both ~5.76 × 10²³ counting embeddings and attention) and trained Chinchilla: 4× fewer parameters (70B) on nearly 5× more tokens (1.4T). What happened to its loss compared to 280B-parameter Gopher?"
   options={[
     'Chinchilla was slightly worse — 4× fewer parameters is too big a capacity handicap',
     'They tied almost exactly',

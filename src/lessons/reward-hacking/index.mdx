@@ -85,7 +85,7 @@ In 1999, Andrew Ng, Daishi Harada and Stuart Russell showed there's exactly one 
 
 </Eq>
 
-Why is this safe? Add up the bonuses along any route and almost everything cancels: each Φ appears once with a plus (when you arrive) and once with a minus (when you leave). What's left depends only on where you started, so every route from a square gets the same total adjustment. In the widget, every value moved by exactly −k·Φ(s) and the best moves didn't change in a single square, at any strength. A loop gives back (almost) exactly what it collects, so there's nothing to farm.
+Why is this safe? Add up the bonuses along any route and almost everything cancels: each Φ appears once with a plus (when you arrive) and once with a minus (when you leave). What's left depends only on where you started, so every route from a square gets the same total adjustment. In the widget, every value moved by exactly −Φ(s) (where Φ(s) = k·closeness(s)) and the best moves didn't change in a single square, at any strength. A loop gives back (almost) exactly what it collects, so there's nothing to farm.
 
 And does it actually help? We raced Q-learners on the field, each reward at its own best step size, over 30 seeds. With no shaping, the greedy policy first walked the 8-step route after **15.3** episodes on average. With potential-based shaping it took **1.6**. The honest surprise is the naive bonus at k = 0.25. That's well below the threshold, so the best plan is *unchanged*, yet it made learning slower: **39.1** episodes, and one seed in 30 never learned within 150. The bonus doesn't change where learning ends up, but it gives the learner something to dawdle near on the way.
 

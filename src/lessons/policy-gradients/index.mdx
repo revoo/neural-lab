@@ -248,7 +248,7 @@ for ep in range(2000):
         G = -(T - t)                            # return from step t onwards
         dlogp = (1 - p) if right else -p        # d/dtheta of log P(action)
         grad += (G - baseline) * dlogp
-    theta += 0.03 * grad / T
+    theta += 0.03 * grad / T                    # /T stabilises steps (mild length-weighting bias vs textbook REINFORCE)
     for t in range(T):                          # running-average baseline
         n += 1
         baseline += (-(T - t) - baseline) / min(n, 200)

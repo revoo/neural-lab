@@ -59,7 +59,7 @@ export const questions: Question[] = [
       const { D, H } = pairs[Math.floor(rng.next() * pairs.length)];
       const gru = 3 * H * (D + H + 1);
       return {
-        prompt: `A single-layer GRU has 3 gates (update, reset, candidate), each with weight matrices of size H × (D + H) plus H biases. How many parameters does a GRU with input size D = ${D} and hidden size H = ${H} have?`,
+        prompt: `A single-layer GRU has 2 sigmoid gates (update, reset) plus 1 candidate update — 3 weight blocks in total, each with weights of size H × (D + H) plus H biases. How many parameters does a GRU with input size D = ${D} and hidden size H = ${H} have?`,
         answer: gru,
         explain: `GRU params = 3 × H × (D + H + 1) = 3 × ${H} × (${D} + ${H} + 1) = ${gru}. (A same-width LSTM would need 4 × ${H} × (${D + H + 1}) = ${(4 * H * (D + H + 1)).toLocaleString()}.)`,
       };

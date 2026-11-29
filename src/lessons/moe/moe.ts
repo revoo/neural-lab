@@ -9,8 +9,8 @@
  * The layer: a linear router gives each token one score per expert; softmax turns the scores into
  * probabilities p; the top-k experts by (noisy) score run, and the output is Σ p_i · e_i(x) over those
  * experts (the Switch Transformer convention: the gates are the router's own probabilities, so the
- * router learns from how useful each chosen expert was). Each expert is a single linear rule
- * e_i(x) = a_i·x + b_i, deliberately tiny so that specialising is the only way to do well.
+ * router learns from how useful each chosen expert was). Each expert is a tiny 2 → H → 1 tanh
+ * MLP (H = 8 by default), small enough to run fast while nonlinear enough that collapse can occur.
  *
  * Capacity: in each mini-batch, an expert accepts at most ⌈C · k · B / E⌉ token slots; later tokens
  * routed to a full expert are dropped from that expert (their output just lacks its term).

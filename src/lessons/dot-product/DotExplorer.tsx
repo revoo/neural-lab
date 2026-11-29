@@ -132,8 +132,8 @@ export function DotExplorer() {
   else if (Math.abs(d) < 0.05)
     verdict = (
       <>
-        <strong>Zero.</strong> The vectors are perpendicular (θ = 90°). Moving along <span className="c-b">b</span> gets you no closer to, or further
-        from, the direction of <span className="c-a">a</span>. They’re completely uncorrelated.
+        <strong>Zero.</strong> The vectors are perpendicular (θ = 90°) — zero component along each other’s direction. Moving along <span className="c-b">b</span> gets you no closer to, or further
+        from, the direction of <span className="c-a">a</span>.
       </>
     );
   else if (d > 0)

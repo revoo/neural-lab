@@ -119,8 +119,8 @@ describe('cnns: Lab (Architect the CNN) exhaustive checks', () => {
     expect(ex.summary).toContain('55 params');
   });
 
-  it('Brief 3 (ImageNet head <= 3M params, keep 512 ch): unique GAP -> 1000 (0.513M vs VGG 106.9M)', () => {
-    expect(evalCnnBrief3('vgg-fc').params).toBe(106_861_544);
+  it('Brief 3 (ImageNet head <= 3M params, keep 512 ch): unique GAP -> 1000 (0.513M vs VGG-16 123.6M)', () => {
+    expect(evalCnnBrief3('vgg-fc').params).toBe(123_642_856);
     expect(evalCnnBrief3('gap-linear').params).toBe(513_000);
     expect(evalCnnBrief3('gap-linear').pass).toBe(true);
 

@@ -16,7 +16,7 @@ Click around the `12×12` sprites below and mute individual channels. Notice how
 
 <PixelTensorWidget />
 
-Notice the memory jump in the calculator at the bottom of the widget. A single uncompressed 4K UHD frame (`2160 × 3840 × 3`) is **24.88 MB** in `uint8` — and quadruples to **94.92 MiB** the instant you cast it to `FP32`! Likewise, a standard ImageNet training batch of `64 × 3 × 224 × 224` takes **36.75 MiB** in `FP32` versus **18.375 MiB** in `FP16` (just for the input batch, before storing a single intermediate feature map).
+Notice the memory jump in the calculator at the bottom of the widget. A single uncompressed 4K UHD frame (`2160 × 3840 × 3`) is **23.73 MiB** (`24.88 MB`) in `uint8` — and quadruples to **94.92 MiB** (`99.53 MB`) the instant you cast it to `FP32`! Likewise, a standard ImageNet training batch of `64 × 3 × 224 × 224` takes **36.75 MiB** in `FP32` versus **18.375 MiB** in `FP16` (just for the input batch, before storing a single intermediate feature map).
 
 <Eq
   words="\ca{\text{batch tensor memory}} = \cb{\text{batch size}} \times \cc{\text{channels}} \times \cp{\text{height}} \times \cp{\text{width}} \times \cv{\text{bytes per number}}"

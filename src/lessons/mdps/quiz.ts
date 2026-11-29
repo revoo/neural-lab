@@ -9,7 +9,7 @@ export const questions: Question[] = [
     prompt: 'On the Two-Treasure Cliff (no slip), shrinking the discount factor γ from 0.90 down to 0.50 flips the optimal policy from the +10 Vault to the nearby +2 Gem. Why?',
     options: [
       {
-        text: 'Because rewards k steps away are multiplied by γᵏ: at γ = 0.50, a +10 reward 5 steps away shrinks by 0.5⁴ = 0.0625 to just 0.625 before step costs, which is less than the nearby +2 Gem.',
+        text: 'Because rewards k steps away (R_k) are multiplied by γ^{k−1}: at γ = 0.50, a +10 reward 5 steps away shrinks by 0.5⁴ = 0.0625 to just 0.625 before step costs, which is less than the nearby +2 Gem.',
         correct: true,
         why: 'Discounting controls the agent’s planning horizon (~1/(1−γ) steps). Small γ makes the agent myopic, favouring small immediate payouts over big distant ones.',
       },

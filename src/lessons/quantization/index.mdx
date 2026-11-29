@@ -24,7 +24,7 @@ A floating-point number is scientific notation packed into bits: **1 sign bit** 
 
 Suppose your sticky note only has room for **4 symbols** to write a number in scientific notation (`± d.d × 10^e`). You have to decide how many characters to spend on the **exponent** (can you write numbers up to a billion?) versus the **digits** (can you tell `3.14` from `3.15`?).
 
-- **FP16** spends more room on digits (10 mantissa bits) and skimps on the exponent (5 bits) — so anything bigger than **65,504** blows off the edge into `Infinity`, and tiny gradients below $6 \times 10^{-5}$ vanish toward zero.
+- **FP16** spends more room on digits (10 mantissa bits) and skimps on the exponent (5 bits) — so anything bigger than **65,504** blows off the edge into `Infinity`, and tiny gradients below $6.1 \times 10^{-5}$ lose precision into **subnormals** (down to $5.96 \times 10^{-8}$) before vanishing to zero.
 - **<Term id="bf16">BF16</Term> (Brain Float 16)** steals 3 bits back from the digits (7 mantissa bits) and hands them to the exponent (8 bits — the **exact same range as FP32**, up to $3.4 \times 10^{38}$!).
 
 </Analogy>
@@ -37,7 +37,7 @@ That single bit-budget trade-off is why **BF16 replaced FP16** across almost eve
 
 ## Integer quantisation: from floats to tiny rulers
 
-To shrink below 8 bits for inference (where gradients no longer exist), we drop floating-point exponents entirely and map weights onto a **uniform integer ruler** — say **INT8** ($-127$ to $+127$, 255 steps) or **INT4** ($-7$ to $+7$, just **15 steps**!).
+To shrink below 8 bits for inference (where gradients no longer exist), we drop floating-point exponents entirely and map weights onto a **uniform integer ruler** — say **INT8** ($-127$ to $+127$, 255 levels) or **INT4** ($-7$ to $+7$, just **15 levels**!).
 
 <Eq
   words="\text{integer code} = \text{round}\!\left(\frac{\text{weight}}{\text{step size}}\right), \qquad \text{reconstructed weight} = \text{integer code} \times \text{step size}"
@@ -105,7 +105,7 @@ Out of all **625** mixed-precision combinations ($5^4$):
 
 <ForReal>
 
-This is what llama.cpp's "K-quant" presets do. A file called `…Q4_K_M.gguf` stores most tensors in a 4-bit block format and keeps the most sensitive ones (such as some attention and feed-forward output matrices) at 6 bits, so the *average* lands between 4.5 and 5 bits per weight (llama.cpp lists the Llama-3-8B file at 4.58 GB). GPTQ and AWQ checkpoints for GPU serving make the same kind of trade with different formats.
+This is what llama.cpp's "K-quant" presets do. A file called `…Q4_K_M.gguf` stores most tensors in a 4-bit block format and keeps the most sensitive ones (such as some attention and feed-forward output matrices) at 6 bits, so the *average* lands between 4.5 and 5 bits per weight (llama.cpp lists the Llama-3-8B file at 4.58 GiB / 4.92 GB). GPTQ and AWQ checkpoints for GPU serving make the same kind of trade with different formats.
 
 </ForReal>
 

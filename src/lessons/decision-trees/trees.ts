@@ -371,7 +371,7 @@ export function getNoisy2DData() {
 
 // ------------------------------------------------------------------ 3. Messy Tabular Benchmark (Scale Mismatch + 6 Noise Columns)
 
-export const MESSY_COL_NAMES = ['Temp (°C)', 'RPM (×1000)', 'Noise 1', 'Noise 2', 'Noise 3', 'Noise 4', 'Noise 5', 'Noise 6'];
+export const MESSY_COL_NAMES = ['Temp (°C)', 'RPM', 'Noise 1', 'Noise 2', 'Noise 3', 'Noise 4', 'Noise 5', 'Noise 6'];
 
 let CACHED_MESSY: { train: Sample[]; test: Sample[] } | null = null;
 export function getMessyTabularData() {
@@ -483,7 +483,7 @@ export const LAB_BRIEFS: TreeBrief[] = [
   {
     id: 'noisy-table',
     title: 'Brief 2 · Messy 8-Column Table (1,000× Scale + 6 Noise Columns)',
-    story: 'An 8-column industrial table (Temp, RPM ×1000, 6 pure noise columns, and 6% label noise). Reach ≥ 98.0% held-out accuracy using the fewest total leaves possible.',
+    story: 'An 8-column industrial table (Temp 0–10, RPM 0–10,000, 6 pure noise columns, and 6% label noise). Reach ≥ 98.0% held-out accuracy using the fewest total leaves possible.',
     minAcc: 0.98,
   },
   {

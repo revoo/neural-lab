@@ -37,8 +37,8 @@ export function rivals(): Rival[] {
   const S = SCORE_SLOPE;
   return [
     {
-      name: 'Accuracy: right or wrong',
-      result: `Saying 60% cat and saying 95% cat both score ${L.accuracy(0.6)}; saying 40% scores ${L.accuracy(0.4)}. It is what we report at the end, but it is flat almost everywhere: the slope with respect to cat’s score is ${S.accuracy(0.6)}, so training gets no hint which way to move.`,
+      name: 'Error rate (0–1 loss): right or wrong',
+      result: `In a two-class (> 50%) decision, saying 60% cat and saying 95% cat both score error ${L.accuracy(0.6)}; saying 40% scores error ${L.accuracy(0.4)}. Accuracy is what we report at the end, but 0–1 loss is flat almost everywhere: the slope with respect to cat’s score is ${S.accuracy(0.6)}, so training gets no hint which way to move.`,
       verdicts: ['pass', 'fail', 'pass'],
     },
     {
