@@ -1,11 +1,11 @@
-import { Component, lazy, Suspense, useMemo, type ComponentType, type ReactNode } from 'react';
-import { neighbours, type LessonMeta, type ModuleMeta } from '../curriculum';
+import { Component, lazy, Suspense, useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react';
+import { findLesson, neighbours, type LessonMeta, type ModuleMeta } from '../curriculum';
 import { progressStore, useProgress } from '../progress';
-import { lessonHref, timelineHref } from '../router';
+import { lessonHref, mapHref, timelineHref } from '../router';
 import { HISTORY } from '../history';
 import { AREAS, lessonArea } from '../areas';
 import { AreaChip } from '../components/AreaChip';
-import { mapHref } from '../router';
+import { directPrereqs } from '../dependencies';
 
 const cache = new Map<string, ComponentType>();
 function lessonComponent(l: LessonMeta): ComponentType {
@@ -20,12 +20,66 @@ function eraHref(m: ModuleMeta): string {
   return timelineHref(first?.id);
 }
 
+type HeadingItem = { id: string; text: string };
+
 export function LessonPage({ lesson }: { lesson: LessonMeta & { module: ModuleMeta } }) {
   const progress = useProgress();
   const Content = useMemo(() => lessonComponent(lesson), [lesson]);
   const { prev, next } = neighbours(lesson.id);
   const done = !!progress.completed[lesson.id];
   const idx = lesson.module.lessons.findIndex((l) => l.id === lesson.id) + 1;
+
+  const prereqs = useMemo(
+    () =>
+      directPrereqs(lesson.id)
+        .map((id) => findLesson(id))
+        .filter((l): l is LessonMeta & { module: ModuleMeta } => !!l),
+    [lesson.id],
+  );
+
+  const [articleEl, setArticleEl] = useState<HTMLElement | null>(null);
+  const [headings, setHeadings] = useState<HeadingItem[]>([]);
+
+  useEffect(() => {
+    setHeadings([]);
+    if (!articleEl) return;
+
+    const collect = () => {
+      const h2s = Array.from(articleEl.querySelectorAll('h2')).filter((h) => !h.closest('details, figure'));
+      const seen = new Set<string>();
+      const items = h2s
+        .map((h, i) => {
+          const clone = h.cloneNode(true) as HTMLElement;
+          clone.querySelectorAll('.katex-mathml annotation, .katex-html').forEach((n) => n.remove());
+          const text = (clone.textContent ?? '').replace(/\s+/g, ' ').trim();
+          if (!text) return null;
+          const base = text
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/(^-|-$)/g, '');
+          let id = h.id || `sec-${i + 1}-${base || 'section'}`;
+          while (seen.has(id)) id = `${id}-${i}`;
+          seen.add(id);
+          if (!h.id) h.id = id;
+          return { id, text };
+        })
+        .filter((item): item is HeadingItem => item !== null);
+      setHeadings(items);
+    };
+
+    collect();
+    const obs = new MutationObserver(collect);
+    obs.observe(articleEl, { childList: true, subtree: true });
+    return () => obs.disconnect();
+  }, [lesson.id, articleEl]);
+
+  const jumpTo = (id: string) => {
+    const target = document.getElementById(id);
+    if (!target) return;
+    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+  };
+
   return (
     <div className="page">
       <header className="lesson-header">
@@ -50,10 +104,46 @@ export function LessonPage({ lesson }: { lesson: LessonMeta & { module: ModuleMe
           <span>≈ {lesson.minutes} min</span>
           {done && <span className="c-good">✓ Completed</span>}
         </div>
+        {prereqs.length > 0 && (
+          <div className="prereq-strip" aria-label="Prerequisites">
+            <span className="prereq-label">Builds on:</span>
+            {prereqs.map((pre) => {
+              const preDone = !!progress.completed[pre.id];
+              return (
+                <a
+                  key={pre.id}
+                  href={lessonHref(pre.id)}
+                  className={`prereq-pill${preDone ? ' done' : ''}`}
+                  title={preDone ? `${pre.title} (completed)` : `Skim prerequisite: ${pre.title}`}
+                >
+                  {preDone && <span className="prereq-tick" aria-hidden>✓</span>}
+                  <span>{pre.title}</span>
+                </a>
+              );
+            })}
+          </div>
+        )}
       </header>
+      {headings.length >= 5 && (
+        <details className="toc-jump">
+          <summary>
+            <span>On this page · {headings.length} sections</span>
+            <span className="toc-jump-chevron" aria-hidden>▸</span>
+          </summary>
+          <ul className="toc-jump-list">
+            {headings.map((h) => (
+              <li key={h.id}>
+                <button type="button" className="toc-jump-btn" onClick={() => jumpTo(h.id)}>
+                  {h.text}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       <ErrorBoundary>
         <Suspense fallback={<p className="muted">Loading lesson…</p>}>
-          <article className="prose">
+          <article ref={setArticleEl} className="prose">
             <Content />
           </article>
         </Suspense>

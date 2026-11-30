@@ -7,6 +7,8 @@ import { lessonArea } from '../areas';
 export function Sidebar({ route, open }: { route: Route; open: boolean }) {
   const progress = useProgress();
   const activeLesson = route.page === 'lesson' ? route.id : '';
+  const now = Date.now();
+  const dueCount = Object.values(progress.questions).filter((q) => q.due <= now).length;
   const [expanded, setExpanded] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(MODULES.map((m) => [m.id, m.lessons.length > 0])),
   );
@@ -18,7 +20,14 @@ export function Sidebar({ route, open }: { route: Route; open: boolean }) {
       </a>
       <div className="nav-top">
         <a className={`nav-link${route.page === 'home' ? ' active' : ''}`} href="#/">⌂ Overview</a>
-        <a className={`nav-link${route.page === 'review' ? ' active' : ''}`} href="#/review">↻ Review & practice</a>
+        <a className={`nav-link${route.page === 'review' ? ' active' : ''}`} href="#/review">
+          <span>↻ Review & practice</span>
+          {dueCount > 0 && (
+            <span className="nav-due-pill" title={`${dueCount} question${dueCount === 1 ? '' : 's'} due for review`}>
+              {dueCount}
+            </span>
+          )}
+        </a>
         <a className={`nav-link${route.page === 'glossary' ? ' active' : ''}`} href="#/glossary">≡ Glossary</a>
         <a className={`nav-link${route.page === 'timeline' ? ' active' : ''}`} href="#/timeline">◷ Timeline of AI</a>
         <a className={`nav-link${route.page === 'map' ? ' active' : ''}`} href="#/map">⌘ Concept map</a>

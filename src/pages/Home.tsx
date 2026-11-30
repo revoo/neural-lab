@@ -1,8 +1,39 @@
-import { ALL_LESSONS, MODULES } from '../curriculum';
+import { ALL_LESSONS, findLesson, MODULES } from '../curriculum';
 import { useProgress } from '../progress';
 import { lessonHref } from '../router';
 import { lessonArea, MODULE_AREAS } from '../areas';
 import { AreaChip } from '../components/AreaChip';
+
+const CURIOSITY_CARDS: {
+  question: string;
+  teaser: string;
+  lessonId: string;
+  altId?: string;
+  altLabel?: string;
+}[] = [
+  {
+    question: 'How does random noise turn into English?',
+    teaser: 'Watch a tiny transformer train character-by-character from babble to Shakespeare.',
+    lessonId: 'tiny-gpt',
+    altId: 'prologue',
+    altLabel: 'or start from the prologue',
+  },
+  {
+    question: 'Why can’t an AI count the ‘r’s in strawberry?',
+    teaser: 'Play with a live Byte-Pair Encoding table to see how models read chunks instead of letters.',
+    lessonId: 'tokenization',
+  },
+  {
+    question: 'How does a network see — and how can 3 pixels fool it?',
+    teaser: 'Peek inside trained convolution filters, then nudge a few pixels to flip its prediction.',
+    lessonId: 'learning-to-see',
+  },
+  {
+    question: 'Why do AI agents find loopholes in your reward?',
+    teaser: 'Specifying what you want vs what you measure: break an agent on purpose to see it happen.',
+    lessonId: 'reward-hacking',
+  },
+];
 
 export function Home() {
   const p = useProgress();
@@ -49,6 +80,34 @@ export function Home() {
         <div className="stat"><div className="v">{answered}</div><div className="l">questions attempted</div></div>
         <div className="stat"><div className="v">{answered ? `${Math.round(accuracy * 100)}%` : '—'}</div><div className="l">answer accuracy</div></div>
         <div className="stat"><div className="v">{due}</div><div className="l"><a href="#/review">reviews due →</a></div></div>
+      </div>
+      <h2 style={{ fontSize: 22, marginTop: 28, marginBottom: 4 }}>Start from a question</h2>
+      <p className="muted" style={{ fontSize: 14.5, marginTop: 0 }}>
+        Jump straight into a concrete puzzle — each lesson’s prerequisite strip shows anything useful to skim if a piece feels new.
+      </p>
+      <div className="curiosity-grid">
+        {CURIOSITY_CARDS.map((card) => {
+          const target = findLesson(card.lessonId);
+          return (
+            <div key={card.lessonId} className="curiosity-card">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                <AreaChip area={lessonArea(card.lessonId)} short />
+              </div>
+              <h3 className="curiosity-q">{card.question}</h3>
+              <p className="curiosity-teaser">{card.teaser}</p>
+              <div className="curiosity-links">
+                <a href={lessonHref(card.lessonId)}>
+                  {target?.title ?? card.lessonId} →
+                </a>
+                {card.altId && (
+                  <a className="curiosity-alt" href={lessonHref(card.altId)}>
+                    {card.altLabel ?? findLesson(card.altId)?.title}
+                  </a>
+                )}
+              </div>
+            </div>
+          );
+        })}
       </div>
       <h2 style={{ fontSize: 22, marginTop: 36 }}>The curriculum</h2>
       <p className="muted chip-key">

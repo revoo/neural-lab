@@ -1,7 +1,7 @@
 <!-- authored-by: Gemini Antigravity -->
 # Neural Lab — V4 Comprehensive Audit Remediation & Polish Attack Plan (`AP-1` – `AP-16`)
 
-**Status:** In progress — **Waves 1–4 (`AP-1`–`AP-12`) complete**; **Wave 5 (`AP-13`–`AP-16`) next** (tick boxes in this file and update `HANDOFF.md` + `docs/ROADMAP.md` after every finished Work Package).  
+**Status:** Complete — **Waves 1–5 (`AP-1`–`AP-16`) complete** and verified across all 84 lessons, 198 test suites, and all three themes (`light`, `dark`, `matrix`).
 **Purpose:** Self-contained, cold-start execution plan for an implementing coding agent to resolve every finding from the full 83-lesson Content Accuracy, Curriculum Coherence, Feynman Prose, 3Blue1Brown Visual Craft, and Curiosity Audits.  
 **Scope:** 5 Waves, **16 independently committable Work Packages (`AP-1` – `AP-16`)**.
 
@@ -49,11 +49,11 @@ Read `AGENTS.md`, `HANDOFF.md`, and `docs/STYLE_GUIDE.md` before editing a singl
   - [x] `AP-10`: Feynman voice overhaul — Module 9 (Vision) + `vanishing-gradients` & `clustering-pca`
   - [x] `AP-11`: Feynman voice overhaul — Modules 10–11 (Embeddings & Sequences)
   - [x] `AP-12`: Feynman voice overhaul — `lora`, `rlhf-dpo`, `kv-cache`, `similarity-search` (Kestrel K2), M1 boilerplate/debrief polish, missing `HistoryCard`/`In code`, and split `policy-gradients`
-- [ ] **Wave 5 — 3Blue1Brown Visual Upgrades, Missing Labs & Curiosity UX**
+- [x] **Wave 5 — 3Blue1Brown Visual Upgrades, Missing Labs & Curiosity UX**
   - [x] `AP-13`: 3B1B Visual Upgrades Batch 1 (`lstms-grus`, `convolution`, `word-embeddings`, `multi-head-attention`)
   - [x] `AP-14`: 3B1B Visual Upgrades Batch 2 (`attention`, `lora`, `kv-cache`, `rlhf-dpo`) + kinetic polish (`clustering-pca`, `positions`, `tokenization`)
   - [x] `AP-15`: Missing Labs & Curiosity Micro-Experiments (`transformer-block` lab + hidden `"dog"`, `multi-head-attention` lab, `tool-calling` prompt injection, `open-questions` emergence cliff, `diagnosis-lab` sabotage mode, missing `<Predict>`s)
-  - [ ] `AP-16`: Platform Curiosity UX (`Home` question cards, `LessonPage` prerequisite strip & section jump bar, `Sidebar` review due pill, Code Copy button)
+  - [x] `AP-16`: Platform Curiosity UX (`Home` question cards, `LessonPage` prerequisite strip & section jump bar, `Sidebar` review due pill, Code Copy button)
 
 ---
 

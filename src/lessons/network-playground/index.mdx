@@ -141,6 +141,17 @@ Real frameworks make both kinds of probing straightforward. In PyTorch, a **forw
 
 ```python
 import torch
+import torch.nn as nn
+
+torch.manual_seed(0)
+model = nn.Sequential(nn.Linear(2, 6), nn.ReLU(), nn.Linear(6, 1))
+x_batch = torch.randn(32, 2)
+y_batch = (x_batch[:, 0] * x_batch[:, 1] > 0).float()
+
+def evaluate(net):
+    with torch.no_grad():
+        preds = (net(x_batch).squeeze(1) > 0).float()
+        return (preds == y_batch).float().mean().item()
 
 recorded = {}
 def record(name):
@@ -148,21 +159,25 @@ def record(name):
         recorded[name] = output.detach()      # what this layer produced
     return hook
 
-model[1].register_forward_hook(record("hidden"))   # after the first activation
+rec_handle = model[1].register_forward_hook(record("hidden"))   # after ReLU
 model(x_batch)
-recorded["hidden"].shape          # (batch, neurons): every neuron's response to every input
+print("hidden shape:", tuple(recorded["hidden"].shape))           # (32, 6): every neuron's response
+rec_handle.remove()
 
 # Ablation: switch off neuron 2 of that layer by zeroing its output.
 def ablate(module, inputs, output):
-    output = output.clone()
-    output[:, 2] = 0
-    return output                  # returning a value replaces the layer's output
-handle = model[1].register_forward_hook(ablate)
-accuracy_without = evaluate(model)
-handle.remove()
+    out = output.clone()
+    out[:, 2] = 0
+    return out                     # returning a value replaces the layer's output
 
-# Counting parameters
-sum(p.numel() for p in model.parameters())
+acc_full = evaluate(model)
+abl_handle = model[1].register_forward_hook(ablate)
+acc_without = evaluate(model)
+abl_handle.remove()
+print(f"accuracy: full={acc_full:.3f}, ablated={acc_without:.3f}")
+
+# Counting parameters: 2*6 + 6 + 6*1 + 1 = 25
+print("params:", sum(p.numel() for p in model.parameters()))
 ```
 
 <Misconception>
