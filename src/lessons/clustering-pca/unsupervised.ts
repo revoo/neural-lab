@@ -427,8 +427,9 @@ export function getPca2DData(): Vec[] {
   return CACHED_PCA2D;
 }
 
-export function pca2DAtAngle(deg: number) {
-  const pts = getPca2DData();
+export function pca2DAtAngle(deg: number, extraPt: Vec | null = null) {
+  const basePts = getPca2DData();
+  const pts = extraPt ? center([...basePts, extraPt]).data : basePts;
   const rad = (deg * Math.PI) / 180;
   const ux = Math.cos(rad);
   const uy = Math.sin(rad);

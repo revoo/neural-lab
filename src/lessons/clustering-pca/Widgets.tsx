@@ -4,9 +4,10 @@ import { Widget } from '../../components/Widget';
 import { LabShell, useLabProgress } from '../../components/LabShell';
 import { LiveCode } from '../../components/LabJob';
 import { useMachineLog } from '../../components/MachineLog';
-import { useTweenedArray } from '../../components/motion';
-import { Segmented, Slider } from '../../components/controls';
-import { Plot } from '../../components/plot';
+import { ReplayControls } from '../../components/ReplayControls';
+import { useReplay, useTweenedArray } from '../../components/motion';
+import { Segmented, Slider, Toggle } from '../../components/controls';
+import { Handle, Plot } from '../../components/plot';
 import {
   B3_MS,
   BAD_INIT_BLOBS4,
@@ -47,7 +48,6 @@ export function KMeansStepWidget() {
   const race = useMemo(() => getInitRace(), []);
   const [preset, setPreset] = useState<'bad' | 'pp'>('bad');
   const [seed, setSeed] = useState<number>(17);
-  const [step, setStep] = useState<number>(0);
 
   const trace = useMemo(() => {
     if (preset === 'bad') return runKMeansFrom(pts, BAD_INIT_BLOBS4);
@@ -55,14 +55,19 @@ export function KMeansStepWidget() {
   }, [pts, preset, seed]);
 
   const maxStep = trace.length - 1;
-  const clampedStep = Math.min(step, maxStep);
+  const replay = useReplay(maxStep, 620, `${preset}-${seed}`, false);
+  useEffect(() => {
+    replay.seek(0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [preset, seed, maxStep]);
+
+  const clampedStep = Math.min(replay.i, maxStep);
   const snap = trace[clampedStep];
   const isConverged = clampedStep === maxStep;
   const isOptimal = snap.inertia <= race.globalInertia * 1.05;
 
   const switchPreset = (p: 'bad' | 'pp') => {
     setPreset(p);
-    setStep(0);
   };
 
   return (
@@ -71,7 +76,7 @@ export function KMeansStepWidget() {
       wide
       caption={
         <>
-          Step through <strong>Assign → Update</strong> on four clean blobs. With the unlucky start, two centroids begin inside the top-left blob and one sits between the two bottom blobs — it converges in 3 steps to a terrible local minimum (inertia <strong>415.6</strong>). Switch to <strong>k-Means++</strong> to spread the seeds out and hit the global minimum (<strong>73.2</strong>).
+          Press <strong>Play</strong> or step through <strong>Assign → Update</strong> on four clean blobs. With the unlucky start, two centroids begin inside the top-left blob and one sits between the two bottom blobs — it converges in 3 steps to a terrible local minimum (inertia <strong>415.6</strong>). Switch to <strong>k-Means++</strong> to spread the seeds out and hit the global minimum (<strong>73.2</strong>).
         </>
       }
     >
@@ -88,36 +93,52 @@ export function KMeansStepWidget() {
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button
             type="button"
-            className="btn"
+            className="btn small primary"
+            onClick={() => {
+              if (replay.playing) replay.pause();
+              else {
+                if (clampedStep >= maxStep) replay.reset();
+                replay.play();
+              }
+            }}
+          >
+            {replay.playing ? '❚❚ Pause' : '▶ Play'}
+          </button>
+          <button
+            type="button"
+            className="btn small"
             disabled={clampedStep >= maxStep}
-            onClick={() => setStep((s) => Math.min(maxStep, s + 1))}
+            onClick={() => replay.step()}
           >
             Step ({clampedStep}/{maxStep})
           </button>
           <button
             type="button"
-            className="btn"
+            className="btn small"
             disabled={clampedStep >= maxStep}
-            onClick={() => setStep(maxStep)}
+            onClick={() => replay.seek(maxStep)}
           >
             Run to convergence
           </button>
-          <button type="button" className="btn" onClick={() => setStep(0)}>
+          <button type="button" className="btn small" onClick={() => replay.reset()}>
             Reset
           </button>
           {preset === 'pp' && (
             <button
               type="button"
-              className="btn"
+              className="btn small"
               onClick={() => {
                 setSeed((s) => s + 13);
-                setStep(0);
               }}
             >
               New seed
             </button>
           )}
         </div>
+      </div>
+
+      <div style={{ marginBottom: 10 }}>
+        <ReplayControls r={replay} label="iter" />
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(290px, 100%), 1fr))', gap: 14, alignItems: 'start' }}>
@@ -368,13 +389,22 @@ export function ElbowRingsWidget() {
 
 export function PcaRotateWidget() {
   const [deg, setDeg] = useState<number>(80);
-  const res = useMemo(() => pca2DAtAngle(deg), [deg]);
+  const [showOutlier, setShowOutlier] = useState<boolean>(false);
+  const [outlier, setOutlier] = useState<[number, number]>([-4.4, 3.6]);
+
+  const baseOpt = useMemo(() => pca2DAtAngle(80, null).optDeg, []);
+  const res = useMemo(() => pca2DAtAngle(deg, showOutlier ? outlier : null), [deg, showOutlier, outlier]);
 
   const len = 6.2;
   const x1 = -res.ux * len;
   const y1 = -res.uy * len;
   const x2 = res.ux * len;
   const y2 = res.uy * len;
+  const optRad = (res.optDeg * Math.PI) / 180;
+  const ox1 = -Math.cos(optRad) * len;
+  const oy1 = -Math.sin(optRad) * len;
+  const ox2 = Math.cos(optRad) * len;
+  const oy2 = Math.sin(optRad) * len;
   const nearOpt = Math.abs(deg - res.optDeg) < 1.5;
 
   return (
@@ -383,12 +413,12 @@ export function PcaRotateWidget() {
       wide
       caption={
         <>
-          Rotate the projection axis from <code>0°</code> to <code>180°</code>. Orange dashed drop-lines measure reconstruction error; blue dots along the axis measure projected spread. Watch the two numbers add up to the exact same total variance (<strong>{res.totalVar.toFixed(3)}</strong>) at every angle — and click <strong>Snap to PC1</strong> to lock onto the exact eigenvector (<strong>{res.optDeg.toFixed(1)}°</strong>, keeping <strong>{pct1(res.optShare)}</strong> of the variance).
+          Rotate the projection axis from <code>0°</code> to <code>180°</code>. Orange dashed drop-lines measure reconstruction error; blue dots along the axis measure projected spread. Watch the two numbers add up to the exact same total variance (<strong>{res.totalVar.toFixed(3)}</strong>) at every angle — click <strong>Snap to PC1</strong> (<strong>{res.optDeg.toFixed(1)}°</strong>), or turn on <strong>Draggable outlier</strong> and pull one extreme point around to watch it yank PC1 off the true cloud!
         </>
       }
     >
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'flex-end', marginBottom: 10 }}>
-        <div style={{ flex: '1 1 240px' }}>
+        <div style={{ flex: '1 1 220px' }}>
           <Slider
             label="Axis angle"
             value={deg}
@@ -399,11 +429,19 @@ export function PcaRotateWidget() {
             format={(v) => `${v.toFixed(1)}°`}
           />
         </div>
+        <Toggle
+          label="Draggable outlier"
+          checked={showOutlier}
+          onChange={(on) => {
+            setShowOutlier(on);
+            if (on) setDeg(Number(pca2DAtAngle(deg, outlier).optDeg.toFixed(1)));
+          }}
+        />
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button type="button" className="btn" onClick={() => setDeg(Number(res.optDeg.toFixed(1)))}>
+          <button type="button" className="btn small" onClick={() => setDeg(Number(res.optDeg.toFixed(1)))}>
             Snap to PC1 ({res.optDeg.toFixed(1)}°)
           </button>
-          <button type="button" className="btn" onClick={() => setDeg(Number(((res.optDeg + 90) % 180).toFixed(1)))}>
+          <button type="button" className="btn small" onClick={() => setDeg(Number(((res.optDeg + 90) % 180).toFixed(1)))}>
             Snap to PC2 ({((res.optDeg + 90) % 180).toFixed(1)}°)
           </button>
         </div>
@@ -413,6 +451,10 @@ export function PcaRotateWidget() {
         <Plot x={[-5.2, 5.2]} y={[-4.5, 4.5]} height={290} xLabel="Centred x₁" yLabel="Centred x₂">
           {({ x: sx, y: sy }) => (
             <>
+              {/* Live PC1 ghost line when outlier is enabled */}
+              {showOutlier && (
+                <line x1={sx(ox1)} y1={sy(oy1)} x2={sx(ox2)} y2={sy(oy2)} stroke="var(--c-good)" strokeWidth={1.6} strokeDasharray="5 4" opacity={0.85} />
+              )}
               {/* Projection line */}
               <line x1={sx(x1)} y1={sy(y1)} x2={sx(x2)} y2={sy(y2)} stroke="var(--accent)" strokeWidth={2.2} />
               {/* Perpendicular drop lines (reconstruction error) */}
@@ -434,9 +476,33 @@ export function PcaRotateWidget() {
                 <circle key={`sh-${i}`} cx={sx(p.px)} cy={sy(p.py)} r={2.8} fill="var(--c-a)" opacity={0.85} />
               ))}
               {/* Original points */}
-              {res.projections.map((p, i) => (
-                <circle key={`pt-${i}`} cx={sx(p.x)} cy={sy(p.y)} r={3.6} fill="var(--text)" opacity={0.78} />
-              ))}
+              {res.projections.map((p, i) => {
+                const isOutlierPt = showOutlier && i === res.projections.length - 1;
+                return (
+                  <circle
+                    key={`pt-${i}`}
+                    cx={sx(p.x)}
+                    cy={sy(p.y)}
+                    r={isOutlierPt ? 5 : 3.6}
+                    fill={isOutlierPt ? 'var(--c-bad)' : 'var(--text)'}
+                    opacity={isOutlierPt ? 0.95 : 0.78}
+                  />
+                );
+              })}
+              {showOutlier && (
+                <Handle
+                  x={outlier[0]}
+                  y={outlier[1]}
+                  onDrag={(nx, ny) => {
+                    const cx = Math.max(-5, Math.min(5, nx));
+                    const cy = Math.max(-4.2, Math.min(4.2, ny));
+                    setOutlier([cx, cy]);
+                    setDeg(Number(pca2DAtAngle(deg, [cx, cy]).optDeg.toFixed(1)));
+                  }}
+                  color="var(--c-bad)"
+                  label="Drag outlier point"
+                />
+              )}
             </>
           )}
         </Plot>
@@ -472,9 +538,11 @@ export function PcaRotateWidget() {
               <div style={{ width: `${(100 * (1 - res.share)).toFixed(1)}%`, background: 'var(--c-b)', transition: 'width 60ms linear' }} />
             </div>
             <div style={{ fontSize: 13, marginTop: 8, lineHeight: 1.45, color: 'var(--text-muted)' }}>
-              {nearOpt
-                ? 'Right on Principal Component 1! Every extra unit of spread along the line is a unit subtracted from the orange error drops.'
-                : 'Notice the total bar length never changes: for every point, distance² from origin = shadow² + error².'}
+              {showOutlier
+                ? `That single outlier yanked PC1 from ${baseOpt.toFixed(1)}° to ${res.optDeg.toFixed(1)}° — because PCA maximises squared distances, one extreme point pulls harder than dozens of points near the centre.`
+                : nearOpt
+                  ? 'Right on Principal Component 1! Every extra unit of spread along the line is a unit subtracted from the orange error drops.'
+                  : 'Notice the total bar length never changes: for every point, distance² from origin = shadow² + error².'}
             </div>
           </div>
         </div>

@@ -5,6 +5,8 @@ import { vllmServeLines } from './realCode';
 import { Widget } from '../../components/Widget';
 import { AnswerReveal } from '../../components/AnswerReveal';
 import { MachineLog, useMachineLog } from '../../components/MachineLog';
+import { ReplayControls } from '../../components/ReplayControls';
+import { usePrefersReducedMotion, useReplay } from '../../components/motion';
 import { Segmented, Slider } from '../../components/controls';
 import {
   DEMO_TOKENS,
@@ -36,7 +38,15 @@ const fmtNum = (n: number) => Math.round(n).toLocaleString('en-GB');
 
 export function KvCacheStepper() {
   const demo = useMemo(() => runKvEquivalenceDemo(), []);
-  const [stepIdx, setStepIdx] = useState(4); // default step 5 ("jumps")
+  const replay = useReplay(DEMO_TOKENS.length - 1, 520, undefined, false);
+  const reduced = usePrefersReducedMotion();
+
+  useEffect(() => {
+    replay.seek(4);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const stepIdx = replay.i;
   const [scalePreset, setScalePreset] = useState<'toy' | 'chat' | 'doc'>('chat');
 
   const cur = demo.steps[stepIdx];
@@ -56,19 +66,32 @@ export function KvCacheStepper() {
       wide
       caption={
         <>
-          Step forward token by token. Without a KV cache, every new token forces the model to re-run earlier rows (red) only to throw them away. With a KV cache, earlier keys and values stay frozen in memory (blue), and only the single new row (accent) is computed — with <strong>zero</strong> mathematical difference.
+          Press <strong>Play</strong> or step forward token by token. Without a KV cache, every new token forces the model to re-run earlier rows (red) only to throw them away. With a KV cache, the horizontal tray grows one frozen <code>K, V</code> slot per token (blue), and only the single new row (accent) is computed — with <strong>zero</strong> mathematical difference.
         </>
       }
     >
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
         <div className="btn-row">
-          <button className="btn" disabled={stepIdx <= 0} onClick={() => setStepIdx((i) => Math.max(0, i - 1))}>
+          <button
+            type="button"
+            className="btn small primary"
+            onClick={() => {
+              if (replay.playing) replay.pause();
+              else {
+                if (replay.i >= replay.frames) replay.reset();
+                replay.play();
+              }
+            }}
+          >
+            {replay.playing ? '❚❚ Pause' : '▶ Play'}
+          </button>
+          <button className="btn small" disabled={stepIdx <= 0} onClick={() => replay.back()}>
             ← Prev token
           </button>
-          <button className="btn primary" disabled={stepIdx >= DEMO_TOKENS.length - 1} onClick={() => setStepIdx((i) => Math.min(DEMO_TOKENS.length - 1, i + 1))}>
+          <button className="btn small" disabled={stepIdx >= DEMO_TOKENS.length - 1} onClick={() => replay.step()}>
             Next token →
           </button>
-          <button className="btn" onClick={() => setStepIdx(0)}>
+          <button className="btn small" onClick={() => replay.reset()}>
             Reset
           </button>
         </div>
@@ -78,15 +101,19 @@ export function KvCacheStepper() {
         </div>
       </div>
 
+      <div style={{ marginBottom: 10 }}>
+        <ReplayControls r={replay} label="token" />
+      </div>
+
       {/* Token strip */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 14 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
         {DEMO_TOKENS.map((tok, i) => {
           const active = i === stepIdx;
           const past = i < stepIdx;
           return (
             <button
               key={tok}
-              onClick={() => setStepIdx(i)}
+              onClick={() => replay.seek(i)}
               className="mono"
               style={{
                 padding: '4px 9px',
@@ -107,6 +134,50 @@ export function KvCacheStepper() {
             </button>
           );
         })}
+      </div>
+
+      {/* Growing horizontal KV-cache memory tray */}
+      <div style={{ padding: '9px 11px', borderRadius: 8, background: 'var(--bg-sunken)', border: '1px solid var(--border)', marginBottom: 12 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6, fontSize: 11.5, marginBottom: 6 }}>
+          <strong>KV-cache tray in VRAM ({n} / {DEMO_TOKENS.length} token slots filled)</strong>
+          <span className="mono" style={{ color: 'var(--c-bad)' }}>
+            Uncached discards {Math.max(0, n - 1)} prior K,V {n - 1 === 1 ? 'pair' : 'pairs'} every step
+          </span>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${DEMO_TOKENS.length}, minmax(0, 1fr))`, gap: 6 }}>
+          {DEMO_TOKENS.map((tok, i) => {
+            const isNew = i === stepIdx;
+            const cached = i < stepIdx;
+            return (
+              <div
+                key={`tray-${tok}`}
+                className="mono"
+                style={{
+                  padding: '6px 4px',
+                  borderRadius: 6,
+                  textAlign: 'center',
+                  fontSize: 11,
+                  border: isNew
+                    ? '1.5px solid var(--accent)'
+                    : cached
+                      ? '1px solid var(--c-a)'
+                      : '1px dashed var(--border-strong)',
+                  background: isNew
+                    ? 'color-mix(in srgb, var(--accent) 22%, var(--bg))'
+                    : cached
+                      ? 'color-mix(in srgb, var(--c-a) 16%, var(--bg))'
+                      : 'transparent',
+                  color: isNew ? 'var(--accent-text)' : cached ? 'var(--c-a)' : 'var(--text-faint)',
+                  fontWeight: isNew || cached ? 700 : 400,
+                  transition: reduced ? 'none' : 'all 180ms ease',
+                }}
+              >
+                <div>{isNew ? '+append' : cached ? 'cached' : 'empty'}</div>
+                <div style={{ fontSize: 10 }}>K{i + 1},V{i + 1}</div>
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       {/* Side-by-side causal attention work grids */}
@@ -612,85 +683,169 @@ export function RooflineExplorer() {
         />
       </div>
 
-      {/* Log-log Roofline SVG */}
-      <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', display: 'block', background: 'var(--bg-sunken)', borderRadius: 8, border: '1px solid var(--border)', marginBottom: 12 }}>
-        {/* Grid */}
-        {xTicks.map((t) => (
-          <g key={`x-${t}`}>
-            <line x1={sx(t)} y1={pad.t} x2={sx(t)} y2={H - pad.b} stroke="var(--border)" strokeDasharray="3 3" />
-            <text x={sx(t)} y={H - pad.b + 14} textAnchor="middle" fill="var(--text-faint)" fontSize={10} fontFamily="var(--font-mono)">
-              {t >= 1000 ? `${t / 1000}k` : t}
-            </text>
-          </g>
-        ))}
-        {yTicks.map((t) => (
-          <g key={`y-${t}`}>
-            <line x1={pad.l} y1={sy(t)} x2={W - pad.r} y2={sy(t)} stroke="var(--border)" strokeDasharray="3 3" />
-            <text x={pad.l - 7} y={sy(t) + 3} textAnchor="end" fill="var(--text-faint)" fontSize={10} fontFamily="var(--font-mono)">
-              {t}
-            </text>
-          </g>
-        ))}
+      {/* Log-log Roofline SVG + Chefs vs Dumbwaiter visual */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(265px, 100%), 1fr))', gap: 12, marginBottom: 12, alignItems: 'stretch' }}>
+        <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', display: 'block', background: 'var(--bg-sunken)', borderRadius: 8, border: '1px solid var(--border)' }}>
+          {/* Grid */}
+          {xTicks.map((t) => (
+            <g key={`x-${t}`}>
+              <line x1={sx(t)} y1={pad.t} x2={sx(t)} y2={H - pad.b} stroke="var(--border)" strokeDasharray="3 3" />
+              <text x={sx(t)} y={H - pad.b + 14} textAnchor="middle" fill="var(--text-faint)" fontSize={10} fontFamily="var(--font-mono)">
+                {t >= 1000 ? `${t / 1000}k` : t}
+              </text>
+            </g>
+          ))}
+          {yTicks.map((t) => (
+            <g key={`y-${t}`}>
+              <line x1={pad.l} y1={sy(t)} x2={W - pad.r} y2={sy(t)} stroke="var(--border)" strokeDasharray="3 3" />
+              <text x={pad.l - 7} y={sy(t) + 3} textAnchor="end" fill="var(--text-faint)" fontSize={10} fontFamily="var(--font-mono)">
+                {t}
+              </text>
+            </g>
+          ))}
 
-        {/* Axis labels */}
-        <text x={(pad.l + W - pad.r) / 2} y={H - 5} textAnchor="middle" fill="var(--text-muted)" fontSize={11}>
-          Arithmetic intensity (FLOPs per byte read from VRAM, log scale)
-        </text>
-        <text x={13} y={(pad.t + H - pad.b) / 2} textAnchor="middle" fill="var(--text-muted)" fontSize={11} transform={`rotate(-90 13 ${(pad.t + H - pad.b) / 2})`}>
-          TFLOP/s (log)
-        </text>
+          {/* Axis labels */}
+          <text x={(pad.l + W - pad.r) / 2} y={H - 5} textAnchor="middle" fill="var(--text-muted)" fontSize={11}>
+            Arithmetic intensity (FLOPs per byte read from VRAM, log scale)
+          </text>
+          <text x={13} y={(pad.t + H - pad.b) / 2} textAnchor="middle" fill="var(--text-muted)" fontSize={11} transform={`rotate(-90 13 ${(pad.t + H - pad.b) / 2})`}>
+            TFLOP/s (log)
+          </text>
 
-        {/* Ridge vertical guide */}
-        <line x1={sx(ridge)} y1={sy(gpu.peakTflops)} x2={sx(ridge)} y2={H - pad.b} stroke="var(--c-b)" strokeDasharray="4 4" opacity={0.65} />
-        <text x={sx(ridge) - 6} y={sy(gpu.peakTflops) - 6} textAnchor="end" fill="var(--c-b)" fontSize={10} fontFamily="var(--font-mono)">
-          ridge {ridge.toFixed(0)} FLOP/B
-        </text>
+          {/* Ridge vertical guide */}
+          <line x1={sx(ridge)} y1={sy(gpu.peakTflops)} x2={sx(ridge)} y2={H - pad.b} stroke="var(--c-b)" strokeDasharray="4 4" opacity={0.65} />
+          <text x={sx(ridge) - 6} y={sy(gpu.peakTflops) - 6} textAnchor="end" fill="var(--c-b)" fontSize={10} fontFamily="var(--font-mono)">
+            ridge {ridge.toFixed(0)} FLOP/B
+          </text>
 
-        {/* Region labels */}
-        <text x={pad.l + 8} y={pad.t + 14} fill="var(--c-bad)" fontSize={10} fontWeight={600}>
-          MEMORY-BOUND
-        </text>
-        <text x={W - pad.r - 4} y={sy(gpu.peakTflops) - 6} textAnchor="end" fill="var(--c-good)" fontSize={10} fontWeight={600}>
-          COMPUTE-BOUND ({gpu.peakTflops} TF)
-        </text>
+          {/* Region labels */}
+          <text x={pad.l + 8} y={pad.t + 14} fill="var(--c-bad)" fontSize={10} fontWeight={600}>
+            MEMORY-BOUND
+          </text>
+          <text x={W - pad.r - 4} y={sy(gpu.peakTflops) - 6} textAnchor="end" fill="var(--c-good)" fontSize={10} fontWeight={600}>
+            COMPUTE-BOUND ({gpu.peakTflops} TF)
+          </text>
 
-        {/* Roofline curve */}
-        <path d={roofPath} fill="none" stroke="var(--text)" strokeWidth={2.2} />
+          {/* Roofline curve */}
+          <path d={roofPath} fill="none" stroke="var(--text)" strokeWidth={2.2} />
 
-        {/* Ghost opposite-phase dot */}
-        <circle cx={sx(ghost.arithmeticIntensity)} cy={sy(ghost.achievedTflops)} r={5} fill="none" stroke="var(--text-faint)" strokeWidth={1.6} strokeDasharray="2 2" />
-        <text
-          x={sx(ghost.arithmeticIntensity) + (ghost.arithmeticIntensity > 400 ? -8 : 8)}
-          y={sy(ghost.achievedTflops) + 16}
-          textAnchor={ghost.arithmeticIntensity > 400 ? 'end' : 'start'}
-          fill="var(--text-faint)"
-          fontSize={10}
-          fontFamily="var(--font-mono)"
-        >
-          {ghostPhase} ({ghost.arithmeticIntensity.toFixed(1)} F/B)
-        </text>
+          {/* Ghost opposite-phase dot */}
+          <circle cx={sx(ghost.arithmeticIntensity)} cy={sy(ghost.achievedTflops)} r={5} fill="none" stroke="var(--text-faint)" strokeWidth={1.6} strokeDasharray="2 2" />
+          <text
+            x={sx(ghost.arithmeticIntensity) + (ghost.arithmeticIntensity > 400 ? -8 : 8)}
+            y={sy(ghost.achievedTflops) + 16}
+            textAnchor={ghost.arithmeticIntensity > 400 ? 'end' : 'start'}
+            fill="var(--text-faint)"
+            fontSize={10}
+            fontFamily="var(--font-mono)"
+          >
+            {ghostPhase} ({ghost.arithmeticIntensity.toFixed(1)} F/B)
+          </text>
 
-        {/* Active workload dot */}
-        <circle
-          cx={sx(res.arithmeticIntensity)}
-          cy={sy(res.achievedTflops)}
-          r={7}
-          fill={res.bottleneck === 'memory' ? 'var(--c-bad)' : 'var(--c-good)'}
-          stroke="var(--bg)"
-          strokeWidth={2}
-        />
-        <text
-          x={sx(res.arithmeticIntensity) + (res.arithmeticIntensity > 400 ? -10 : 10)}
-          y={sy(res.achievedTflops) + (res.bottleneck === 'compute' ? 18 : -8)}
-          textAnchor={res.arithmeticIntensity > 400 ? 'end' : 'start'}
-          fill={res.bottleneck === 'memory' ? 'var(--c-bad)' : 'var(--c-good)'}
-          fontSize={11}
-          fontWeight={700}
-          fontFamily="var(--font-mono)"
-        >
-          {phase} ({res.arithmeticIntensity.toFixed(1)} F/B)
-        </text>
-      </svg>
+          {/* Active workload dot */}
+          <circle
+            cx={sx(res.arithmeticIntensity)}
+            cy={sy(res.achievedTflops)}
+            r={7}
+            fill={res.bottleneck === 'memory' ? 'var(--c-bad)' : 'var(--c-good)'}
+            stroke="var(--bg)"
+            strokeWidth={2}
+          />
+          <text
+            x={sx(res.arithmeticIntensity) + (res.arithmeticIntensity > 400 ? -10 : 10)}
+            y={sy(res.achievedTflops) + (res.bottleneck === 'compute' ? 18 : -8)}
+            textAnchor={res.arithmeticIntensity > 400 ? 'end' : 'start'}
+            fill={res.bottleneck === 'memory' ? 'var(--c-bad)' : 'var(--c-good)'}
+            fontSize={11}
+            fontWeight={700}
+            fontFamily="var(--font-mono)"
+          >
+            {phase} ({res.arithmeticIntensity.toFixed(1)} F/B)
+          </text>
+        </svg>
+
+        {/* Side visual: Chefs vs Dumbwaiter */}
+        {(() => {
+          const bwUtilPct = Math.min(100, (res.achievedTflops / Math.max(1e-9, res.arithmeticIntensity * gpu.bwTBps)) * 100);
+          const chefUnits = Math.max(0, Math.min(10, Math.round(res.computeUtilPct / 10)));
+          return (
+            <div style={{ background: 'var(--bg-sunken)', border: '1px solid var(--border)', borderRadius: 8, padding: 11, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 10 }}>
+              <div>
+                <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6 }}>Kitchen view: Chefs vs Dumbwaiter</div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginBottom: 10 }}>
+                  <button type="button" className="btn small" onClick={() => { setPhase('decode'); setBatchIdx(0); }}>
+                    Decode B=1
+                  </button>
+                  <button type="button" className="btn small" onClick={() => { setPhase('decode'); setBatchIdx(6); }}>
+                    Batch = 64
+                  </button>
+                  <button type="button" className="btn small" onClick={() => { setPhase('prefill'); setBatchIdx(0); }}>
+                    Prefill
+                  </button>
+                </div>
+
+                {/* Tensor Core Chefs */}
+                <div style={{ marginBottom: 10 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, marginBottom: 4 }}>
+                    <span>Tensor Core Chefs busy</span>
+                    <strong className="mono" style={{ color: res.computeUtilPct < 10 ? 'var(--c-bad)' : 'var(--c-good)' }}>
+                      {res.computeUtilPct.toFixed(2)}%
+                    </strong>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(10, 1fr)', gap: 3 }}>
+                    {Array.from({ length: 10 }, (_, idx) => {
+                      const active = idx < chefUnits || (idx === 0 && res.computeUtilPct > 0.1 && chefUnits === 0);
+                      const partial = idx === 0 && chefUnits === 0;
+                      return (
+                        <div
+                          key={idx}
+                          style={{
+                            height: 16,
+                            borderRadius: 3,
+                            border: '1px solid var(--border)',
+                            background: active
+                              ? partial
+                                ? 'color-mix(in srgb, var(--accent) 45%, var(--bg))'
+                                : 'var(--c-good)'
+                              : 'var(--bg)',
+                          }}
+                          title={active ? 'Cooking (Tensor Core active)' : 'Idle — waiting on VRAM'}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* HBM Memory Bus Dumbwaiter pipe */}
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, marginBottom: 4 }}>
+                    <span>HBM Dumbwaiter pipe</span>
+                    <strong className="mono" style={{ color: bwUtilPct >= 95 ? 'var(--c-bad)' : 'var(--c-a)' }}>
+                      {bwUtilPct.toFixed(0)}% full
+                    </strong>
+                  </div>
+                  <div style={{ height: 18, borderRadius: 9, border: '1px solid var(--border-strong)', background: 'var(--bg)', overflow: 'hidden', position: 'relative' }}>
+                    <div
+                      style={{
+                        width: `${bwUtilPct.toFixed(1)}%`,
+                        height: '100%',
+                        background: bwUtilPct >= 95 ? 'var(--c-bad)' : 'var(--c-a)',
+                        opacity: 0.85,
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ fontSize: 11.5, color: 'var(--text-muted)', lineHeight: 1.45 }}>
+                {res.bottleneck === 'memory'
+                  ? `The dumbwaiter is jammed at ${bwUtilPct.toFixed(0)}% capacity hauling ${(res.bytes / 1e9).toFixed(2)} GB/step, leaving ${(100 - res.computeUtilPct).toFixed(1)}% of Tensor Cores waiting.`
+                  : 'Every chef is cooking at 100% — the arithmetic intensity cleared the GPU ridge point.'}
+              </div>
+            </div>
+          );
+        })()}
+      </div>
 
       {/* Metrics */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))', gap: 8, marginBottom: 10 }}>

@@ -26,17 +26,29 @@ import {
   type TuneMethod,
 } from './lora';
 
-// Shared 12x12 signed matrix heatmap SVG (blue = positive, orange = negative)
-function MatrixGrid({ M, maxAbs, title }: { M: number[][]; maxAbs: number; title: string }) {
-  const d = M.length;
-  const cell = 15;
+// Shared signed matrix heatmap SVG (blue = positive, orange = negative)
+function MatrixGrid({
+  M,
+  maxAbs,
+  title,
+  maxWidth = 176,
+}: {
+  M: number[][];
+  maxAbs: number;
+  title: string;
+  maxWidth?: number;
+}) {
+  const rows = M.length;
+  const cols = M[0]?.length ?? 1;
+  const cell = 14;
   const gap = 1.5;
-  const size = d * (cell + gap);
+  const w = cols * (cell + gap);
+  const h = rows * (cell + gap);
 
   return (
-    <div style={{ background: 'var(--bg-sunken)', border: '1px solid var(--border)', borderRadius: 8, padding: 10, textAlign: 'center' }}>
-      <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6 }}>{title}</div>
-      <svg viewBox={`0 0 ${size} ${size}`} style={{ width: '100%', maxWidth: 196, height: 'auto', display: 'block', margin: '0 auto' }}>
+    <div style={{ background: 'var(--bg-sunken)', border: '1px solid var(--border)', borderRadius: 8, padding: 8, textAlign: 'center' }}>
+      <div style={{ fontSize: 11.5, fontWeight: 700, marginBottom: 6 }}>{title}</div>
+      <svg viewBox={`0 0 ${w} ${h}`} style={{ width: '100%', maxWidth: Math.min(maxWidth, w * 1.15), height: 'auto', display: 'block', margin: '0 auto' }}>
         {M.map((row, i) =>
           row.map((v, j) => {
             const mag = Math.min(1, Math.abs(v) / Math.max(1e-6, maxAbs));
@@ -75,6 +87,30 @@ export function LowRankWorkshop() {
     return m;
   }, [svd]);
 
+  const { B, A, sheets, factorMaxAbs } = useMemo(() => {
+    const bMat = Array.from({ length: SVD_DIM }, (_, i) =>
+      Array.from({ length: rank }, (_, k) => Math.sqrt(svd.singularValues[k]) * svd.U[k][i])
+    );
+    const aMat = Array.from({ length: rank }, (_, k) =>
+      Array.from({ length: SVD_DIM }, (_, j) => Math.sqrt(svd.singularValues[k]) * svd.V[k][j])
+    );
+    let fMax = 0.01;
+    for (const r of bMat) for (const v of r) fMax = Math.max(fMax, Math.abs(v));
+    for (const r of aMat) for (const v of r) fMax = Math.max(fMax, Math.abs(v));
+
+    const outerSheets = Array.from({ length: rank }, (_, k) => {
+      const s = svd.singularValues[k];
+      const uk = svd.U[k];
+      const vk = svd.V[k];
+      const mat = Array.from({ length: SVD_DIM }, (_, i) =>
+        Array.from({ length: SVD_DIM }, (_, j) => s * uk[i] * vk[j])
+      );
+      const pctShare = ((s * s) / Math.max(1e-12, svd.totalEnergy)) * 100;
+      return { k: k + 1, mat, pctShare };
+    });
+    return { B: bMat, A: aMat, sheets: outerSheets, factorMaxAbs: fMax };
+  }, [svd, rank]);
+
   const maxSv = svd.singularValues[0] || 1;
 
   return (
@@ -83,7 +119,7 @@ export function LowRankWorkshop() {
       wide
       caption={
         <>
-          Compare a structured 12×12 fine-tuning update <strong>ΔW</strong> against pure random noise. Drag rank <strong>r</strong> from 1 to 12: on the structured task shift, rank <strong>2</strong> (48 params vs 144) already captures <strong>95.2%</strong> of the matrix’s energy, whereas random noise refuses to compress.
+          Compare a structured 12×12 fine-tuning update <strong>ΔW</strong> against pure random noise. Drag rank <strong>r</strong> from 1 to 12 to watch the skinny factor matrices <strong>B (12×r)</strong> and <strong>A (r×12)</strong> grow alongside the individual rank-1 outer-product sheets <code>σₖ uₖ vₖᵀ</code> — and spot where <code>r &gt; 6</code> makes <code>B + A</code> bigger than the full square!
         </>
       }
     >
@@ -110,15 +146,17 @@ export function LowRankWorkshop() {
         </div>
       </div>
 
-      {/* Heatmaps + singular value spectrum */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: 10, marginBottom: 12 }}>
-        <MatrixGrid M={svd.matrix} maxAbs={maxAbs} title="Target update ΔW (144 params)" />
-        <MatrixGrid M={rec.approx} maxAbs={maxAbs} title={`Rank-${rank} B·A (${rec.loraParams} params)`} />
+      {/* Factorisation row: ΔW (12x12) vs Skinny B (12xr) * A (rx12) = Approx + Spectrum */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))', gap: 10, marginBottom: 12, alignItems: 'center' }}>
+        <MatrixGrid M={svd.matrix} maxAbs={maxAbs} title="Target ΔW (12×12 = 144)" />
+        <MatrixGrid M={B} maxAbs={factorMaxAbs} title={`B (12×${rank} = ${12 * rank})`} maxWidth={165} />
+        <MatrixGrid M={A} maxAbs={factorMaxAbs} title={`A (${rank}×12 = ${12 * rank})`} maxWidth={165} />
+        <MatrixGrid M={rec.approx} maxAbs={maxAbs} title={`Sum B·A (${rec.loraParams} params)`} />
 
         {/* Singular value bars */}
-        <div style={{ background: 'var(--bg-sunken)', border: '1px solid var(--border)', borderRadius: 8, padding: 10, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-          <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6 }}>Singular values σ₁ … σ₁₂</div>
-          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 4, height: 120, paddingTop: 8 }}>
+        <div style={{ background: 'var(--bg-sunken)', border: '1px solid var(--border)', borderRadius: 8, padding: 10, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%' }}>
+          <div style={{ fontSize: 11.5, fontWeight: 700, marginBottom: 6 }}>Singular values σ₁ … σ₁₂</div>
+          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 3, height: 112, paddingTop: 6 }}>
             {svd.singularValues.map((sv, idx) => {
               const kept = idx < rank;
               const hPct = Math.max(4, (sv / maxSv) * 100);
@@ -148,6 +186,49 @@ export function LowRankWorkshop() {
           <div style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: 6 }}>
             Accent bars = kept by rank {rank}
           </div>
+        </div>
+      </div>
+
+      {/* Rank-1 outer-product sheet stacker */}
+      <div style={{ background: 'var(--bg-sunken)', border: '1px solid var(--border)', borderRadius: 8, padding: '8px 10px', marginBottom: 12 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6, fontSize: 11.5, marginBottom: 8 }}>
+          <strong>Rank-1 outer-product stacker: B·A = Σ σₖ uₖ vₖᵀ ({rank} {rank === 1 ? 'sheet' : 'sheets'})</strong>
+          <span className="mono" style={{ color: rec.loraParams > rec.fullParams ? 'var(--c-bad)' : 'var(--c-good)' }}>
+            {rec.loraParams} / {rec.fullParams} params ({rec.loraParams > rec.fullParams ? 'exceeds full matrix!' : `${Math.round((1 - rec.loraParams / rec.fullParams) * 100)}% saved`})
+          </span>
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+          {sheets.slice(0, 6).map((sh, idx) => (
+            <div key={sh.k} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              {idx > 0 && <span className="mono" style={{ fontSize: 13, color: 'var(--text-muted)', fontWeight: 700 }}>+</span>}
+              <div style={{ textAlign: 'center', padding: 5, borderRadius: 6, border: '1px solid var(--border)', background: 'var(--bg-elev)' }}>
+                <svg viewBox="0 0 72 72" width={64} height={64} style={{ display: 'block' }} aria-label={`Rank-1 sheet ${sh.k}`}>
+                  {sh.mat.map((row, i) =>
+                    row.map((v, j) => (
+                      <rect
+                        key={`${i}-${j}`}
+                        x={j * 6}
+                        y={i * 6}
+                        width={5.4}
+                        height={5.4}
+                        rx={0.8}
+                        fill={v >= 0 ? 'var(--c-a)' : 'var(--c-b)'}
+                        opacity={0.08 + 0.88 * Math.min(1, Math.abs(v) / Math.max(1e-6, maxAbs))}
+                      />
+                    ))
+                  )}
+                </svg>
+                <div className="mono" style={{ fontSize: 10, marginTop: 3, color: 'var(--text-muted)' }}>
+                  σ{sh.k} ({sh.pctShare.toFixed(1)}%)
+                </div>
+              </div>
+            </div>
+          ))}
+          {rank > 6 && (
+            <span className="mono" style={{ fontSize: 11.5, color: 'var(--c-bad)', fontWeight: 600 }}>
+              + {rank - 6} more tiny sheets (crossover r &gt; 6!)
+            </span>
+          )}
         </div>
       </div>
 

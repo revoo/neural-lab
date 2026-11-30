@@ -73,6 +73,10 @@ describe('clustering-pca: Jacobi eigensolver and PCA identities', () => {
     expect(perp.projVar).toBeCloseTo(0.271, 3);
     expect(perp.reconMse).toBeCloseTo(3.532, 3);
     expect(perp.share).toBeCloseTo(0.0712, 3);
+
+    const withOutlier = pca2DAtAngle(0, [-4.5, 4.0]);
+    expect(Math.abs(withOutlier.optDeg - atOpt.optDeg)).toBeGreaterThan(2.5);
+    expect(withOutlier.optDeg).toBeCloseTo(28.25, 1);
   });
 });
 

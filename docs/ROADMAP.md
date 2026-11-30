@@ -1,10 +1,19 @@
 # Roadmap & Progress
 
-_Last updated after **Audit V4 `AP-13`** (`docs/ATTACK_PLAN_V4.md`, **`AP-14`–`AP-16` next**). The site has **21 modules (0–20), 84 lessons**, 70 sourced history cards, 12 timeline milestones, and **195 passing test files (864 tests)**._
+_Last updated after **Audit V4 `AP-14`** (`docs/ATTACK_PLAN_V4.md`, **`AP-15`–`AP-16` next**). The site has **21 modules (0–20), 84 lessons**, 70 sourced history cards, 12 timeline milestones, and **195 passing test files (864 tests)**._
 
 ## Current state (read this first if you're picking up mid-session)
 
-**Active plan (owner-approved):** [`docs/ATTACK_PLAN_V4.md`](ATTACK_PLAN_V4.md) (**Waves 1–4 `AP-1`–`AP-12` + `AP-13` done; `AP-14`–`AP-16` remaining**) — full audit remediation & polish.
+**Active plan (owner-approved):** [`docs/ATTACK_PLAN_V4.md`](ATTACK_PLAN_V4.md) (**Waves 1–4 `AP-1`–`AP-12` + `AP-13`–`AP-14` done; `AP-15`–`AP-16` remaining**) — full audit remediation & polish.
+
+- **Done [Gemini Antigravity]:** **Audit V4 `AP-14` (3B1B Visual Upgrades Batch 2 + kinetic polish)** — upgraded `attention`, `lora`, `kv-cache`, `rlhf-dpo`, `clustering-pca`, `positions`, and `tokenization` with real computed models, CSS variables only, and `prefers-reduced-motion` support:
+  - `attention`: added `twoLayerSentenceAttention` and `scaleStudyTrial` (pinned in `attention.test.ts`), added **Run Layer 2** + **Show Bezier arcs** toggles to `SentenceAttention` (switching `"tired"` → `"wide"` swings `"it"` onto `"street"` at `68%`), and replaced `ScaleStudy`'s HTML table with an interactive `d` slider (`2 → 512`) + `Divide scores by √d` simulator.
+  - `lora` (`LowRankWorkshop`): rendered scaled skinny `B (12×r)` and `A (r×12)` heatmaps beside `ΔW` and `B·A`, plus the Rank-1 outer-product stacker ($\sigma_k u_k v_k^\top$).
+  - `kv-cache`: added `useReplay` `Play` + growing horizontal `KV-cache tray in VRAM` to `KvCacheStepper`, and added `"Kitchen view: Chefs vs Dumbwaiter"` responsive panel to `RooflineExplorer`.
+  - `rlhf-dpo` (`DpoLossExplorer`): added the animated 3-Bucket Probability Simplex (`Chosen`, `Rejected`, `Everything else`) comparing $\pi_{\text{ref}}$ vs $\pi_\theta$ (with **Likelihood displacement!** showing both shrinking into `Everything else`).
+  - `clustering-pca`: added `useReplay` `Play` to `KMeansStepWidget` and a draggable outlier `<Handle>` to `PcaRotateWidget` (pinned in `unsupervised.test.ts`).
+  - `positions`: animated 8 clock hands in `PositionClocks` (`useTweenedArray`) and query/key arms in `RopeDial` (`useTweened`) with a new `relative offset (n − m)` slider.
+  - `tokenization` (`WordTokenizer`): added `▶ Play merges` + `ReplayControls` stepping cleanly through the merge rules that fire on the user's input phrase while highlighting fusing chips. Verified with `195` test files (`864` tests), `forward-links.cjs` (`0` `!!`), `npm run build`, `0` watermark matches in `dist/`, and light/dark/matrix/interactive/390px screenshots.
 
 - **Done [Gemini Antigravity]:** **Audit V4 `AP-13` (3B1B Visual Upgrades Batch 1)** — upgraded 4 flagship interactive visuals with real numbers, CSS variables only, and `prefers-reduced-motion` support (`useReplay`):
   - `lstms-grus` (`LstmGatePlayground`): replaced 6 static text cards with an animated SVG conveyor-belt diagram (`c₀…c₅` highway thickness/colour, live $f/i/o$ valve apertures, bouncing distractor deflection arcs when $i \le 0.25$, and `useReplay` forward cue + magenta backward gradient pulse).

@@ -75,6 +75,55 @@ export function sentenceAttention(words = WORDS) {
   return words.map((_, i) => ({ q: Q[i], ...attend(Q[i], K, V) }));
 }
 
+/**
+ * Real 2-layer self-attention on the same sentence:
+ * Layer 1 adds a predicate-context lookup head (reading whether any predicate carries `wide`)
+ * onto each word's residual stream alongside Layer 1's noun/animate lookup.
+ * Layer 2 then builds its queries from the enriched residual vectors — so when "tired" changes to
+ * "wide", "it"'s Layer-2 query flips its preference from animate ("animal") to inanimate ("street").
+ */
+export function twoLayerSentenceAttention(variant: 'tired' | 'wide') {
+  const words = WORDS.map((t, i) => (i === 9 ? { ...t, w: variant } : t));
+  // 6D state: [noun, animate, pronoun, verb/adj, function, wide_cue]
+  const X0 = words.map((t) => [...t.x, t.w === 'wide' ? 1 : 0]);
+
+  // Layer 1 Head A (noun/animate head, identical weights to sentenceAttention)
+  const WQ1a = W_Q.map((r) => [...r, 0]);
+  const WK1a = W_K.map((r) => [...r, 0]);
+  const Q1a = X0.map((x) => matVec(WQ1a, x));
+  const K1a = X0.map((x) => matVec(WK1a, x));
+  const l1a = X0.map((_, i) => attend(Q1a[i], K1a, X0));
+
+  // Layer 1 Head B (predicate-property head: pronouns gather predicates' wide_cue into dim 5)
+  const WQ1b = [[0, 0, 3, 0, 0, 0]];
+  const WK1b = [[0, 0, 0, 2, -2, 0]];
+  const WV1b = [[0, 0, 0, 0, 0, 1.5]];
+  const Q1b = X0.map((x) => matVec(WQ1b, x));
+  const K1b = X0.map((x) => matVec(WK1b, x));
+  const V1b = X0.map((x) => matVec(WV1b, x));
+  const l1b = X0.map((_, i) => attend(Q1b[i], K1b, V1b));
+
+  // Residual enrichment: X1[i] = X0[i] + [0,0,0,0,0, attn1b_wide]
+  const X1 = X0.map((x, i) => [x[0], x[1], x[2], x[3], x[4], x[5] + l1b[i].out[0]]);
+
+  // Layer 2: query reads enriched X1; wide_cue flips dim-1 preference from +animate to -animate
+  const WQ2 = [
+    [0, 0, 2, 2, 0, 0],
+    [0, 0, 3, 0, 0, -9],
+  ];
+  const WK2 = [
+    [2, 0, 0, 0, 0, 0],
+    [0, 2, 0, 0, 0, 0],
+  ];
+  const WV2 = W_V.map((r) => [...r, 0]);
+  const Q2 = X1.map((x) => matVec(WQ2, x));
+  const K2 = X1.map((x) => matVec(WK2, x));
+  const V2 = X1.map((x) => matVec(WV2, x));
+  const layer2 = X1.map((_, i) => ({ q: Q2[i], ...attend(Q2[i], K2, V2) }));
+
+  return { words, layer1: l1a, layer2 };
+}
+
 // ---------------------------------------------------------------- why divide by √d
 
 /**
@@ -96,6 +145,22 @@ export function maxWeightStudy(d: number, n = 10, trials = 400, seed = 1) {
     scaled += Math.max(...softmax(s.map((v) => v / Math.sqrt(d))));
   }
   return { d, raw: raw / trials, scaled: scaled / trials, spread: spread / trials };
+}
+
+/** One concrete 10-key sample trial at dimension `d` for live score & softmax plots. */
+export function scaleStudyTrial(d: number, n = 10, seed = 7) {
+  const r = createRng(seed * 1009 + d);
+  const q = Array.from({ length: d }, () => r.normal());
+  const keys = Array.from({ length: n }, () => Array.from({ length: d }, () => r.normal()));
+  const rawScores = keys.map((k) => dot(q, k));
+  const scaledScores = rawScores.map((s) => s / Math.sqrt(d));
+  return {
+    d,
+    rawScores,
+    scaledScores,
+    rawWeights: softmax(rawScores),
+    scaledWeights: softmax(scaledScores),
+  };
 }
 
 // ---------------------------------------------------------------- the puzzles

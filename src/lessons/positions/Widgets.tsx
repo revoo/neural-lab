@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Widget } from '../../components/Widget';
 import { Slider, Toggle } from '../../components/controls';
 import { Arrow, Label, Plot } from '../../components/plot';
+import { useTweened, useTweenedArray } from '../../components/motion';
 import { LEVELS, SPEEDS, previousWordWeights, rotate, ropeScore, selfAttention, sinusoid, solveLevel, speedPairMap, speedStrip, type Level } from './positions';
 
 const f3 = (v: number) => v.toFixed(3);
@@ -102,6 +103,9 @@ export function PositionClocks() {
   const sim = (a: number, b: number) => pe(a).reduce((s, v, i) => s + v * pe(b)[i], 0);
   const rows = useMemo(() => Array.from({ length: MAXPOS }, (_, n) => pe(n)), []);
   const curve = useMemo(() => Array.from({ length: MAXPOS }, (_, o) => sim(20, 20 + o - 0)), []);
+  const targetAngles = useMemo(() => Array.from({ length: D / 2 }, (_, i) => p / 10000 ** ((2 * i) / D)), [p]);
+  const angles = useTweenedArray(targetAngles, 220);
+
   return (
     <Widget
       title="Positions as clocks"
@@ -126,8 +130,8 @@ export function PositionClocks() {
         <div className="widget-col">
           <div className="field-label">the 8 hands at position {p} (fastest first)</div>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-            {Array.from({ length: D / 2 }, (_, i) => (
-              <Dial key={i} angle={p / 10000 ** ((2 * i) / D)} />
+            {angles.map((ang, i) => (
+              <Dial key={i} angle={ang} />
             ))}
           </div>
           <div className="readout" style={{ marginTop: 10 }}>
@@ -171,8 +175,10 @@ export function RopeDial() {
   const q = [1.6, 0.6];
   const k = [1.2, 1.2];
   const t = (theta * Math.PI) / 180;
-  const rq = rotate(q, t * m);
-  const rk = rotate(k, t * n);
+  const animAngleQ = useTweened(t * m, 240);
+  const animAngleK = useTweened(t * n, 240);
+  const rq = rotate(q, animAngleQ);
+  const rk = rotate(k, animAngleK);
   const s = ropeScore(q, k, m, n, t);
   const s0 = ropeScore(q, k, m + 5, n + 5, t);
   return (
@@ -181,8 +187,8 @@ export function RopeDial() {
       wide
       caption={
         <>
-          A query (purple) for a word at position <em>m</em> and a key (orange) for a word at position <em>n</em>. Before comparing them, each is turned by{' '}
-          <em>θ</em> × its position. Move both positions by the same amount and watch the score.
+          A query <code>q</code> for a word at position <em>m</em> and a key <code>k</code> for a word at position <em>n</em>. Before comparing them, each clock hand rotates smoothly by{' '}
+          <em>θ</em> × its position. Scrub either position or the relative offset and watch the hands sweep around the dial while their inner angle stays locked to <em>n − m</em>.
         </>
       }
     >
@@ -194,6 +200,17 @@ export function RopeDial() {
           <Slider label="key position n" value={n} min={0} max={11} step={1} onChange={setN} format={(v) => String(v)} color="c-b" />
         </div>
         <div style={{ flex: '1 1 160px' }}>
+          <Slider
+            label="relative offset (n − m)"
+            value={n - m}
+            min={-m}
+            max={11 - m}
+            step={1}
+            onChange={(off) => setN(Math.max(0, Math.min(11, m + off)))}
+            format={(v) => `${v >= 0 ? '+' : ''}${v}`}
+          />
+        </div>
+        <div style={{ flex: '1 1 160px' }}>
           <Slider label="θ (degrees per position)" value={theta} min={0} max={90} step={5} onChange={setTheta} format={(v) => `${v}°`} />
         </div>
         <button className="btn small" onClick={() => (m < 11 && n < 11 ? (setM(m + 1), setN(n + 1)) : (setM(m - Math.min(m, n)), setN(n - Math.min(m, n))))}>
@@ -203,16 +220,22 @@ export function RopeDial() {
       <div className="widget-row">
         <div className="widget-col" style={{ flex: '0 1 300px' }}>
           <Plot x={[-2, 2]} y={[-2, 2]} width={280} height={280} ariaLabel="The rotated query and key">
-            <Arrow from={[0, 0]} to={q as [number, number]} color="var(--accent)" width={1.5} dashed opacity={0.4} />
-            <Arrow from={[0, 0]} to={k as [number, number]} color="var(--c-b)" width={1.5} dashed opacity={0.4} />
-            <Arrow from={[0, 0]} to={rq as [number, number]} color="var(--accent)" width={3} />
-            <Arrow from={[0, 0]} to={rk as [number, number]} color="var(--c-b)" width={3} />
-            <Label at={rq as [number, number]} dx={6} color="var(--accent)">
-              q at {m}
-            </Label>
-            <Label at={rk as [number, number]} dx={6} color="var(--c-b)">
-              k at {n}
-            </Label>
+            {({ x: sx, y: sy }) => (
+              <>
+                <circle cx={sx(0)} cy={sy(0)} r={Math.abs(sx(Math.hypot(q[0], q[1])) - sx(0))} fill="none" stroke="var(--border)" strokeDasharray="3 3" />
+                <circle cx={sx(0)} cy={sy(0)} r={Math.abs(sx(Math.hypot(k[0], k[1])) - sx(0))} fill="none" stroke="var(--border)" strokeDasharray="3 3" />
+                <Arrow from={[0, 0]} to={q as [number, number]} color="var(--accent)" width={1.5} dashed opacity={0.35} />
+                <Arrow from={[0, 0]} to={k as [number, number]} color="var(--c-b)" width={1.5} dashed opacity={0.35} />
+                <Arrow from={[0, 0]} to={rq as [number, number]} color="var(--accent)" width={3} />
+                <Arrow from={[0, 0]} to={rk as [number, number]} color="var(--c-b)" width={3} />
+                <Label at={rq as [number, number]} dx={6} color="var(--accent)">
+                  q at {m}
+                </Label>
+                <Label at={rk as [number, number]} dx={6} color="var(--c-b)">
+                  k at {n}
+                </Label>
+              </>
+            )}
           </Plot>
         </div>
         <div className="widget-col">

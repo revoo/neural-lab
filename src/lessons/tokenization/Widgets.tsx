@@ -2,7 +2,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Widget } from '../../components/Widget';
 import { MachineLog, useMachineLog } from '../../components/MachineLog';
+import { ReplayControls } from '../../components/ReplayControls';
 import { Segmented, Slider, Toggle } from '../../components/controls';
+import { useReplay } from '../../components/motion';
 import { Plot } from '../../components/plot';
 import {
   CORPUS,
@@ -299,9 +301,68 @@ const PRESETS = [
 export function WordTokenizer() {
   const [text, setText] = useState('strawberry');
   const [k, setK] = useState(TRAINED.merges.length);
+  const [followReplay, setFollowReplay] = useState(false);
 
   const ids = useMemo(() => vocabIds(TRAINED.baseVocab, TRAINED.merges, k), [k]);
   const words = useMemo(() => text.trim().toLowerCase().split(/\s+/).filter(Boolean), [text]);
+  const fullTraces = useMemo(() => words.map((w) => encodeWordTrace(w, TRAINED.merges, TRAINED.merges.length)), [words]);
+  const firedSteps = useMemo(() => {
+    const rules = new Set<number>();
+    for (const t of fullTraces) for (const a of t.applied) rules.add(a.rule);
+    return [0, ...Array.from(rules).sort((a, b) => a - b)];
+  }, [fullTraces]);
+
+  const replay = useReplay(Math.max(0, firedSteps.length - 1), 550, text, false);
+
+  useEffect(() => {
+    setFollowReplay(false);
+    setK(TRAINED.merges.length);
+  }, [text]);
+
+  useEffect(() => {
+    if (!followReplay) return;
+    const stepK = replay.i >= firedSteps.length - 1 ? TRAINED.merges.length : (firedSteps[replay.i] ?? TRAINED.merges.length);
+    setK(stepK);
+  }, [followReplay, replay.i, firedSteps]);
+
+  const setManualK = (nextK: number) => {
+    replay.pause();
+    setFollowReplay(false);
+    setK(nextK);
+  };
+
+  const replayWrapped = useMemo(
+    () => ({
+      ...replay,
+      play: () => {
+        setFollowReplay(true);
+        if (replay.i >= replay.frames) setK(0);
+        replay.play();
+      },
+      step: () => {
+        setFollowReplay(true);
+        replay.step();
+      },
+      back: () => {
+        setFollowReplay(true);
+        replay.back();
+      },
+      reset: () => {
+        setFollowReplay(true);
+        setK(0);
+        replay.reset();
+      },
+      seek: (v: number) => {
+        setFollowReplay(true);
+        replay.seek(v);
+      },
+    }),
+    [replay]
+  );
+
+  const activeRule = followReplay && replay.i > 0 ? (firedSteps[replay.i] ?? null) : null;
+  const activeMerge = activeRule ? TRAINED.merges[activeRule - 1] ?? null : null;
+
   const traces = useMemo(() => words.map((w) => ({ word: w, ...encodeWordTrace(w, TRAINED.merges, k) })), [words, k]);
   const allTokens = traces.flatMap((t) => t.tokens);
   const rawChars = words.reduce((s, w) => s + [...w].length, 0);
@@ -310,6 +371,20 @@ export function WordTokenizer() {
   const liveNote = (() => {
     const clean = text.trim().toLowerCase();
     if (!words.length) return <>Type a word or click a preset above to watch the learned merges replay on it.</>;
+    if (followReplay && activeMerge && activeRule !== null) {
+      return (
+        <>
+          <strong>Merge {replay.i} of {firedSteps.length - 1} (rule #{activeRule}):</strong> adjacent tokens <code>{activeMerge.pair[0]}</code> + <code>{activeMerge.pair[1]}</code> fuse into <code>{activeMerge.merged}</code>, shrinking the sequence to {allTokens.length} {allTokens.length === 1 ? 'token' : 'tokens'}.
+        </>
+      );
+    }
+    if (followReplay && replay.i === 0) {
+      return (
+        <>
+          <strong>Starting state (k = 0):</strong> every word begins shattered into {rawChars} raw characters plus end-of-word <code>_</code>. Press Play or Step to watch learned merges fuse pairs in order.
+        </>
+      );
+    }
     if (clean === 'strawberry' && k >= 63) {
       return (
         <>
@@ -344,7 +419,7 @@ export function WordTokenizer() {
       wide
       caption={
         <>
-          Type any word or phrase, or try the presets. BPE starts from characters plus <code>_</code> and replays the first <em>k</em> learned merge rules in order. Notice the integer ID underneath each chip: that list of integers is the only thing the neural network ever sees.
+          Type any word or phrase, try the presets, or press <strong>▶ Play merges</strong> to watch individual letters fuse step by step into the final integer IDs.
         </>
       }
     >
@@ -376,7 +451,7 @@ export function WordTokenizer() {
         </div>
       </div>
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', marginBottom: 12 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', marginBottom: 10 }}>
         <div style={{ flex: '1 1 220px' }}>
           <Slider
             label="learned merges replayed"
@@ -384,23 +459,37 @@ export function WordTokenizer() {
             min={0}
             max={TRAINED.merges.length}
             step={1}
-            onChange={setK}
+            onChange={setManualK}
             format={(v) => `${v}`}
             color="accent"
           />
         </div>
         <div className="btn-row">
-          <button className="btn" onClick={() => setK(0)}>
+          <button
+            type="button"
+            className={replay.playing ? 'btn primary' : 'btn primary'}
+            onClick={replay.playing ? replayWrapped.pause : replayWrapped.play}
+            disabled={firedSteps.length <= 1}
+          >
+            {replay.playing ? '❚❚ Pause' : '▶ Play merges'}
+          </button>
+          <button type="button" className="btn" onClick={() => setManualK(0)}>
             0 (chars)
           </button>
-          <button className="btn" onClick={() => setK(OPT.merges)}>
+          <button type="button" className="btn" onClick={() => setManualK(OPT.merges)}>
             28 (MDL best)
           </button>
-          <button className="btn" onClick={() => setK(TRAINED.merges.length)}>
+          <button type="button" className="btn" onClick={() => setManualK(TRAINED.merges.length)}>
             66 (all)
           </button>
         </div>
       </div>
+
+      {firedSteps.length > 1 && (
+        <div style={{ marginBottom: 12 }}>
+          <ReplayControls r={replayWrapped} label="merge" />
+        </div>
+      )}
 
       <div className="field-label">tokens and their integer IDs</div>
       <div
@@ -420,7 +509,8 @@ export function WordTokenizer() {
           <span key={wi} style={{ display: 'inline-flex', gap: 4, flexWrap: 'wrap' }}>
             {tr.tokens.map((tok, ti) => {
               const id = ids.get(tok);
-              return <TokenChip key={ti} text={tok} tintIndex={ti} sub={id !== undefined ? `#${id}` : 'byte'} />;
+              const isFresh = activeMerge !== null && tok === activeMerge.merged;
+              return <TokenChip key={ti} text={tok} highlight={isFresh} tintIndex={ti} sub={id !== undefined ? `#${id}` : 'byte'} />;
             })}
           </span>
         ))}
@@ -436,22 +526,25 @@ export function WordTokenizer() {
         <div style={{ marginTop: 10 }}>
           <div className="field-label">merge rules that fired on "{traces[0].word}"</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-            {traces[0].applied.map((a) => (
-              <span
-                key={a.rule}
-                className="mono"
-                style={{
-                  fontSize: 12,
-                  padding: '3px 7px',
-                  borderRadius: 'var(--radius-sm)',
-                  background: 'var(--bg-sunken)',
-                  border: '1px solid var(--border)',
-                  color: 'var(--text-muted)',
-                }}
-              >
-                #{a.rule}: {a.pair[0]}+{a.pair[1]}→<strong style={{ color: 'var(--text)' }}>{a.merged}</strong>
-              </span>
-            ))}
+            {traces[0].applied.map((a) => {
+              const active = activeRule === a.rule;
+              return (
+                <span
+                  key={a.rule}
+                  className="mono"
+                  style={{
+                    fontSize: 12,
+                    padding: '3px 7px',
+                    borderRadius: 'var(--radius-sm)',
+                    background: active ? 'color-mix(in srgb, var(--accent) 18%, transparent)' : 'var(--bg-sunken)',
+                    border: `1px solid ${active ? 'var(--accent)' : 'var(--border)'}`,
+                    color: active ? 'var(--text)' : 'var(--text-muted)',
+                  }}
+                >
+                  #{a.rule}: {a.pair[0]}+{a.pair[1]}→<strong style={{ color: 'var(--text)' }}>{a.merged}</strong>
+                </span>
+              );
+            })}
           </div>
         </div>
       )}

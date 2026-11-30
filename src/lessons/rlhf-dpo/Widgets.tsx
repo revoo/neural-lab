@@ -217,13 +217,33 @@ export function DpoLossExplorer() {
 
   const displacement = logRatioW < -0.1 && pt.margin > 0.8;
 
+  // 3-bucket probability simplex: reference (8%, 8%, 84%) -> policy pi_theta
+  const refW = 0.08;
+  const refL = 0.08;
+  const refOther = 0.84;
+  const rawW = refW * Math.exp(logRatioW);
+  const rawL = refL * Math.exp(logRatioL);
+  const rawSum = rawW + rawL;
+  const cap = rawSum > 0.98 ? 0.98 / rawSum : 1;
+  const polW = rawW * cap;
+  const polL = rawL * cap;
+  const polOther = Math.max(0, 1 - polW - polL);
+  const [animW, animL, animOther] = useTweenedArray([polW, polL, polOther], 360);
+
+  const arrowFor = (pol: number, ref: number) => {
+    const d = pol - ref;
+    if (d > 0.008) return '↑';
+    if (d < -0.008) return '↓';
+    return '·';
+  };
+
   return (
     <Widget
       title="Inside the DPO loss: implicit rewards & self-weighting gradients"
       wide
       caption={
         <>
-          Drag the policy’s log-ratios for the chosen reply <code>y_w</code> and rejected reply <code>y_l</code> (or click <strong>Likelihood displacement!</strong>) to watch DPO’s implicit reward margin, loss, and self-weighting gradient factor <code>σ(−Δ)</code>.
+          Drag the policy’s log-ratios for the chosen reply <code>y_w</code> and rejected reply <code>y_l</code> (or click <strong>Likelihood displacement!</strong>) to watch DPO’s implicit reward margin, 3-bucket probability simplex (<code>Chosen</code>, <code>Rejected</code>, <code>Everything else</code>), and self-weighting gradient factor <code>σ(−Δ)</code>.
         </>
       }
     >
@@ -269,34 +289,84 @@ export function DpoLossExplorer() {
         />
       </div>
 
-      <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', display: 'block', background: 'var(--bg-sunken)', borderRadius: 8, border: '1px solid var(--border)', marginBottom: 12 }}>
-        {[-4, -2, 0, 2, 4].map((m) => (
-          <g key={m}>
-            <line x1={sx(m)} y1={pad.t} x2={sx(m)} y2={H - pad.b} stroke={m === 0 ? 'var(--border-strong)' : 'var(--border)'} strokeDasharray={m === 0 ? undefined : '3 3'} />
-            <text x={sx(m)} y={H - 8} textAnchor="middle" fill="var(--text-faint)" fontSize={10} fontFamily="var(--font-mono)">
-              {m > 0 ? `+${m}` : m}
-            </text>
-          </g>
-        ))}
-        <text x={W - pad.r - 4} y={pad.t + 10} textAnchor="end" fill="var(--c-a)" fontSize={10} fontWeight={700} fontFamily="var(--font-mono)">
-          ── DPO loss −ln σ(Δ)
-        </text>
-        <text x={W - pad.r - 4} y={pad.t + 24} textAnchor="end" fill="var(--accent)" fontSize={10} fontWeight={700} fontFamily="var(--font-mono)">
-          - - Grad weight σ(−Δ) ∈ (0, 1)
-        </text>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(270px, 100%), 1fr))', gap: 12, marginBottom: 12 }}>
+        {/* Left: DPO loss & grad weight curve */}
+        <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', display: 'block', background: 'var(--bg-sunken)', borderRadius: 8, border: '1px solid var(--border)' }}>
+          {[-4, -2, 0, 2, 4].map((m) => (
+            <g key={m}>
+              <line x1={sx(m)} y1={pad.t} x2={sx(m)} y2={H - pad.b} stroke={m === 0 ? 'var(--border-strong)' : 'var(--border)'} strokeDasharray={m === 0 ? undefined : '3 3'} />
+              <text x={sx(m)} y={H - 8} textAnchor="middle" fill="var(--text-faint)" fontSize={10} fontFamily="var(--font-mono)">
+                {m > 0 ? `+${m}` : m}
+              </text>
+            </g>
+          ))}
+          <text x={W - pad.r - 4} y={pad.t + 10} textAnchor="end" fill="var(--c-a)" fontSize={10} fontWeight={700} fontFamily="var(--font-mono)">
+            ── DPO loss −ln σ(Δ)
+          </text>
+          <text x={W - pad.r - 4} y={pad.t + 24} textAnchor="end" fill="var(--accent)" fontSize={10} fontWeight={700} fontFamily="var(--font-mono)">
+            - - Grad weight σ(−Δ) ∈ (0, 1)
+          </text>
 
-        <polyline fill="none" stroke="var(--accent)" strokeWidth={2} strokeDasharray="5 3" points={weightPts} />
-        <polyline fill="none" stroke="var(--c-a)" strokeWidth={2.4} points={lossPts} />
+          <polyline fill="none" stroke="var(--accent)" strokeWidth={2} strokeDasharray="5 3" points={weightPts} />
+          <polyline fill="none" stroke="var(--c-a)" strokeWidth={2.4} points={lossPts} />
 
-        {/* Live marker */}
-        <line x1={sx(pt.margin)} y1={pad.t} x2={sx(pt.margin)} y2={H - pad.b} stroke="var(--c-b)" strokeDasharray="2 2" opacity={0.7} />
-        <circle cx={sx(pt.margin)} cy={syLoss(pt.loss)} r={5.5} fill="var(--c-a)" stroke="var(--bg)" strokeWidth={1.5} />
-        <circle cx={sx(pt.margin)} cy={syWeight(pt.gradWeight)} r={4.5} fill="var(--accent)" stroke="var(--bg)" strokeWidth={1.5} />
-      </svg>
+          {/* Live marker */}
+          <line x1={sx(pt.margin)} y1={pad.t} x2={sx(pt.margin)} y2={H - pad.b} stroke="var(--c-b)" strokeDasharray="2 2" opacity={0.7} />
+          <circle cx={sx(pt.margin)} cy={syLoss(pt.loss)} r={5.5} fill="var(--c-a)" stroke="var(--bg)" strokeWidth={1.5} />
+          <circle cx={sx(pt.margin)} cy={syWeight(pt.gradWeight)} r={4.5} fill="var(--accent)" stroke="var(--bg)" strokeWidth={1.5} />
+        </svg>
+
+        {/* Right: 3-Bucket Probability Simplex Animator */}
+        <div style={{ background: 'var(--bg-sunken)', border: '1px solid var(--border)', borderRadius: 8, padding: 11, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 8 }}>
+          <div style={{ fontSize: 12, fontWeight: 700 }}>3-Bucket Probability Simplex (π_ref → π_θ)</div>
+
+          {/* Reference bar */}
+          <div>
+            <div className="mono" style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 3 }}>
+              Reference π_ref (Chosen 8% · Rejected 8% · Else 84%)
+            </div>
+            <div style={{ height: 14, borderRadius: 6, overflow: 'hidden', display: 'flex', border: '1px solid var(--border)' }}>
+              <div style={{ width: `${refW * 100}%`, background: 'var(--c-good)', opacity: 0.55 }} />
+              <div style={{ width: `${refL * 100}%`, background: 'var(--c-bad)', opacity: 0.55 }} />
+              <div style={{ width: `${refOther * 100}%`, background: 'var(--text-faint)', opacity: 0.3 }} />
+            </div>
+          </div>
+
+          {/* Animated Policy bar */}
+          <div>
+            <div className="mono" style={{ fontSize: 11, color: 'var(--text)', fontWeight: 600, marginBottom: 3 }}>
+              Policy π_θ (live probabilities sum to 100%)
+            </div>
+            <div style={{ height: 22, borderRadius: 6, overflow: 'hidden', display: 'flex', border: '1px solid var(--border-strong)' }}>
+              <div style={{ width: `${(animW * 100).toFixed(2)}%`, background: 'var(--c-good)' }} title={`Chosen: ${(polW * 100).toFixed(1)}%`} />
+              <div style={{ width: `${(animL * 100).toFixed(2)}%`, background: 'var(--c-bad)' }} title={`Rejected: ${(polL * 100).toFixed(1)}%`} />
+              <div style={{ width: `${(animOther * 100).toFixed(2)}%`, background: 'var(--accent)', opacity: 0.4 }} title={`Everything else: ${(polOther * 100).toFixed(1)}%`} />
+            </div>
+          </div>
+
+          {/* Bucket readouts with force arrows */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 }}>
+            <div style={{ padding: '6px 7px', borderRadius: 6, background: 'var(--bg-elev)', border: '1px solid var(--border)' }}>
+              <div style={{ fontSize: 10.5, color: 'var(--c-good)', fontWeight: 700 }}>Chosen y_w {arrowFor(polW, refW)}</div>
+              <div className="mono" style={{ fontSize: 13, fontWeight: 700 }}>{(animW * 100).toFixed(1)}%</div>
+            </div>
+            <div style={{ padding: '6px 7px', borderRadius: 6, background: 'var(--bg-elev)', border: '1px solid var(--border)' }}>
+              <div style={{ fontSize: 10.5, color: 'var(--c-bad)', fontWeight: 700 }}>Rejected y_l {arrowFor(polL, refL)}</div>
+              <div className="mono" style={{ fontSize: 13, fontWeight: 700 }}>{(animL * 100).toFixed(1)}%</div>
+            </div>
+            <div style={{ padding: '6px 7px', borderRadius: 6, background: 'var(--bg-elev)', border: '1px solid var(--border)' }}>
+              <div style={{ fontSize: 10.5, color: 'var(--accent-text)', fontWeight: 700 }}>Everything else {arrowFor(polOther, refOther)}</div>
+              <div className="mono" style={{ fontSize: 13, fontWeight: 700 }}>{(animOther * 100).toFixed(1)}%</div>
+            </div>
+          </div>
+        </div>
+      </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(125px, 1fr))', gap: 8, marginBottom: 10 }}>
         <div style={{ padding: '8px 10px', borderRadius: 8, background: 'var(--bg-sunken)', border: '1px solid var(--border)' }}>
-          <div className="field-label" style={{ marginBottom: 2 }}>IMPLICIT r_w / r_l</div>
+          <div className="field-label" style={{ marginBottom: 2 }}>
+            Implicit <span style={{ textTransform: 'none' }}>r_w / r_l</span>
+          </div>
           <div className="mono" style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>
             {pt.implicitRw.toFixed(2)} / {pt.implicitRl.toFixed(2)}
           </div>
@@ -314,7 +384,9 @@ export function DpoLossExplorer() {
           </div>
         </div>
         <div style={{ padding: '8px 10px', borderRadius: 8, background: 'var(--bg-sunken)', border: '1px solid var(--border)' }}>
-          <div className="field-label" style={{ marginBottom: 2 }}>GRAD WEIGHT σ(−Δ)</div>
+          <div className="field-label" style={{ marginBottom: 2 }}>
+            Grad weight <span style={{ textTransform: 'none' }}>σ(−Δ)</span>
+          </div>
           <div className="mono" style={{ fontSize: 15, fontWeight: 700, color: 'var(--accent)' }}>
             {pt.gradWeight.toFixed(3)}
           </div>

@@ -57,7 +57,7 @@ In a trained model these matrices are learned, and the features they work with a
 
 <SentenceAttention />
 
-When you switched "tired" to "wide", the toy didn't change its mind — and couldn't. That's worth understanding, because it's the reason transformers have many layers. In one attention step, a word's query is built only from *its own* vector. "it" has no way to know about "wide" before it decides where to look. But after one layer of attention, each word's vector has been enriched with information from the others, so in the *next* layer, "it"'s query is built from a vector that already contains a hint of "wide". Stack enough layers and words can resolve meaning in stages.
+When you switched "tired" to "wide" in Layer 1, the toy didn't change its mind — and couldn't. That's worth understanding, because it's the reason transformers have many layers. In one attention step, a word's query is built only from *its own* vector. "it" has no way to know about "wide" before it decides where to look. Turn on **Run Layer 2** above and switch to "wide": after one layer passes a cue from "wide" into "it"'s residual vector, the *next* layer's query uses that enriched vector and swings cleanly onto "street". Stack enough layers and words can resolve meaning in stages.
 
 ## Writing it down
 

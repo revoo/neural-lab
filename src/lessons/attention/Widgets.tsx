@@ -1,8 +1,23 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Widget } from '../../components/Widget';
-import { Segmented } from '../../components/controls';
+import { Segmented, Slider, Toggle } from '../../components/controls';
 import { Arrow, Handle, Label, Plot } from '../../components/plot';
-import { FEATURES, GRID, PUZZLES, WORDS, attend, maxWeightStudy, queryMap, sentenceAttention, solve, weightsFor, type Puzzle, type Vec } from './attention';
+import { useTweenedArray } from '../../components/motion';
+import {
+  FEATURES,
+  GRID,
+  PUZZLES,
+  attend,
+  maxWeightStudy,
+  queryMap,
+  scaleStudyTrial,
+  sentenceAttention,
+  solve,
+  twoLayerSentenceAttention,
+  weightsFor,
+  type Puzzle,
+  type Vec,
+} from './attention';
 
 const pct = (v: number) => `${(v * 100).toFixed(0)}%`;
 const f2 = (v: number) => v.toFixed(2);
@@ -128,26 +143,112 @@ export function SoftLookup() {
 export function SentenceAttention() {
   const [sel, setSel] = useState(7);
   const [variant, setVariant] = useState<'tired' | 'wide'>('tired');
-  const words = useMemo(() => WORDS.map((t, i) => (i === 9 ? { ...t, w: variant } : t)), [variant]);
-  const A = useMemo(() => sentenceAttention(words), [words]);
+  const [runLayer2, setRunLayer2] = useState(false);
+  const [showArcs, setShowArcs] = useState(true);
+
+  const twoLayer = useMemo(() => twoLayerSentenceAttention(variant), [variant]);
+  const oneLayer = useMemo(() => sentenceAttention(twoLayer.words), [twoLayer.words]);
+  const words = twoLayer.words;
+  const A = runLayer2 ? twoLayer.layer2 : oneLayer;
   const row = A[sel];
   const n = words.length;
   const cell = 30;
+
+  // Arc strip coordinates
+  const arcW = 680;
+  const arcPad = 40;
+  const arcXs = words.map((_, i) => arcPad + (i / (n - 1)) * (arcW - 2 * arcPad));
+  const arcBaseY = 108;
+  const srcX = arcXs[sel];
+
   return (
     <Widget
       title="A sentence attending to itself"
       wide
       caption={
         <>
-          Every word issues a query and offers a key, built from five hand-chosen features (noun, animate, pronoun, verb/adjective, function word) by small matrices we
-          set by hand so you can read them. Row <em>i</em> of the grid is word <em>i</em>'s attention over the whole sentence (stronger colour = more attention). Click a word or a row.
-          Then switch the last word from "tired" to "wide".
+          Every word issues a query and offers a key, built from five hand-chosen features (plus a predicate cue for Layer 2). Row <em>i</em> of the grid is word <em>i</em>'s attention over the sentence. Switch the last word from <strong>tired</strong> to <strong>wide</strong>: in Layer 1, <code>"it"</code> is stuck on <code>"animal"</code>; turn on <strong>Run Layer 2</strong> so <code>"it"</code> gathers <code>"wide"</code> first and swings onto <code>"street"</code>.
         </>
       }
     >
       <div className="controls inline" style={{ marginBottom: 10 }}>
         <Segmented label="last word" value={variant} onChange={setVariant} options={['tired', 'wide'] as const} />
+        <Toggle label="Run Layer 2 (context-enriched)" checked={runLayer2} onChange={setRunLayer2} />
+        <Toggle label="Show Bezier arcs" checked={showArcs} onChange={setShowArcs} />
       </div>
+
+      {showArcs && (
+        <div style={{ border: '1px solid var(--border)', borderRadius: 10, background: 'var(--bg-sunken)', padding: '6px 6px', marginBottom: 12 }}>
+          <svg viewBox={`0 0 ${arcW} 134`} style={{ width: '100%', height: 'auto', display: 'block' }} role="img" aria-label={`Attention arcs from ${words[sel].w}`}>
+            {row.weights.map((w, j) => {
+              if (w < 0.02) return null;
+              const dstX = arcXs[j];
+              const dist = Math.abs(j - sel);
+              const col = j === 5 && runLayer2 && variant === 'wide' ? 'var(--c-c)' : 'var(--accent)';
+              if (j === sel) {
+                return (
+                  <path
+                    key={j}
+                    d={`M ${srcX - 7} ${arcBaseY - 11} C ${srcX - 16} ${arcBaseY - 36}, ${srcX + 16} ${arcBaseY - 36}, ${srcX + 7} ${arcBaseY - 11}`}
+                    fill="none"
+                    stroke={col}
+                    strokeWidth={1 + 8 * w}
+                    strokeOpacity={0.22 + 0.78 * w}
+                  />
+                );
+              }
+              const midX = (srcX + dstX) / 2;
+              const apexY = Math.max(14, arcBaseY - 22 - dist * 12);
+              return (
+                <g key={j}>
+                  <path
+                    d={`M ${srcX} ${arcBaseY - 11} Q ${midX} ${apexY} ${dstX} ${arcBaseY - 11}`}
+                    fill="none"
+                    stroke={col}
+                    strokeWidth={1 + 9 * w}
+                    strokeOpacity={0.2 + 0.8 * w}
+                    strokeLinecap="round"
+                  />
+                  {w >= 0.14 && (
+                    <text x={midX} y={(arcBaseY - 11 + apexY) / 2 - 10} fontSize={11} fontFamily="var(--mono)" fontWeight={700} fill={col} textAnchor="middle">
+                      {pct(w)}
+                    </text>
+                  )}
+                </g>
+              );
+            })}
+            {words.map((t, i) => {
+              const active = i === sel;
+              return (
+                <g key={i} onClick={() => setSel(i)} style={{ cursor: 'pointer' }}>
+                  <rect
+                    x={arcXs[i] - 27}
+                    y={arcBaseY - 9}
+                    width={54}
+                    height={22}
+                    rx={6}
+                    fill={active ? 'var(--accent-soft)' : 'var(--bg-elev)'}
+                    stroke={active ? 'var(--accent)' : 'var(--border-strong)'}
+                    strokeWidth={active ? 1.8 : 1}
+                  />
+                  <text
+                    x={arcXs[i]}
+                    y={arcBaseY + 6}
+                    fontSize={12}
+                    fontFamily="var(--mono)"
+                    fontWeight={active || i === 1 || i === 5 || i === 9 ? 700 : 500}
+                    fill={active ? 'var(--accent-text)' : 'var(--text)'}
+                    textAnchor="middle"
+                  >
+                    {t.w}
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+      )}
+
       <div className="widget-row">
         <div className="widget-col" style={{ flex: '0 1 450px', overflowX: 'auto' }}>
           <svg viewBox={`0 0 ${100 + n * cell} ${70 + n * cell}`} width={100 + n * cell} height={70 + n * cell} role="img" aria-label="Attention weights between every pair of words">
@@ -170,14 +271,14 @@ export function SentenceAttention() {
         </div>
         <div className="widget-col" style={{ flex: '1 1 300px' }}>
           <div className="field-label">
-            "{words[sel].w}" attends to…
+            {runLayer2 ? 'Layer 2 · ' : 'Layer 1 · '}"{words[sel].w}" attends to…
           </div>
           <WeightBars names={words.map((t) => t.w)} weights={row.weights} highlight={[row.weights.indexOf(Math.max(...row.weights))]} />
           <div className="readout" style={{ marginTop: 10, fontSize: 12.5 }}>
             <span className="k">features of "{words[sel].w}" </span>
             {FEATURES.filter((_, i) => words[sel].x[i]).join(', ') || '—'}
             {'\n'}
-            <span className="k">its query        </span> [{row.q.join(', ')}] <span className="k">(want a noun, want animate)</span>
+            <span className="k">its query        </span> [{row.q.map((v) => Number(v.toFixed(2))).join(', ')}]
           </div>
         </div>
       </div>
@@ -188,17 +289,20 @@ export function SentenceAttention() {
             The output for "it" is now mostly "animal"'s value: the pronoun has picked up what it refers to.
           </>
         )}
-        {sel === 7 && variant === 'wide' && (
+        {sel === 7 && variant === 'wide' && !runLayer2 && (
           <>
-            <strong>Nothing changed.</strong> Still {pct(row.weights[1])} on "animal" — but "because it was too wide" means the <em>street</em>. A word's query here depends only on
-            that word's own features, so "it" can't take "wide" into account. Real transformers handle this by stacking layers: an earlier layer lets "it" gather
-            information from "wide", and a later layer's query, built from that enriched vector, can then look for the right noun.
+            <strong>Nothing changed in Layer 1.</strong> Still {pct(row.weights[1])} on "animal" — because in one layer, "it"'s query depends only on its own word features and hasn't seen "wide" yet. Switch on <strong>Run Layer 2</strong> above to let an earlier attention layer pass "wide" into "it" first.
           </>
         )}
-        {sel !== 7 && row.q.every((v) => v === 0) && (
+        {sel === 7 && variant === 'wide' && runLayer2 && (
+          <>
+            <strong>Layer 2 flips "it" onto "street" ({pct(row.weights[5])})!</strong> Layer 1's predicate head carried the <code>wide</code> cue into "it"'s residual stream, so Layer 2's query flipped from wanting an animate noun to wanting an inanimate one — dropping "animal" to {pct(row.weights[1])}.
+          </>
+        )}
+        {sel !== 7 && row.q.every((v) => Math.abs(v) < 1e-6) && (
           <>"{words[sel].w}" is a function word: its query is all zeros, so every score is 0 and it spreads its attention evenly. In a trained model even small words learn useful things to look for.</>
         )}
-        {sel !== 7 && !row.q.every((v) => v === 0) && (
+        {sel !== 7 && !row.q.every((v) => Math.abs(v) < 1e-6) && (
           <>"{words[sel].w}" asks for a noun of any kind, so it splits its attention between "animal" and "street" ({pct(row.weights[1])} each).</>
         )}
       </div>
@@ -211,46 +315,126 @@ export function SentenceAttention() {
 const DIMS = [2, 8, 32, 128, 512];
 
 export function ScaleStudy() {
-  const rows = useMemo(() => DIMS.map((d) => maxWeightStudy(d)), []);
+  const [dimIdx, setDimIdx] = useState(3); // default d = 128 so spike is dramatic
+  const [scaled, setScaled] = useState(false);
+  const d = DIMS[dimIdx];
+
+  const stats = useMemo(() => maxWeightStudy(d), [d]);
+  const trial = useMemo(() => scaleStudyTrial(d), [d]);
+
+  const activeScores = scaled ? trial.scaledScores : trial.rawScores;
+  const activeWeights = scaled ? trial.scaledWeights : trial.rawWeights;
+  const shownWeights = useTweenedArray(activeWeights, 260);
+  const maxShownW = Math.max(...activeWeights);
+  const peakIdx = activeWeights.indexOf(maxShownW);
+  const maxAbsScore = Math.max(2.5, ...trial.rawScores.map(Math.abs));
+
   return (
     <Widget
       title="What happens to softmax as vectors get longer"
       wide
       caption={
         <>
-          Random queries and keys with <em>d</em> components each (every component a standard normal number), 10 keys per query, 400 trials for each <em>d</em>. The
-          bars show the <strong>largest attention weight</strong>, averaged over the trials: with raw dot products, and with dot products divided by √d.
+          Random queries and keys with <em>d</em> standard-normal components (10 keys per query). Drag <strong>vector length d</strong> from <code>2</code> to <code>512</code> with <strong>Divide by √d</strong> off: scores stretch outward (left) and softmax collapses into a spike on one lucky key (right). Toggle <strong>Divide by √d</strong> on to snap the scores back to unit scale and restore healthy weights.
         </>
       }
     >
-      <table className="num-table" style={{ width: '100%', maxWidth: 640 }}>
-        <thead>
-          <tr>
-            <th style={{ textAlign: 'left' }}>d</th>
-            <th>typical size of a score</th>
-            <th style={{ textAlign: 'left' }}>largest weight, raw scores</th>
-            <th style={{ textAlign: 'left' }}>largest weight, scores ÷ √d</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.d}>
-              <td style={{ textAlign: 'left' }}>{r.d}</td>
-              <td>{r.spread.toFixed(1)}</td>
-              {[r.raw, r.scaled].map((v, i) => (
-                <td key={i} style={{ textAlign: 'left' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <div style={{ width: 160, height: 12, background: 'var(--bg-sunken)', borderRadius: 3 }}>
-                      <div style={{ width: `${v * 100}%`, height: '100%', background: i ? 'var(--c-c)' : 'var(--c-b)', borderRadius: 3 }} />
-                    </div>
-                    {pct(v)}
-                  </div>
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="controls inline" style={{ marginBottom: 12 }}>
+        <div style={{ flex: '1 1 220px' }}>
+          <Slider
+            label="vector length d"
+            value={dimIdx}
+            min={0}
+            max={DIMS.length - 1}
+            step={1}
+            onChange={setDimIdx}
+            format={(i) => `d = ${DIMS[i]} (√d = ${Math.sqrt(DIMS[i]).toFixed(1)})`}
+            color="accent"
+          />
+        </div>
+        <Toggle label="Divide scores by √d" checked={scaled} onChange={setScaled} />
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(265px, 100%), 1fr))', gap: 14, marginBottom: 12 }}>
+        {/* Left: 10 dot-product scores stretching outward as d grows */}
+        <div style={{ border: '1px solid var(--border)', borderRadius: 10, background: 'var(--bg-sunken)', padding: 10 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 700, marginBottom: 6 }}>
+            <span>10 dot-product scores {scaled ? '(q·k / √d)' : '(raw q·k)'}</span>
+            <span className="mono" style={{ color: 'var(--text-muted)' }}>spread ±{(scaled ? stats.spread / Math.sqrt(d) : stats.spread).toFixed(1)}</span>
+          </div>
+          <svg viewBox="0 0 300 176" style={{ width: '100%', height: 'auto', display: 'block' }} role="img" aria-label="Score distribution across 10 keys">
+            <line x1={150} y1={8} x2={150} y2={166} stroke="var(--border-strong)" strokeWidth={1.2} />
+            <text x={24} y={16} fontSize={10} fontFamily="var(--mono)" fill="var(--text-faint)">−{maxAbsScore.toFixed(0)}</text>
+            <text x={150} y={16} fontSize={10} fontFamily="var(--mono)" fill="var(--text-faint)" textAnchor="middle">0</text>
+            <text x={276} y={16} fontSize={10} fontFamily="var(--mono)" fill="var(--text-faint)" textAnchor="end">+{maxAbsScore.toFixed(0)}</text>
+            {activeScores.map((s, i) => {
+              const y = 26 + i * 14;
+              const px = 150 + (s / maxAbsScore) * 124;
+              const isPeak = i === peakIdx;
+              return (
+                <g key={i}>
+                  <line x1={150} y1={y} x2={px} y2={y} stroke={isPeak ? (scaled ? 'var(--c-c)' : 'var(--c-b)') : 'var(--c-a)'} strokeWidth={3} strokeLinecap="round" opacity={isPeak ? 0.95 : 0.6} />
+                  <circle cx={px} cy={y} r={isPeak ? 4 : 2.8} fill={isPeak ? (scaled ? 'var(--c-c)' : 'var(--c-b)') : 'var(--c-a)'} />
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+
+        {/* Right: 10-bar softmax collapsing into a spike */}
+        <div style={{ border: '1px solid var(--border)', borderRadius: 10, background: 'var(--bg-sunken)', padding: 10 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 700, marginBottom: 6 }}>
+            <span>Softmax attention shares (sum = 100%)</span>
+            <span className="mono" style={{ color: scaled ? 'var(--c-c)' : maxShownW > 0.7 ? 'var(--c-bad)' : 'var(--c-b)' }}>
+              peak {(maxShownW * 100).toFixed(0)}%
+            </span>
+          </div>
+          <svg viewBox="0 0 300 176" style={{ width: '100%', height: 'auto', display: 'block' }} role="img" aria-label="10-bar softmax attention weights">
+            {shownWeights.map((w, i) => {
+              const bw = 20;
+              const x = 16 + i * 27;
+              const h = Math.max(2, w * 136);
+              const isPeak = i === peakIdx;
+              return (
+                <g key={i}>
+                  <rect
+                    x={x}
+                    y={152 - h}
+                    width={bw}
+                    height={h}
+                    rx={3}
+                    fill={isPeak ? (scaled ? 'var(--c-c)' : 'var(--c-b)') : 'var(--c-a)'}
+                    opacity={isPeak ? 0.95 : 0.65}
+                  />
+                  <text x={x + bw / 2} y={168} fontSize={10} fontFamily="var(--mono)" fill="var(--text-muted)" textAnchor="middle">
+                    k{i + 1}
+                  </text>
+                  {w >= 0.08 && (
+                    <text x={x + bw / 2} y={Math.max(12, 148 - h)} fontSize={9.5} fontFamily="var(--mono)" fontWeight={700} fill="var(--text)" textAnchor="middle">
+                      {(w * 100).toFixed(0)}%
+                    </text>
+                  )}
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+      </div>
+
+      <div className="readouts" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))', gap: 8, margin: 0 }}>
+        <div className="readout">
+          <div className="readout-label">400-trial score spread</div>
+          <div className="readout-value">{(scaled ? stats.spread / Math.sqrt(d) : stats.spread).toFixed(1)}</div>
+        </div>
+        <div className="readout">
+          <div className="readout-label">Mean max weight (raw)</div>
+          <div className="readout-value" style={{ color: stats.raw > 0.7 ? 'var(--c-bad)' : 'var(--c-b)' }}>{pct(stats.raw)}</div>
+        </div>
+        <div className="readout">
+          <div className="readout-label">Mean max weight (÷ √d)</div>
+          <div className="readout-value" style={{ color: 'var(--c-c)' }}>{pct(stats.scaled)}</div>
+        </div>
+      </div>
     </Widget>
   );
 }
