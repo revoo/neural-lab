@@ -29,6 +29,20 @@ That's **<Term id="gradient-descent">gradient descent</Term>**, and it's how alm
 
 Try being the walker. You can only see the ground right around you.
 
+<Predict
+  question="On the quadratic bowl $L(w) = (w - 3)^2 + 1$ starting at $w = -1$, you try three step sizes: $0.3$, $1.0$, and $1.1$. What happens over 50 steps?"
+  options={[
+    'All three reach the bottom $w = 3$, just faster as step size grows',
+    '0.3 settles straight to $w = 3$, $1.0$ bounces endlessly at constant error without descending, and $1.1$ diverges past 100 from the bottom',
+    'At $1.0$ the walker stops dead at $w = 3$ in a single step',
+  ]}
+  answer={1}
+>
+
+Each step multiplies the distance to $w = 3$ by $1 - 2\eta$. At $\eta = 0.3$ it shrinks by $0.4\times$ each step (converging inside $10^{-6}$); at $\eta = 1.0$ the multiplier is $-1$, so the walker jumps between $-1$ and $+7$ forever (staying distance $4$ from the bottom); at $\eta = 1.1$ the multiplier is $-1.2$, amplifying every overshoot past distance $100$.
+
+</Predict>
+
 <FogWalker />
 
 Walk through the step sizes in the caption and you'll see four very different personalities:

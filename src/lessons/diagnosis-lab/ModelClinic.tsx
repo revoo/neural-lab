@@ -4,7 +4,7 @@ import { Segmented, Toggle } from '../../components/controls';
 import { Plot } from '../../components/plot';
 import { Heatmap, diverging } from '../../components/heatmap';
 import { LogChart } from '../../components/LogChart';
-import { Clinic, DOMAIN, classBalance, duplicateFraction, inputRanges, neighbourAgreement, paramCount, type Config, type Pt } from './clinic';
+import { Clinic, DOMAIN, SABOTAGE_MODES, classBalance, duplicateFraction, inputRanges, neighbourAgreement, paramCount, type Config, type Pt } from './clinic';
 import { CASES, CAUSES, KNOBS, singleChanges, type Case, type CauseId } from './cases';
 import { FIXES } from './fixes';
 
@@ -514,3 +514,70 @@ export function ModelClinic() {
     </Widget>
   );
 }
+
+// ------------------------------------------------------------------ Sabotage mode (post-clinic bench)
+
+export function SabotageBench() {
+  const [open, setOpen] = useState(false);
+  const [bugId, setBugId] = useState<string>('huge-lr');
+  const [run, setRun] = useState<Clinic | null>(null);
+  const bug = SABOTAGE_MODES.find((b) => b.id === bugId) ?? SABOTAGE_MODES[0];
+
+  useEffect(() => {
+    if (!open) return;
+    setRun(null);
+    const id = setTimeout(() => setRun(new Clinic(bug.cfg).run(10)), 20);
+    return () => clearTimeout(id);
+  }, [open, bug]);
+
+  return (
+    <Widget
+      title="Sabotage a run: break a healthy model on purpose"
+      wide
+      caption="Now flip sides. Take a clean 98.5% healthy run, inject one of the five clinic bugs directly into the real trainer, and watch its signature appear across the instruments."
+    >
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', justifyContent: 'space-between' }}>
+        <span className="muted" style={{ fontSize: 13.5 }}>
+          {open ? 'Pick any bug below to re-run the real trainer from scratch with that single mutation:' : 'Finished the 12 clinic cases? Open the sabotage bench to inject bugs yourself.'}
+        </span>
+        <button type="button" className={open ? 'btn small' : 'btn small primary'} onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+          {open ? 'Collapse sabotage bench' : 'Open sabotage bench'}
+        </button>
+      </div>
+
+      {open && (
+        <div style={{ marginTop: 12, display: 'grid', gap: 12 }}>
+          <div className="btn-row">
+            {SABOTAGE_MODES.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                className={`btn small${m.id === bugId ? ' primary' : ''}`}
+                onClick={() => setBugId(m.id)}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="live-note">
+            <strong>{bug.patchSummary}:</strong> {bug.signature}
+          </div>
+
+          <ConfigCard cfg={bug.cfg} />
+          {run ? (
+            <>
+              <TrainLog run={run} />
+              <Evidence run={run} />
+            </>
+          ) : (
+            <div className="muted" style={{ padding: 16 }}>
+              Training sabotaged run…
+            </div>
+          )}
+        </div>
+      )}
+    </Widget>
+  );
+}
+

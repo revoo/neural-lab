@@ -337,3 +337,57 @@ export const classBalance = (c: Clinic) => c.data.train.filter((p) => p.label ==
 
 /** Train a configuration to the end and report its final snapshot. */
 export const runToEnd = (cfg: Config) => new Clinic(cfg).run();
+
+export type SabotageBug = {
+  id: 'healthy' | 'huge-lr' | 'label-flip' | 'leakage' | 'dead-relu' | 'tiny-capacity';
+  label: string;
+  patchSummary: string;
+  signature: string;
+  cfg: Config;
+};
+
+export const SABOTAGE_MODES: SabotageBug[] = [
+  {
+    id: 'healthy',
+    label: 'Healthy baseline',
+    patchSummary: 'Unmodified HEALTHY config (2 hidden layers of 8 tanh units, Adam lr 0.01)',
+    signature: 'Clean boundary, 0% troubled neurons, 100% neighbour agreement, ~98% fresh accuracy.',
+    cfg: { ...HEALTHY },
+  },
+  {
+    id: 'huge-lr',
+    label: '1 · Huge LR (lr = 5.0)',
+    patchSummary: 'Mutated lr: 0.01 → 5.0 on HEALTHY',
+    signature: '0% saturated at step 0, then Adam steps slam every tanh neuron to ±1 (100% saturated), pinning fresh accuracy near 50%.',
+    cfg: { ...HEALTHY, lr: 5.0 },
+  },
+  {
+    id: 'label-flip',
+    label: '2 · Label flip (noise = 0.95)',
+    patchSummary: 'Mutated labelNoise: 0 → 0.95 on HEALTHY',
+    signature: '0% troubled neurons and normal inputs, yet kNN neighbour agreement collapses to ~48% and loss sits at ln 2 ≈ 0.693.',
+    cfg: { ...HEALTHY, labelNoise: 0.95 },
+  },
+  {
+    id: 'leakage',
+    label: '3 · Test leakage (90% dupes)',
+    patchSummary: 'Mutated leak: 0 → 0.90 on a noisy 24×24 run',
+    signature: 'Test accuracy (98%) mirrors training memory while real fresh accuracy stalls near 79% — exposed immediately by 90% test copies.',
+    cfg: { ...HEALTHY, n: 120, noise: 0.35, hidden: [24, 24], leak: 0.9, lr: 0.03, steps: 3000 },
+  },
+  {
+    id: 'dead-relu',
+    label: '4 · Dead ReLU init (bias = −3)',
+    patchSummary: 'Mutated activation: relu, init: negative-bias',
+    signature: '100% of ReLUs are already dead at step 0 (not killed by training), yielding zero gradients and flatline ln 2 loss.',
+    cfg: { ...HEALTHY, activation: 'relu', init: 'negative-bias' },
+  },
+  {
+    id: 'tiny-capacity',
+    label: '5 · Tiny capacity (no hidden layers)',
+    patchSummary: 'Mutated dataset: circle, hidden: [], sgd lr 0.05',
+    signature: 'Clean labels (97% agreement), 0 dead neurons, yet a straight line cannot bend around concentric circles (~37% fresh).',
+    cfg: { ...HEALTHY, dataset: 'circle', hidden: [], optimizer: 'sgd', lr: 0.05 },
+  },
+];
+

@@ -52,7 +52,7 @@ Read `AGENTS.md`, `HANDOFF.md`, and `docs/STYLE_GUIDE.md` before editing a singl
 - [ ] **Wave 5 — 3Blue1Brown Visual Upgrades, Missing Labs & Curiosity UX**
   - [x] `AP-13`: 3B1B Visual Upgrades Batch 1 (`lstms-grus`, `convolution`, `word-embeddings`, `multi-head-attention`)
   - [x] `AP-14`: 3B1B Visual Upgrades Batch 2 (`attention`, `lora`, `kv-cache`, `rlhf-dpo`) + kinetic polish (`clustering-pca`, `positions`, `tokenization`)
-  - [ ] `AP-15`: Missing Labs & Curiosity Micro-Experiments (`transformer-block` lab + hidden `"dog"`, `multi-head-attention` lab, `tool-calling` prompt injection, `open-questions` emergence cliff, `diagnosis-lab` sabotage mode, missing `<Predict>`s)
+  - [x] `AP-15`: Missing Labs & Curiosity Micro-Experiments (`transformer-block` lab + hidden `"dog"`, `multi-head-attention` lab, `tool-calling` prompt injection, `open-questions` emergence cliff, `diagnosis-lab` sabotage mode, missing `<Predict>`s)
   - [ ] `AP-16`: Platform Curiosity UX (`Home` question cards, `LessonPage` prerequisite strip & section jump bar, `Sidebar` review due pill, Code Copy button)
 
 ---

@@ -29,6 +29,8 @@ export type MicroOptions = {
   useAttention: boolean;
   useResidual: boolean;
   usePositions: boolean;
+  /** Whether attention blocks tokens from seeing k > q (default true) */
+  useCausalMask?: boolean;
   /** Optional custom token sequence (defaults to ["The", "cat", "sat", "on"]) */
   tokens?: readonly number[];
 };
@@ -192,6 +194,7 @@ function runCausalHead(
   WK: readonly (readonly number[])[],
   WV: readonly (readonly number[])[],
   WO: readonly (readonly number[])[],
+  useCausalMask = true,
 ): { weights: number[][]; out: number[][] } {
   const T = ln1s.length;
   const Q = ln1s.map((x) => matVec(WQ, x));
@@ -203,12 +206,13 @@ function runCausalHead(
   const out: number[][] = [];
   for (let q = 0; q < T; q++) {
     const scores = Array.from({ length: T }, (_, k) =>
-      k > q ? -Infinity : (Q[q][0] * K[k][0] + Q[q][1] * K[k][1]) * scale,
+      useCausalMask && k > q ? -Infinity : (Q[q][0] * K[k][0] + Q[q][1] * K[k][1]) * scale,
     );
     const w = softmax(scores);
     weights.push(w);
     const ctx = [0, 0];
-    for (let k = 0; k <= q; k++) {
+    for (let k = 0; k < T; k++) {
+      if (useCausalMask && k > q) continue;
       ctx[0] += w[k] * V[k][0];
       ctx[1] += w[k] * V[k][1];
     }
@@ -217,11 +221,12 @@ function runCausalHead(
   return { weights, out };
 }
 
-/** Run the complete 4-token causal Transformer block and return every intermediate stream vector. */
+/** Run the complete causal Transformer block and return every intermediate stream vector. */
 export function traceSentence(opts: Partial<MicroOptions> = {}): SentenceTrace {
   const useAttention = opts.useAttention ?? true;
   const useResidual = opts.useResidual ?? true;
   const usePositions = opts.usePositions ?? true;
+  const useCausalMask = opts.useCausalMask ?? true;
   const tokenIds = opts.tokens ? [...opts.tokens] : [...PROMPT_IDS];
   const T = tokenIds.length;
 
@@ -230,8 +235,8 @@ export function traceSentence(opts: Partial<MicroOptions> = {}): SentenceTrace {
   const x0s = embs.map((e, t) => addVec(e, posVecs[t]));
   const ln1s = x0s.map((x) => layerNorm(x));
 
-  const h1 = runCausalHead(ln1s, WQ1, WK1, WV1, WO1);
-  const h2 = runCausalHead(ln1s, WQ2, WK2, WV2, WO2);
+  const h1 = runCausalHead(ln1s, WQ1, WK1, WV1, WO1, useCausalMask);
+  const h2 = runCausalHead(ln1s, WQ2, WK2, WV2, WO2, useCausalMask);
 
   const tokens: TokenTrace[] = [];
   for (let t = 0; t < T; t++) {

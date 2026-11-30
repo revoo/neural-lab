@@ -1,4 +1,4 @@
-import { ModelClinic } from './ModelClinic'
+import { ModelClinic, SabotageBench } from './ModelClinic'
 import { questions } from './quiz'
 
 ## Every broken run is broken in its own way
@@ -53,6 +53,8 @@ Here's what the cases have in common, and what they teach once you've solved the
 **The see-saw** reads a training file sorted by class, in order: for half of every pass the network sees only one class. Shuffling fixes it — but in this particular run, so do batches of 50, training for 8,000 steps, and even switching to ReLU. Those change how the rhythm plays out rather than removing it; the real fix is to shuffle.
 
 </Deeper>
+
+<SabotageBench />
 
 The habit the clinic is trying to build is the one in the callout above: **separate the symptom from the cause, and look for the piece of evidence that tells candidate causes apart.** The cheap checks — plot the loss, look inside the network at step 0 and at the end, check the inputs' ranges, look for duplicates between training and test, sanity-check the labels — catch most of these problems in minutes, and they're worth doing before you reach for a bigger model or a fancier optimiser.
 

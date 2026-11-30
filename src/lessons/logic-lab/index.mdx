@@ -28,6 +28,20 @@ Weights and biases come in half-steps between −2 and +2. The puzzles start wit
 
 <LabJob>Build the logic for two everyday devices out of neurons: an alarm that sounds when the door is open *and* the system is armed (AND), and the two-way light switch at the top and bottom of the stairs, where flipping either switch changes the light (XOR).</LabJob>
 
+<Predict
+  question="Every neuron in our parts bin checks a single straight boundary $w_A A + w_B B + b > 0$. Can one such neuron wire up AND and XOR?"
+  options={[
+    'Yes — half-step weights can solve both AND and XOR with a single neuron',
+    'One neuron solves AND easily, while zero settings on the grid can solve XOR with one neuron (you need a hidden layer)',
+    'No single neuron can even solve AND',
+  ]}
+  answer={1}
+>
+
+On our nine half-step choices (`−2` to `+2`), **one neuron solves AND cleanly** (for instance `w_A = 1, w_B = 1, b = −1.5`), whereas **all $9 \times 9 \times 9 = 729$** single-neuron settings fail XOR: positive `(1,0)` and `(0,1)` sit on opposite corners from `(0,0)` and `(1,1)`, so no single straight cut can separate them — you need two hidden detectors combined by an output neuron.
+
+</Predict>
+
 <LogicWorkbench />
 
 ### If you get stuck

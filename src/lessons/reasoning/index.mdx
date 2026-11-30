@@ -83,6 +83,20 @@ DeepSeek trained this way with **<Term id="grpo">GRPO</Term>**, a policy-gradien
 
 The DeepSeekMath paper says dropping the critic significantly reduces training resources compared with PPO. <Src href="https://arxiv.org/abs/2402.03300" /> Here's GRPO for real, on the stand-in: a policy that chooses how many steps to write before answering, one choice per difficulty, starting out keen to answer at once. Its only reward is a correct final answer. Writing more steps than needed isn't free either: each one is another chance to slip.
 
+<Predict
+  question="The checker rewards ONLY whether the final answer is right — zero points for longer answers, and each extra token carries a small slip risk. What happens to the model’s average thinking length over 600 steps of GRPO?"
+  options={[
+    'It shrinks towards 1 step to minimise extra slip risk',
+    'It stays frozen at its 1.52-step starting mean because length gets zero reward',
+    'Accuracy and thinking length climb together — from 1.52 up to 5.18 steps — purely because longer chains earn higher pass rates',
+  ]}
+  answer={2}
+>
+
+Even without any length bonus, **harder problems only succeed when the model thinks long enough**, so answers with 5–7 steps earn `1` while 1-step guesses earn `0`. Over 600 GRPO steps on seed 1, mean thinking length grows from **1.52** to **5.18** steps alongside accuracy (`26.3% → 55.6%`).
+
+</Predict>
+
 <GrpoTrainer />
 
 Nobody told it to think longer. On seed 1, accuracy climbs from 26.3% to 55.6% in 600 steps (the best possible is 58.6%), and the average number of steps written rises from 1.52 to 5.18, with problems of 1 to 7 steps settling on exactly the number they need. Accuracy and thinking length rise **together**, because longer answers were the ones that got rewarded. The DeepSeek-R1 team saw the same co-evolution at full scale: their model's responses grew steadily longer during reinforcement learning, as it learned to spend more thinking on reasoning tasks. <Src href="https://arxiv.org/abs/2501.12948" />

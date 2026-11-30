@@ -46,6 +46,20 @@ Count the trainable numbers on one $4,096 \times 4,096$ matrix at $r = 16$:
 
 Crucially, **LoRA only works because real fine-tuning updates have low intrinsic rank.** Test the difference yourself on two 12×12 matrices below: a structured task shift versus pure random noise.
 
+<Predict
+  question="Our toy layer ΔW is a 12 × 12 matrix (144 parameters), and LoRA trains B (12 × r) plus A (r × 12). When does LoRA actually use MORE trainable weights than full fine-tuning?"
+  options={[
+    'Never — factoring into B · A always compresses the matrix',
+    'As soon as r > 6 (more than half of 12): at r = 7, B + A hits 168 weights vs 144 full',
+    'Right at r = 1, because maintaining two factor matrices doubles the size',
+  ]}
+  answer={1}
+>
+
+Adding the two rectangles gives $r \times (d_{\text{out}} + d_{\text{in}}) = 24r$ parameters against $d^2 = 144$ for the full square. At $r = 6$, LoRA ties full fine-tuning (`144 = 144`); at $r = 7$, LoRA climbs to **`168`** parameters (`17%` larger than $\Delta W$!). That crossover at $r > d/2$ is why LoRA only pays off when rank stays small relative to matrix width.
+
+</Predict>
+
 <LowRankWorkshop />
 
 Notice the sanity check when you drag $r$ past 6 on a 12×12 matrix: $24r$ actually *exceeds* $144$. LoRA only compresses a matrix when $r$ stays well below $\tfrac{1}{2}\min(d_{\text{in}}, d_{\text{out}})$ — which holds by two orders of magnitude in LLMs ($r = 16$ versus $d = 4,096$).

@@ -22,6 +22,8 @@ describe('LoRA & Low-Rank Fine-Tuning — engine & numbers quoted in prose', () 
     expect(r3Task.energyPct).toBeCloseTo(99.1, 1);
     expect(r2Task.loraParams).toBe(48);
     expect(r2Task.fullParams).toBe(144);
+    expect(reconstructRankR(svdTask, 6).loraParams).toBe(144);
+    expect(reconstructRankR(svdTask, 7).loraParams).toBe(168);
 
     const svdNoise = computeSvd(makeWorkshopMatrix('random-noise'));
     const r2Noise = reconstructRankR(svdNoise, 2);

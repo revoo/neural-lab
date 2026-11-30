@@ -111,6 +111,20 @@ Better yet, it gives us a dirt-simple algorithm called **<Term id="value-iterati
 
 Because $\gamma < 1$, every sweep shrinks the worst-case error by at least a factor of $\gamma$ — a mathematical **contraction mapping** guaranteed to converge to the unique true $V^*$ from *any* starting guess. Watch the values ripple backwards from the Vault one sweep at a time, and click any square to read its exact 4-action arithmetic.
 
+<Predict
+  question="With $V_0 = 0$ everywhere ($\gamma = 0.90$, $0\%$ slip), the $+2$ Gem is 2 steps from Start `S` while the $+10$ Vault is 5 steps away. After 2 sweeps, `V₂(S) = +1.70`. On which sweep does the $+10$ Vault’s value finally reach Start `S`?"
+  options={[
+    'Already on sweep 1, because Bellman backups scan the whole grid in parallel',
+    'On sweep 5 — after staying flat at +1.70 on sweeps 2–4, Start jumps to +6.22 once the Vault signal backs up five squares',
+    'Never, because Start locks onto the +2 Gem first and ignores the Vault',
+  ]}
+  answer={1}
+>
+
+Value Iteration propagates information at most **one square per sweep** backwards along transitions. Start hears from the 2-step Gem on sweep 2 (`V₂(S) = +1.70`), waits through sweeps 3 and 4 (`+1.70`) while the `+10` wave marches across `(2,4) → (2,3) → (2,2) → (2,1)`, and flips up to **`+6.22`** on sweep 5.
+
+</Predict>
+
 <BellmanStepper />
 
 <Deeper title="Why is Value Iteration guaranteed to converge?" tag="Maths">

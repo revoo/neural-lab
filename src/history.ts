@@ -595,6 +595,41 @@ export const HISTORY: HistoryEntry[] = [
     },
   },
   {
+    id: 'multi-head-attention',
+    lessonId: 'multi-head-attention',
+    lab: 'Budget the Heads',
+    idea: 'Multi-head subspaces and head specialisation',
+    years: [2017, 2019],
+    when: '2017 → 2019',
+    who: [
+      { text: 'Ashish Vaswani and colleagues (Google Brain & Google Research), Attention Is All You Need.', source: 'https://arxiv.org/abs/1706.03762' },
+      { text: 'Paul Michel, Omer Levy and Graham Neubig, Are Sixteen Heads Really Better than One?.', source: 'https://arxiv.org/abs/1905.10650' },
+    ],
+    story: {
+      before: { text: 'Single-head attention computes one weighted sum, blending unrelated syntactic and semantic signals in a single softmax.', source: 'https://arxiv.org/abs/1706.03762' },
+      this: { text: 'Projecting queries, keys and values into h parallel sub-spaces of width d_model / h lets the model jointly attend to different positions and subspaces at similar cost.', source: 'https://arxiv.org/abs/1706.03762' },
+      after: { text: 'Later studies showed that trained heads naturally specialise across distinct roles, while many redundant heads can even be pruned at test time without destroying accuracy.', source: 'https://arxiv.org/abs/1905.10650' },
+    },
+  },
+  {
+    id: 'transformer-block',
+    lessonId: 'transformer-block',
+    lab: 'Debug the Transformer Block',
+    idea: 'Residual blocks, LayerNorm and Pre-Norm stability',
+    years: [2016, 2017, 2020],
+    when: '2016 · 2017 · 2020',
+    who: [
+      { text: 'Jimmy Lei Ba, Jamie Ryan Kiros and Geoffrey Hinton (University of Toronto), Layer Normalization.', source: 'https://arxiv.org/abs/1607.06450' },
+      { text: 'Ashish Vaswani and colleagues (Google), combining residual skips, LayerNorm and causal masking in each transformer decoder block.', source: 'https://arxiv.org/abs/1706.03762' },
+      { text: 'Ruibin Xiong and colleagues (Microsoft Research Asia), formalising why Pre-LN eliminates learning-rate warm-up instability.', source: 'https://arxiv.org/abs/2002.04745' },
+    ],
+    story: {
+      before: { text: 'Batch normalisation normalised across mini-batches, creating awkward dependencies across variable-length sequences.', source: 'https://arxiv.org/abs/1607.06450' },
+      this: { text: 'LayerNorm inside residual blocks (moved pre-sublayer in GPT-2 and analysed in Pre-LN transformers) kept gradients well-behaved across dozens of stacked layers.', source: 'https://arxiv.org/abs/2002.04745' },
+      after: { text: 'Pre-norm residual attention + FFN blocks became the universal repeating unit of decoder-only LLMs.', source: WP('Transformer_(deep_learning_architecture)') },
+    },
+  },
+  {
     id: 'compress',
     lessonId: 'tokenization',
     lab: 'Compress the corpus',

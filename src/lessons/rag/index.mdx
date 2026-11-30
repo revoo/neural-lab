@@ -20,6 +20,20 @@ How do you find the passages relevant to "How soon do I get my money back?" amon
 
 **Semantic search** maps text to a vector of *meanings*, so "refund", "money back" and "paid" land in the same place even though they share no letters. Real systems use an **<Term id="embedding">embedding</Term>** model, a neural network trained so that passages with similar meanings get nearby vectors. Ours is a tiny stand-in with the same structure: a hand-made dictionary that maps words to 38 concepts. It's crude, but its strengths and blind spots are the real ones, and you can see exactly why it does what it does.
 
+<Predict
+  question="You run two queries on our 67-sentence manual: “How soon do I get my money back?” and “What does E2 mean?”. When do pure word-matching (TF-IDF) and pure concept-matching (semantic vectors) fail?"
+  options={[
+    'TF-IDF answers both cleanly; semantic vectors miss synonyms like “money back”',
+    'TF-IDF scores zero on the actual refund policy (hitting a safety line that uses the word “get”), while semantic vectors score zero on the unknown code “E2”',
+    'Semantic vectors beat TF-IDF on every query, including product error codes',
+  ]}
+  answer={1}
+>
+
+Each catches what the other misses. The refund policy talks about *"refunds paid to your original card"* — sharing zero non-stop-words with *"money back"* — so TF-IDF scores it **0** and settles on a safety warning containing *"get"*. Conversely, `"E2"` is an arbitrary error code absent from semantic dictionaries, so semantic search scores **0** everywhere while TF-IDF finds the exact `errors#1` sentence immediately.
+
+</Predict>
+
 <TwoSearches />
 
 Try the presets. "How soon do I get my money back?" shares no word with the refund policy, which scores zero; lexical search's best match is a safety warning that happens to contain the word "get". Semantic search goes straight to the refund policy. "What does E2 mean?" is the opposite: "E2" isn't in the concept dictionary, so semantic search sees an empty vector and can't score anything, while lexical search finds the one sentence that contains "E2". Learned embedding models have a milder version of the same blind spot: identifiers, product codes and rare names are exactly the tokens they've learned least about.

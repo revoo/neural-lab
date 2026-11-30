@@ -68,14 +68,21 @@ function StreamRow({
 }
 
 export function SentenceMicroscope() {
+  const [prompt, setPrompt] = useState<'cat' | 'dog'>('cat');
   const [selectedPos, setSelectedPos] = useState(3); // default: "on" -> predicts "mat"
   const [useAttention, setUseAttention] = useState(true);
   const [useResidual, setUseResidual] = useState(true);
   const [usePositions, setUsePositions] = useState(true);
 
   const trace = useMemo(
-    () => traceSentence({ useAttention, useResidual, usePositions }),
-    [useAttention, useResidual, usePositions],
+    () =>
+      traceSentence({
+        useAttention,
+        useResidual,
+        usePositions,
+        tokens: prompt === 'cat' ? [0, 1, 2, 3] : [0, 5, 2, 3],
+      }),
+    [prompt, useAttention, useResidual, usePositions],
   );
 
   const tok = trace.tokens[selectedPos];
@@ -90,8 +97,22 @@ export function SentenceMicroscope() {
 
   const anyAblated = !useAttention || !useResidual || !usePositions;
 
+  const activeIndices = tok.mlpHidden
+    .map((v, i) => (v > 0.01 ? `n${i}` : null))
+    .filter((x): x is string => x !== null);
+
   let liveNote: string;
-  if (selectedPos === 3) {
+  if (prompt === 'dog' && useAttention && useResidual && usePositions) {
+    if (selectedPos === 2) {
+      liveNote = `“The dog sat”: at “sat” (pos 2), Head 1 shifts 58% of its attention onto “dog” (vs 11% for “cat”), waking up FFN neuron n5 (“dog + sat + on” at ${tok.mlpHidden[5].toFixed(2)}) and shifting predictions from “on” (48.4%) — still honest competition.`;
+    } else if (selectedPos === 3) {
+      liveNote = `Honest quirk on “The dog sat on”: Head 1 was wired to look for positive-subject “cat” (+1.2 in c₀). Facing “dog” (−1.2), Head 1 puts 0% on “dog” and falls back 99.8% onto “The” (c₀ = 0), which after LayerNorm still writes +1.55 into c₀ and predicts “mat” (90.8%). Click “sat” (pos 2) to catch n5 firing on “dog”.`;
+    } else if (selectedPos === 1) {
+      liveNote = `Inspecting pos 1 (“dog”): negative c₀ (−1.20) sends Head 1 99% onto “The”, knocking next-word confidence off “sat” (predicting “cat” at ${(tok.probs[1] * 100).toFixed(1)}%).`;
+    } else {
+      liveNote = `Inspecting token 0 (“The”): causal mask restricts attention to itself; top next-word guess is “${topWord}” (${(tok.probs[topIdx] * 100).toFixed(1)}%).`;
+    }
+  } else if (selectedPos === 3) {
     if (useAttention && useResidual && usePositions) {
       liveNote = `Full block at “on”: Head 1 fetches “cat” (${Math.round(h1Row[1] * 100)}%) into the subject channel, Head 2 fetches “sat” (${Math.round(h2Row[2] * 100)}%) into the verb channel, the residual skip preserves “on” in the prep channel, and position marks the phrase end — putting “mat” cleanly on top at ${(tok.probs[4] * 100).toFixed(1)}%.`;
     } else if (!useAttention) {
@@ -110,9 +131,9 @@ export function SentenceMicroscope() {
   return (
     <Widget
       title="Sentence microscope: follow one 4-number residual stream from word to prediction"
-      caption="Click any word in “The cat sat on” to inspect its 4-number residual stream step-by-step (embedding → +position → +attention → +MLP → logits & p − y). Then switch off Attention, Residual skips, or Positions to see why every piece matters."
+      caption="Switch between “The cat sat on” and “The dog sat on” or click any word to inspect its 4-number residual stream step-by-step (embedding → +position → +attention → +MLP → logits & p − y). Toggle Attention, Residual skips, or Positions to watch each component fail."
     >
-      {/* Clickable 4-token sentence strip */}
+      {/* Prompt switcher + clickable 4-token sentence strip */}
       <div
         style={{
           display: 'flex',
@@ -126,8 +147,24 @@ export function SentenceMicroscope() {
           background: 'var(--bg-sunken)',
         }}
       >
-        <span className="mono" style={{ fontSize: 11.5, color: 'var(--text-muted)', marginRight: 2 }}>
-          Prompt:
+        <div className="btn-row" role="group" aria-label="Sentence prompt">
+          <button
+            type="button"
+            className={`btn small${prompt === 'cat' ? ' primary' : ''}`}
+            onClick={() => setPrompt('cat')}
+          >
+            The cat sat on
+          </button>
+          <button
+            type="button"
+            className={`btn small${prompt === 'dog' ? ' primary' : ''}`}
+            onClick={() => setPrompt('dog')}
+          >
+            The dog sat on
+          </button>
+        </div>
+        <span className="mono" style={{ fontSize: 11.5, color: 'var(--text-muted)', marginLeft: 4 }}>
+          Inspect:
         </span>
         {trace.tokens.map((t) => {
           const active = t.pos === selectedPos;
@@ -231,7 +268,7 @@ export function SentenceMicroscope() {
           />
           <StreamRow
             title={useResidual ? '4. + MLP Δ (4→8→4 ReLU)' : '4. MLP replaces x₁!'}
-            badge={`${activeRelus}/8 ReLUs active`}
+            badge={`${activeRelus}/8 active (${activeIndices.join(', ') || 'none'})`}
             values={tok.mlpOut}
           />
           <StreamRow

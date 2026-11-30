@@ -1,4 +1,5 @@
 import { OneVsTwoHeads, HeadCost } from './Widgets'
+import { MhaLab } from './Lab'
 import { questions } from './quiz'
 
 ## The problem: one softmax, one budget
@@ -55,6 +56,28 @@ You'd expect twelve heads to cost twelve times as much as one. They don't, becau
 So the parameters are $4d^2$ — the stacked $W_Q$, $W_K$, $W_V$ and $W_O$ — whatever $h$ is: for GPT-2 small, 2,359,296 weights plus 3,072 biases, 2,362,368 in all, in every attention layer. The matrix-multiplication arithmetic doesn't depend on $h$ either (only the $h$ separate $n \times n$ softmaxes and attention-weight matrices scale with $h n^2$). Splitting into heads doesn't buy more matrix-multiplication work; it buys more *separate questions*, each with its own softmax budget, at the price of each question being asked with shorter vectors.
 
 Why not then use as many heads as possible? Because shorter vectors have less room. You saw in the attention puzzles that fine distinctions between similar keys need length; a head working with vectors of length 4 can't make many fine distinctions. Real models settle on head sizes of 64 or 128 and choose the number of heads to match the width.
+
+## Lab: Budget the Heads
+
+<LabJob>
+With the model width pinned at $d = 16$ (so total weights stay constant at 1,088), choose a head count $h \in \{1, 2, 4, 8, 16\}$ across three briefs: ask two questions at once, isolate close neighbours along four subtle coordinates, and finally solve both constraints together.
+</LabJob>
+
+<MhaLab />
+
+<Deeper title="What the exhaustive 5-divisor search shows" tag="Spoiler">
+
+1. **Two questions (Brief 1):** With `h = 1`, no balance slider position lets both questions clear even 50% (best weaker-side share is `39.6%`). Any split `h ∈ {2, 4, 8, 16}` gives each question its own softmax (`98%`+ on both), with **`h = 2`** optimal because it keeps the attention-matrix count minimal (`2 × n²`).
+2. **Close neighbours (Brief 2):** Four features distinguish `wolf-pack` from `wolf-alone`, `fox`, and `hound`. With `h = 8` (`d_h = 2`) or `h = 16` (`d_h = 1`), heads are chopped too narrow to inspect coordinates 3–4, leaving `wolf-pack` tied at `33.2%` or `25.0%`. Any head of width `d_h ≥ 4` (`h ∈ {1, 2, 4}`) hits `89.5%`.
+3. **Sweet spot (Brief 3):** Trying all five divisors across 3 simultaneous questions plus close neighbours leaves **`h = 4`** (`d_h = 4`) as the unique passing head count (`Q1 = 98%`, `Q2 = 99%`, `Q3 = 99%`, `neighbours = 89.5%`).
+
+</Deeper>
+
+<ForReal>
+Large models face this exact trade-off between number of softmax budgets and head subspace width `d_h`: GPT-3 (175B) uses `h = 96` heads of width `d_h = 128`, while Llama-3 8B uses `32` query heads (`d_h = 128`) grouped over `8` key/value heads (Grouped-Query Attention) to shrink the KV cache without giving up query diversity.
+</ForReal>
+
+<HistoryCard id="multi-head-attention" />
 
 ## What real heads learn
 

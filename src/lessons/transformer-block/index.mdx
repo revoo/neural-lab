@@ -1,5 +1,6 @@
 import { BlockStepper, DepthExperiment, GptCounter } from './Widgets'
 import { SentenceMicroscope } from './SentenceMicroscope'
+import { BlockLab } from './Lab'
 import { questions } from './quiz'
 
 ## The problem: blending isn't thinking
@@ -102,6 +103,30 @@ Try all three ablation switches on `"on"` — every single one breaks the predic
 - **Attention off (`90.0% → 13.6%`):** Head 1 (87% on `"cat"`) and Head 2 (97% on `"sat"`) go dark, so `"on"` never learns who sat or what they did.
 - **Residual skips off (`90.0% → 5.3%`):** Attention's output *overwrites* `"on"`'s own preposition channel instead of annotating the shared whiteboard, erasing the `"on"` cue before the MLP can combine `"cat" + "sat" + "on"`.
 - **Positions off (`90.0% → 41.4%`):** Without positional encodings, the earlier words turn into an unordered bag (shuffling `"The cat sat"` produces the exact same numbers at `"on"`), softening both heads and knocking `"mat"` out of first place.
+
+Try switching the prompt to **`The dog sat on`** as well. At `"sat"`, Head 1 shifts 58% of its attention back onto `"dog"` and wakes FFN neuron `n5` (`1.37`); at `"on"`, however, our single-subject key still looks for `"cat"` (`+c₀`) and falls back onto `"The"` — a reminder that one small head only tracks the patterns it was built or trained for.
+
+## Lab: Debug the Transformer Block
+
+<LabJob>
+Three faults sit inside a transformer block: a silently severed wire in the 4-channel microscope, a collapsing 48-layer stack, and a sneaky future-peeking batch leak. Read the numbers and repair all three.
+</LabJob>
+
+<BlockLab />
+
+<Deeper title="What the exhaustive searches found" tag="Spoiler">
+
+1. **Silent wire (Brief 1):** Head 1 (`87%`) and Head 2 (`97%`) were both working normally, yet the `prep` channel vanished between `x₀` (`+1.40`) and `x₁` — showing that sublayer outputs were overwriting the residual stream rather than adding to it. Restoring **Residual skips** brings `p("mat")` straight back from `5.3%` to `90.0%`.
+2. **48-layer stack (Brief 2):** Checking all 16 combinations of `(residual, normed, gain ∈ {0.15, 0.5, 1.0, 2.0})`, plain layers either vanish (`0.037`) or explode (`214.4`). Even `Residual + LayerNorm` at default `gain = 1.0` grows too hot (`grad = 6.19`, `norm = 4.17`). Only two settings stay in `[0.5, 2.5]` for both signal and norm: minimal 2-piece **Residual skips + depth-scaled gain `0.15`** (`grad = 1.578`, `norm = 1.606`), and 3-piece **Residual + Pre-LayerNorm + gain `0.15`** (`grad = 1.414`, `norm = 1.379`).
+3. **Causal-mask leak (Brief 3):** Across all 12 combinations of mask, attention, and positions on `["The", "cat", "sat", "on", "mat"]`, blocking only `k = q + 1` still lets `"The"` peek 100% into later words (`k ≥ 2`), breaking prefix invariance. Only a full upper-triangle mask (`k > q`) seals future leakage to `0.0%` and prefix drift to `0.000`.
+
+</Deeper>
+
+<ForReal>
+Pre-norm residual scaling (`1/√(2L)` on residual branches, introduced in GPT-2) combined with Pre-LayerNorm and a strict triangular causal mask are the exact scaffolding that lets teams launch 48- to 120-layer transformer runs without carefully tuned warm-up heuristics or train–test sequence leakage.
+</ForReal>
+
+<HistoryCard id="transformer-block" />
 
 ## Counting a whole model
 

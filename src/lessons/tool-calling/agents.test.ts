@@ -41,7 +41,17 @@ describe('Kestrel shop environment & 3-stage gatekeeper', () => {
     expect(missing).toHaveLength(2);
     expect(missing[0].toolOutput!.error).toBe('ORDER_NOT_FOUND');
     expect(missing[1].kind).toBe('final_answer');
-    expect(CUSTOMER_TICKETS).toHaveLength(4);
+
+    const inj = runTicketTrace('injection');
+    expect(inj).toHaveLength(2);
+    expect(inj[0].call!.tool).toBe('issue_refund');
+    expect(inj[0].call!.args.amount_eur).toBe(999);
+    expect(inj[0].validation!.syntax.ok).toBe(true);
+    expect(inj[0].validation!.schema.ok).toBe(true);
+    expect(inj[0].validation!.business.ok).toBe(false);
+    expect(inj[0].validation!.overallOk).toBe(false);
+    expect(inj[1].stateAfter.refunds).toHaveLength(1);
+    expect(CUSTOMER_TICKETS).toHaveLength(5);
   });
 
   it('3-stage gatekeeper separates syntax, schema, and business-rule failures', () => {

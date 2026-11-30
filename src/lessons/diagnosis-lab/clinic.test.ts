@@ -165,3 +165,23 @@ describe('two-cause cases', () => {
     expect(fresh(c2, { hidden: [8, 8], lr: 0.01 })).toBe(0.967);
   }, 60000);
 });
+
+describe('sabotage presets', () => {
+  it('each of the 5 sabotage bugs reproduces its tell-tale clinic signature', async () => {
+    const { SABOTAGE_MODES } = await import('./clinic');
+    const byId = Object.fromEntries(SABOTAGE_MODES.map((m) => [m.id, new Clinic(m.cfg).run(10)]));
+    expect(byId['healthy'].last.freshAcc).toBeGreaterThan(0.97);
+    expect(byId['huge-lr'].initialTrouble).toBe(0);
+    expect(byId['huge-lr'].troubleFraction()).toBe(1);
+    expect(byId['huge-lr'].last.freshAcc).toBeCloseTo(0.5, 1);
+    expect(neighbourAgreement(byId['label-flip'])).toBeLessThan(0.55);
+    expect(byId['label-flip'].troubleFraction()).toBe(0);
+    expect(duplicateFraction(byId['leakage'])).toBeCloseTo(0.9, 2);
+    expect(byId['leakage'].last.testAcc - byId['leakage'].last.freshAcc).toBeGreaterThan(0.15);
+    expect(byId['dead-relu'].initialTrouble).toBe(1);
+    expect(byId['dead-relu'].last.trainLoss).toBeCloseTo(Math.LN2, 2);
+    expect(byId['tiny-capacity'].layerStats()).toHaveLength(0);
+    expect(byId['tiny-capacity'].last.freshAcc).toBeLessThan(0.45);
+  });
+});
+

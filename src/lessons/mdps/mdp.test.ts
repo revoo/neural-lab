@@ -118,4 +118,20 @@ describe('sampled episodes', () => {
       }
     }
   });
+
+  it('pins Bellman sweep propagation at Start S (sweeps 1–5) from the +2 Gem and +10 Vault', async () => {
+    const { valueIterationStep } = await import('./mdp');
+    const s = cellIndex(TWO_TREASURE_CLIFF, 2, 0);
+    let V = new Array<number>(TWO_TREASURE_CLIFF.rows * TWO_TREASURE_CLIFF.cols).fill(0);
+    const vAtStart: number[] = [];
+    for (let k = 1; k <= 5; k++) {
+      V = valueIterationStep(TWO_TREASURE_CLIFF, V, 0.9, 0).nextV;
+      vAtStart.push(V[s]);
+    }
+    expect(vAtStart[0]).toBeCloseTo(-0.1, 4);
+    expect(vAtStart[1]).toBeCloseTo(1.7, 4);
+    expect(vAtStart[2]).toBeCloseTo(1.7, 4);
+    expect(vAtStart[3]).toBeCloseTo(1.7, 4);
+    expect(vAtStart[4]).toBeCloseTo(6.2171, 3);
+  });
 });
