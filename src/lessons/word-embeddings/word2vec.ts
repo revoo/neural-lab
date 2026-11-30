@@ -215,7 +215,7 @@ export const ANALOGIES: AnalogySpec[] = [
   { id: 'asia-cap', a: 'berlin', b: 'germany', c: 'japan', expected: 'tokyo', label: 'berlin − germany + japan ≈ tokyo' },
 ];
 
-export function solveAnalogy(vecs: readonly number[][], a: string, b: string, c: string) {
+export function solveAnalogy(vecs: readonly number[][], a: string, b: string, c: string, excludeQuery = true) {
   const { words, toId } = getVocab();
   const ia = toId.get(a)!;
   const ib = toId.get(b)!;
@@ -227,7 +227,7 @@ export function solveAnalogy(vecs: readonly number[][], a: string, b: string, c:
 
   const ranked = words
     .map((word, idx) => ({ word, idx, sim: cosine(query, vecs[idx]) }))
-    .filter((r) => r.idx !== ia && r.idx !== ib && r.idx !== ic)
+    .filter((r) => !excludeQuery || (r.idx !== ia && r.idx !== ib && r.idx !== ic))
     .sort((x, y) => y.sim - x.sim);
 
   return { top1: ranked[0], top3: ranked.slice(0, 3) };

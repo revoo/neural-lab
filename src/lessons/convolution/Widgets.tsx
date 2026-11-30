@@ -1,9 +1,11 @@
 // authored-by: Gemini Antigravity
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { Widget } from '../../components/Widget';
 import { LabShell, useLabProgress } from '../../components/LabShell';
 import { LiveCode } from '../../components/LabJob';
 import { useMachineLog } from '../../components/MachineLog';
+import { ReplayControls } from '../../components/ReplayControls';
+import { usePrefersReducedMotion, useReplay } from '../../components/motion';
 import { Segmented, Slider } from '../../components/controls';
 import {
   CONV_LAB_BRIEFS,
@@ -27,6 +29,7 @@ import {
   validStackShrinkage,
   verifyEquivariance,
   type ConvBriefId,
+  type Grid,
   type Kernel3,
 } from './conv';
 import { convCodeLines } from './realCode';
@@ -50,23 +53,71 @@ function actStyle(v: number, maxAbs: number): { background: string; color: strin
   };
 }
 
+function actSvgFill(v: number, maxAbs: number): string {
+  if (maxAbs < 1e-9 || Math.abs(v) < 1e-6) return 'var(--bg-sunken)';
+  const t = Math.min(1, Math.abs(v) / maxAbs);
+  const pct = Math.round(16 + 70 * t);
+  const base = v > 0 ? 'var(--c-a)' : 'var(--c-b)';
+  return `color-mix(in srgb, ${base} ${pct}%, var(--bg))`;
+}
+
+const STARTER_DRAW_GRID: Grid = [
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [0, 0, 1, 1, 0, 0, 0, 0, 0, 0],
+  [0, 0, 1, 1, 0, 0, 0, 0, 0, 0],
+  [0, 0, 1, 1, 0, 0, 1, 1, 0, 0],
+  [0, 0, 1, 1, 0, 1, 1, 0, 0, 0],
+  [0, 0, 1, 1, 1, 1, 0, 0, 0, 0],
+  [0, 0, 1, 1, 1, 1, 1, 1, 0, 0],
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+];
+
 // ------------------------------------------------------------------ 1. Sliding-Window Kernel Explorer
 
 export function SlidingKernelWidget() {
   const [imgId, setImgId] = useState<string>(TEST_IMAGES[0].id);
+  const [customGrid, setCustomGrid] = useState<Grid>(() => STARTER_DRAW_GRID.map((r) => [...r]));
   const [presetId, setPresetId] = useState<string>('sobel-x');
   const [kernel, setKernel] = useState<Kernel3>(KERNEL_PRESETS[0].kernel);
   const [sel, setSel] = useState<[number, number]>([4, 1]);
+  const [paintVal, setPaintVal] = useState<0 | 1 | null>(null);
+  const reduced = usePrefersReducedMotion();
 
-  const img = useMemo(() => TEST_IMAGES.find((i) => i.id === imgId) ?? TEST_IMAGES[0], [imgId]);
-  const out = useMemo(() => conv2d(img.grid, kernel, 1, 1), [img, kernel]);
-  const patch = useMemo(() => patchAt(img.grid, sel[0], sel[1], 1, 1, 3), [img, sel]);
+  // Scan frames 0..99 map to (r, c) = (floor(i/10), i%10)
+  const replay = useReplay(99, 70, imgId, false);
+  const prevReplayI = useRef(replay.i);
+  useEffect(() => {
+    if (replay.i !== prevReplayI.current) {
+      prevReplayI.current = replay.i;
+      setSel([Math.floor(replay.i / 10), replay.i % 10]);
+    }
+  }, [replay.i]);
+
+  const activeGrid = useMemo(
+    () => (imgId === 'custom' ? customGrid : (TEST_IMAGES.find((i) => i.id === imgId) ?? TEST_IMAGES[0]).grid),
+    [imgId, customGrid],
+  );
+  const out = useMemo(() => conv2d(activeGrid, kernel, 1, 1), [activeGrid, kernel]);
+  const patch = useMemo(() => patchAt(activeGrid, sel[0], sel[1], 1, 1, 3), [activeGrid, sel]);
+
+  const products = useMemo(
+    () => patch.map((row, u) => row.map((px, v) => px * kernel[u][v])),
+    [patch, kernel],
+  );
 
   const maxAbs = useMemo(() => {
     let m = 0;
     for (const row of out) for (const v of row) if (Math.abs(v) > m) m = Math.abs(v);
     return m || 1;
   }, [out]);
+
+  const maxProdAbs = useMemo(() => {
+    let m = 0;
+    for (const row of products) for (const v of row) if (Math.abs(v) > m) m = Math.abs(v);
+    return m || 1;
+  }, [products]);
 
   const selectPreset = (id: string) => {
     setPresetId(id);
@@ -86,7 +137,51 @@ export function SlidingKernelWidget() {
     });
   };
 
+  const pickCell = (r: number, c: number) => {
+    setSel([r, c]);
+    const nextIdx = r * 10 + c;
+    prevReplayI.current = nextIdx;
+    replay.seek(nextIdx);
+  };
+
+  const cellFromSvg = (e: RPointerEvent<SVGSVGElement>): [number, number] => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const c = Math.max(0, Math.min(9, Math.floor(((e.clientX - rect.left) / rect.width) * 10)));
+    const r = Math.max(0, Math.min(9, Math.floor(((e.clientY - rect.top) / rect.height) * 10)));
+    return [r, c];
+  };
+
+  const paintAt = (r: number, c: number, val: 0 | 1) => {
+    setCustomGrid((prev) => {
+      if (prev[r][c] === val) return prev;
+      const next = prev.map((row) => [...row]);
+      next[r][c] = val;
+      return next;
+    });
+  };
+
+  const onInputDown = (e: RPointerEvent<SVGSVGElement>) => {
+    const [r, c] = cellFromSvg(e);
+    if (imgId === 'custom') {
+      e.currentTarget.setPointerCapture(e.pointerId);
+      const nextVal: 0 | 1 = customGrid[r][c] > 0.5 ? 0 : 1;
+      setPaintVal(nextVal);
+      paintAt(r, c, nextVal);
+    } else {
+      pickCell(r, c);
+    }
+  };
+
+  const onInputMove = (e: RPointerEvent<SVGSVGElement>) => {
+    if (imgId !== 'custom' || paintVal === null) return;
+    const [r, c] = cellFromSvg(e);
+    paintAt(r, c, paintVal);
+  };
+
+  const onInputUp = () => setPaintVal(null);
+
   const presetDesc = KERNEL_PRESETS.find((k) => k.id === presetId)?.desc ?? 'Custom kernel — click any of the 9 kernel weights to cycle through −2, −1, 0, +1, +2.';
+  const outVal = out[sel[0]][sel[1]];
 
   return (
     <Widget
@@ -94,7 +189,7 @@ export function SlidingKernelWidget() {
       wide
       caption={
         <>
-          Click any cell in the <strong>Feature map</strong> (right) to move the highlighted <code>3×3</code> window across the input image (left). Blue = positive response, orange = negative response. Try switching between <strong>Sobel Gx</strong> (vertical edges), <strong>Sobel Gy</strong> (horizontal edges), and <strong>Laplacian</strong> — or click the 9 kernel cells to invent your own filter!
+          Press <strong>Scan 10×10</strong> to glide the <code>3×3</code> lens across the image, or click any cell in the <strong>Feature map</strong> (right) to inspect its <code>patch × weight</code> product grid and sum. Blue = positive, orange = negative. Try <strong>Draw your own 10×10</strong> to sketch pixels by dragging directly on the input grid.
         </>
       }
     >
@@ -103,10 +198,24 @@ export function SlidingKernelWidget() {
           label="Input image"
           value={imgId}
           onChange={setImgId}
-          options={TEST_IMAGES.map((i) => ({ value: i.id, label: i.name }))}
+          options={[
+            ...TEST_IMAGES.map((i) => ({ value: i.id, label: i.name })),
+            { value: 'custom', label: 'Draw your own 10×10' },
+          ]}
         />
+        {imgId === 'custom' && (
+          <div style={{ display: 'flex', gap: 6 }}>
+            <button type="button" className="btn small" onClick={() => setCustomGrid(Array.from({ length: 10 }, () => new Array(10).fill(0)))}>
+              Clear
+            </button>
+            <button type="button" className="btn small" onClick={() => setCustomGrid(STARTER_DRAW_GRID.map((r) => [...r]))}>
+              Starter shape
+            </button>
+          </div>
+        )}
       </div>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
+
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
         {KERNEL_PRESETS.map((p) => (
           <button
             key={p.id}
@@ -126,76 +235,189 @@ export function SlidingKernelWidget() {
         ))}
       </div>
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-start' }}>
-        {/* Input 10x10 grid */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', marginBottom: 12 }}>
+        <button
+          type="button"
+          className="btn small primary"
+          onClick={() => {
+            if (replay.playing) replay.pause();
+            else {
+              if (replay.i >= replay.frames) replay.reset();
+              replay.play();
+            }
+          }}
+        >
+          {replay.playing ? '❚❚ Pause scan' : '▶ Scan 10×10'}
+        </button>
+        <div style={{ flex: '1 1 220px' }}>
+          <ReplayControls r={replay} label="cell" />
+        </div>
+        <span className="mono" style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
+          Window ({sel[0]}, {sel[1]})
+        </span>
+      </div>
+
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'center' }}>
+        {/* Input 10x10 SVG with smoothly gliding 3x3 lens */}
         <div>
-          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 4 }}>Input (10×10, pad=1)</div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(10, 22px)', gap: 1, background: 'var(--border)', padding: 1, borderRadius: 6 }}>
-            {img.grid.map((row, r) =>
-              row.map((v, c) => {
-                const inWin = Math.abs(r - sel[0]) <= 1 && Math.abs(c - sel[1]) <= 1;
-                const isCentre = r === sel[0] && c === sel[1];
-                return (
-                  <button
-                    key={`${r}-${c}`}
-                    type="button"
-                    onClick={() => setSel([r, c])}
-                    aria-label={`Input row ${r} col ${c}`}
-                    style={{
-                      width: 22,
-                      height: 22,
-                      padding: 0,
-                      border: isCentre ? '2px solid var(--accent)' : inWin ? '1.5px solid var(--c-a)' : 'none',
-                      background: v > 0.5 ? 'var(--text)' : 'var(--bg)',
-                      color: v > 0.5 ? 'var(--bg)' : 'var(--text-muted)',
-                      fontSize: 10,
-                      fontFamily: 'var(--mono)',
-                      cursor: 'pointer',
-                      boxSizing: 'border-box',
-                    }}
+          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 4 }}>
+            {imgId === 'custom' ? 'Draw on 10×10 input (drag to paint)' : 'Input (10×10, pad=1)'}
+          </div>
+          <svg
+            viewBox="0 0 220 220"
+            width={220}
+            height={220}
+            style={{
+              borderRadius: 6,
+              border: '1px solid var(--border)',
+              background: 'var(--bg-sunken)',
+              display: 'block',
+              touchAction: imgId === 'custom' ? 'none' : 'auto',
+              cursor: imgId === 'custom' ? 'crosshair' : 'pointer',
+            }}
+            onPointerDown={onInputDown}
+            onPointerMove={onInputMove}
+            onPointerUp={onInputUp}
+            onPointerCancel={onInputUp}
+            role="img"
+            aria-label="10 by 10 input grid with sliding 3 by 3 convolution lens"
+          >
+            <defs>
+              <clipPath id="conv-in-clip">
+                <rect x={0} y={0} width={220} height={220} rx={6} />
+              </clipPath>
+            </defs>
+            {activeGrid.map((row, r) =>
+              row.map((v, c) => (
+                <g key={`${r}-${c}`}>
+                  <rect
+                    x={c * 22 + 0.5}
+                    y={r * 22 + 0.5}
+                    width={21}
+                    height={21}
+                    fill={v > 0.5 ? 'var(--text)' : 'var(--bg)'}
+                    stroke="var(--border)"
+                    strokeWidth={0.5}
+                  />
+                  <text
+                    x={c * 22 + 11}
+                    y={r * 22 + 14.5}
+                    fontSize={9.5}
+                    fontFamily="var(--mono)"
+                    textAnchor="middle"
+                    fill={v > 0.5 ? 'var(--bg)' : 'var(--text-muted)'}
                   >
                     {v}
-                  </button>
-                );
-              }),
-            )}
-          </div>
-        </div>
-
-        {/* Editable 3x3 kernel + dot product breakdown */}
-        <div style={{ minWidth: 165 }}>
-          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 4 }}>3×3 Kernel (click to edit)</div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 46px)', gap: 4, marginBottom: 8 }}>
-            {kernel.map((row, kr) =>
-              row.map((w, kc) => (
-                <button
-                  key={`${kr}-${kc}`}
-                  type="button"
-                  onClick={() => cycleCell(kr, kc)}
-                  style={{
-                    height: 40,
-                    borderRadius: 6,
-                    border: '1px solid var(--border)',
-                    ...actStyle(w, 2),
-                    fontFamily: 'var(--mono)',
-                    fontSize: 13,
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                  }}
-                >
-                  {fmtK(w)}
-                </button>
+                  </text>
+                </g>
               )),
             )}
-          </div>
-          <div style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--bg-sunken)', fontSize: 12, fontFamily: 'var(--mono)', lineHeight: 1.55 }}>
-            <div style={{ color: 'var(--text-muted)', fontFamily: 'var(--sans)', marginBottom: 3 }}>
-              Output at <code>({sel[0]}, {sel[1]})</code>:
-            </div>
+            {/* Smoothly sliding 3x3 translucent lens */}
+            <g clipPath="url(#conv-in-clip)" pointerEvents="none">
+              <rect
+                x={(sel[1] - 1) * 22}
+                y={(sel[0] - 1) * 22}
+                width={66}
+                height={66}
+                fill="var(--c-a)"
+                fillOpacity={0.22}
+                stroke="var(--accent)"
+                strokeWidth={2.5}
+                style={{ transition: reduced ? 'none' : 'x 65ms linear, y 65ms linear' }}
+              />
+              <rect
+                x={sel[1] * 22}
+                y={sel[0] * 22}
+                width={22}
+                height={22}
+                fill="none"
+                stroke="var(--c-a)"
+                strokeWidth={2}
+                style={{ transition: reduced ? 'none' : 'x 65ms linear, y 65ms linear' }}
+              />
+            </g>
+          </svg>
+        </div>
+
+        {/* Middle: projection rays -> editable 3x3 kernel + live 3x3 element-wise product grid */}
+        <div style={{ flex: '1 1 255px', minWidth: 245 }}>
+          <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center', marginBottom: 8 }}>
             <div>
-              Sum of 9 products = <strong style={{ color: out[sel[0]][sel[1]] > 0 ? 'var(--c-a)' : out[sel[0]][sel[1]] < 0 ? 'var(--c-b)' : 'var(--text)' }}>{out[sel[0]][sel[1]].toFixed(2)}</strong>
+              <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 4 }}>3×3 Kernel (click to edit)</div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 42px)', gap: 4 }}>
+                {kernel.map((row, kr) =>
+                  row.map((w, kc) => (
+                    <button
+                      key={`${kr}-${kc}`}
+                      type="button"
+                      onClick={() => cycleCell(kr, kc)}
+                      style={{
+                        height: 36,
+                        borderRadius: 6,
+                        border: '1px solid var(--border)',
+                        ...actStyle(w, 2),
+                        fontFamily: 'var(--mono)',
+                        fontSize: 12.5,
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {fmtK(w)}
+                    </button>
+                  )),
+                )}
+              </div>
             </div>
-            <div style={{ color: 'var(--text-muted)', fontSize: 11, marginTop: 2 }}>
+
+            <div>
+              <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 4 }}>3×3 Products (patch × W)</div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 44px)', gap: 4 }}>
+                {products.map((row, u) =>
+                  row.map((prod, v) => (
+                    <div
+                      key={`${u}-${v}`}
+                      style={{
+                        height: 36,
+                        borderRadius: 6,
+                        border: '1px solid var(--border)',
+                        ...actStyle(prod, maxProdAbs),
+                        fontFamily: 'var(--mono)',
+                        fontSize: 11,
+                        fontWeight: 700,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                      title={`${patch[u][v]} × ${fmtK(kernel[u][v])} = ${prod.toFixed(2)}`}
+                    >
+                      {Math.abs(prod) < 1e-4 ? '0' : Number.isInteger(prod) ? (prod > 0 ? `+${prod}` : prod) : prod.toFixed(1)}
+                    </div>
+                  )),
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* SVG projection rays converging the 9 products into the output pixel */}
+          <svg viewBox="0 0 260 54" style={{ width: '100%', maxWidth: 280, height: 'auto', display: 'block', marginBottom: 6 }} aria-hidden="true">
+            <text x={112} y={12} fontSize={10.5} fontFamily="var(--mono)" fill="var(--text-muted)" textAnchor="middle">
+              Σ 9 products → Y[{sel[0]}, {sel[1]}]
+            </text>
+            <line x1={12} y1={21} x2={215} y2={35} stroke="var(--accent)" strokeWidth={1.3} strokeOpacity={0.45} strokeDasharray="3 2" />
+            <line x1={12} y1={35} x2={215} y2={35} stroke="var(--c-a)" strokeWidth={1.8} strokeOpacity={0.6} />
+            <line x1={12} y1={49} x2={215} y2={35} stroke="var(--accent)" strokeWidth={1.3} strokeOpacity={0.45} strokeDasharray="3 2" />
+            <rect x={214} y={20} width={36} height={30} rx={6} fill={actSvgFill(outVal, maxAbs)} stroke="var(--accent)" strokeWidth={2} />
+            <text x={232} y={39} fontSize={11.5} fontFamily="var(--mono)" fontWeight={700} fill="var(--text)" textAnchor="middle">
+              {outVal.toFixed(1)}
+            </text>
+          </svg>
+
+          <div style={{ padding: '7px 10px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--bg-sunken)', fontSize: 12, fontFamily: 'var(--mono)', lineHeight: 1.5 }}>
+            <div>
+              Sum at <code>({sel[0]}, {sel[1]})</code> ={' '}
+              <strong style={{ color: outVal > 0 ? 'var(--c-a)' : outVal < 0 ? 'var(--c-b)' : 'var(--text)' }}>{outVal.toFixed(2)}</strong>
+            </div>
+            <div style={{ color: 'var(--text-muted)', fontSize: 11 }}>
               Patch active: {patch.flat().filter((x) => x > 0).length}/9 · Kernel sum: {kernel.flat().reduce((a, b) => a + b, 0).toFixed(2)}
             </div>
           </div>
@@ -203,35 +425,50 @@ export function SlidingKernelWidget() {
 
         {/* Output 10x10 feature map */}
         <div>
-          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 4 }}>Feature map (10×10)</div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(10, 22px)', gap: 1, background: 'var(--border)', padding: 1, borderRadius: 6 }}>
+          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 4 }}>Feature map (10×10, click cell)</div>
+          <svg
+            viewBox="0 0 220 220"
+            width={220}
+            height={220}
+            style={{ borderRadius: 6, border: '1px solid var(--border)', background: 'var(--bg-sunken)', display: 'block', cursor: 'pointer' }}
+            onPointerDown={(e) => {
+              const [r, c] = cellFromSvg(e);
+              pickCell(r, c);
+            }}
+            role="img"
+            aria-label="10 by 10 output feature map"
+          >
             {out.map((row, r) =>
               row.map((v, c) => {
                 const isSel = r === sel[0] && c === sel[1];
+                const t = maxAbs > 1e-9 ? Math.min(1, Math.abs(v) / maxAbs) : 0;
                 return (
-                  <button
-                    key={`${r}-${c}`}
-                    type="button"
-                    onClick={() => setSel([r, c])}
-                    aria-label={`Output row ${r} col ${c}`}
-                    style={{
-                      width: 22,
-                      height: 22,
-                      padding: 0,
-                      border: isSel ? '2px solid var(--accent)' : 'none',
-                      ...actStyle(v, maxAbs),
-                      fontSize: 9.5,
-                      fontFamily: 'var(--mono)',
-                      cursor: 'pointer',
-                      boxSizing: 'border-box',
-                    }}
-                  >
-                    {Math.abs(v) < 0.05 ? '0' : Number.isInteger(v) ? v : v.toFixed(1)}
-                  </button>
+                  <g key={`${r}-${c}`}>
+                    <rect
+                      x={c * 22 + 0.5}
+                      y={r * 22 + 0.5}
+                      width={21}
+                      height={21}
+                      fill={actSvgFill(v, maxAbs)}
+                      stroke={isSel ? 'var(--accent)' : 'var(--border)'}
+                      strokeWidth={isSel ? 2.4 : 0.4}
+                    />
+                    <text
+                      x={c * 22 + 11}
+                      y={r * 22 + 14.5}
+                      fontSize={9}
+                      fontFamily="var(--mono)"
+                      textAnchor="middle"
+                      fontWeight={isSel ? 700 : 500}
+                      fill={t > 0.55 ? 'var(--bg)' : 'var(--text)'}
+                    >
+                      {Math.abs(v) < 0.05 ? '0' : Number.isInteger(v) ? v : v.toFixed(1)}
+                    </text>
+                  </g>
                 );
               }),
             )}
-          </div>
+          </svg>
         </div>
       </div>
 
@@ -372,9 +609,18 @@ export function PadStrideWidget() {
 export function EquivarianceWidget() {
   const [cx, setCx] = useState<number>(3);
   const [cy, setCy] = useState<number>(3);
+  const [dragging, setDragging] = useState(false);
 
   const res = useMemo(() => verifyEquivariance(cx, cy), [cx, cy]);
   const params = useMemo(() => compareDenseVsConvParams(224, 224, 3, 32, 3), []);
+
+  const moveToPointer = (e: RPointerEvent<SVGSVGElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const c = Math.max(1, Math.min(7, Math.floor(((e.clientX - rect.left) / rect.width) * 9)));
+    const r = Math.max(1, Math.min(7, Math.floor(((e.clientY - rect.top) / rect.height) * 9)));
+    setCx(c);
+    setCy(r);
+  };
 
   return (
     <Widget
@@ -382,59 +628,113 @@ export function EquivarianceWidget() {
       wide
       caption={
         <>
-          Move the cross anywhere on the <code>9×9</code> canvas. Because the exact same 9 kernel weights scan every location, shifting the input by <code>(Δr, Δc)</code> shifts the activation peak (<strong>+5</strong>) to the exact same coordinates <code>({res.peakR}, {res.peakC})</code>.
+          Click or drag the cross directly on the <code>9×9</code> input grid. Because the exact same 9 kernel weights scan every location, shifting the input by <code>(Δr, Δc) = ({cy - 3 >= 0 ? `+${cy - 3}` : cy - 3}, {cx - 3 >= 0 ? `+${cx - 3}` : cx - 3})</code> shifts the activation peak (<strong>+5</strong>) to the exact same coordinates <code>({res.peakR}, {res.peakC})</code>.
         </>
       }
     >
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, marginBottom: 12 }}>
-        <div style={{ flex: '1 1 180px' }}>
-          <Slider label="Cross column" value={cx} min={1} max={7} step={1} onChange={setCx} format={(v) => `c = ${v}`} />
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', marginBottom: 12 }}>
+        <span style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>Drag cross on grid or nudge:</span>
+        <div style={{ display: 'flex', gap: 4 }}>
+          <button type="button" className="btn small" aria-label="Move cross left" onClick={() => setCx((v) => Math.max(1, v - 1))}>←</button>
+          <button type="button" className="btn small" aria-label="Move cross up" onClick={() => setCy((v) => Math.max(1, v - 1))}>↑</button>
+          <button type="button" className="btn small" aria-label="Move cross down" onClick={() => setCy((v) => Math.min(7, v + 1))}>↓</button>
+          <button type="button" className="btn small" aria-label="Move cross right" onClick={() => setCx((v) => Math.min(7, v + 1))}>→</button>
         </div>
-        <div style={{ flex: '1 1 180px' }}>
-          <Slider label="Cross row" value={cy} min={1} max={7} step={1} onChange={setCy} format={(v) => `r = ${v}`} />
-        </div>
+        <span className="mono" style={{ fontSize: 12, color: 'var(--accent)', fontWeight: 600 }}>
+          centre = ({cy}, {cx}) · shift from (3, 3) = ({cy - 3 >= 0 ? `+${cy - 3}` : cy - 3}, {cx - 3 >= 0 ? `+${cx - 3}` : cx - 3})
+        </span>
       </div>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 18, alignItems: 'center' }}>
         <div>
-          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 4 }}>Input cross at ({cy}, {cx})</div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(9, 20px)', gap: 1, background: 'var(--border)', padding: 1, borderRadius: 6 }}>
+          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 4 }}>Input cross at ({cy}, {cx}) — drag me</div>
+          <svg
+            viewBox="0 0 198 198"
+            width={198}
+            height={198}
+            style={{
+              borderRadius: 6,
+              border: '1px solid var(--border)',
+              background: 'var(--bg-sunken)',
+              display: 'block',
+              touchAction: 'none',
+              cursor: dragging ? 'grabbing' : 'grab',
+            }}
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture(e.pointerId);
+              setDragging(true);
+              moveToPointer(e);
+            }}
+            onPointerMove={(e) => {
+              if (dragging) moveToPointer(e);
+            }}
+            onPointerUp={() => setDragging(false)}
+            onPointerCancel={() => setDragging(false)}
+            role="img"
+            aria-label="9 by 9 draggable cross input grid"
+          >
             {res.img.map((row, r) =>
               row.map((v, c) => (
-                <div key={`${r}-${c}`} style={{ width: 20, height: 20, background: v ? 'var(--c-a)' : 'var(--bg-sunken)' }} />
+                <rect
+                  key={`${r}-${c}`}
+                  x={c * 22 + 0.5}
+                  y={r * 22 + 0.5}
+                  width={21}
+                  height={21}
+                  fill={v ? 'var(--c-a)' : 'var(--bg)'}
+                  stroke="var(--border)"
+                  strokeWidth={0.5}
+                />
               )),
             )}
-          </div>
+            <circle cx={cx * 22 + 11} cy={cy * 22 + 11} r={8} fill="none" stroke="var(--accent)" strokeWidth={2} pointerEvents="none" />
+          </svg>
         </div>
+
         <div style={{ fontSize: 20, color: 'var(--text-muted)' }}>→</div>
+
         <div>
           <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 4 }}>Cross-detector feature map</div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(9, 20px)', gap: 1, background: 'var(--border)', padding: 1, borderRadius: 6 }}>
+          <svg
+            viewBox="0 0 198 198"
+            width={198}
+            height={198}
+            style={{ borderRadius: 6, border: '1px solid var(--border)', background: 'var(--bg-sunken)', display: 'block' }}
+            role="img"
+            aria-label="9 by 9 cross-detector output feature map"
+          >
             {res.feat.map((row, r) =>
               row.map((v, c) => {
                 const isPeak = r === res.peakR && c === res.peakC;
                 return (
-                  <div
-                    key={`${r}-${c}`}
-                    style={{
-                      width: 20,
-                      height: 20,
-                      ...actStyle(v, 5),
-                      border: isPeak ? '2px solid var(--accent)' : 'none',
-                      boxSizing: 'border-box',
-                      fontSize: 9.5,
-                      fontFamily: 'var(--mono)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    {v > 0 ? v : ''}
-                  </div>
+                  <g key={`${r}-${c}`}>
+                    <rect
+                      x={c * 22 + 0.5}
+                      y={r * 22 + 0.5}
+                      width={21}
+                      height={21}
+                      fill={actSvgFill(v, 5)}
+                      stroke={isPeak ? 'var(--accent)' : 'var(--border)'}
+                      strokeWidth={isPeak ? 2.4 : 0.5}
+                    />
+                    {v > 0 && (
+                      <text
+                        x={c * 22 + 11}
+                        y={r * 22 + 14.5}
+                        fontSize={10}
+                        fontFamily="var(--mono)"
+                        fontWeight={isPeak ? 700 : 500}
+                        fill={v >= 3 ? 'var(--bg)' : 'var(--text)'}
+                        textAnchor="middle"
+                      >
+                        {v}
+                      </text>
+                    )}
+                  </g>
                 );
               }),
             )}
-          </div>
+          </svg>
         </div>
 
         <div className="readouts" style={{ flex: '1 1 220px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 8, margin: 0 }}>

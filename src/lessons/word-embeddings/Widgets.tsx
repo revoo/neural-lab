@@ -6,7 +6,8 @@ import { Plot } from '../../components/plot';
 import { LabShell, useLabProgress } from '../../components/LabShell';
 import { LiveCode } from '../../components/LabJob';
 import { useMachineLog } from '../../components/MachineLog';
-import { useTweened } from '../../components/motion';
+import { ReplayControls } from '../../components/ReplayControls';
+import { useReplay, useTweened } from '../../components/motion';
 import {
   ANALOGIES,
   LAB_DIMS_B2,
@@ -164,9 +165,52 @@ export function EmbeddingMapWidget() {
 
 export function AnalogyWidget() {
   const [idx, setIdx] = useState<number>(0);
+  const [excludeQuery, setExcludeQuery] = useState<boolean>(true);
+
+  const vocab = useMemo(() => getVocab(), []);
   const res = useMemo(() => trainSgns(6, 5, 2, 140, 42), []);
+  const pca2d = useMemo(() => projectTo2D(res.vecs), [res.vecs]);
   const spec = ANALOGIES[idx];
-  const solved = useMemo(() => solveAnalogy(res.vecs, spec.a, spec.b, spec.c), [res, spec]);
+  const solved = useMemo(() => solveAnalogy(res.vecs, spec.a, spec.b, spec.c, excludeQuery), [res, spec, excludeQuery]);
+
+  const replay = useReplay(20, 45, idx, false);
+  const t = replay.i / replay.frames;
+
+  const geom = useMemo(() => {
+    const pA = pca2d[vocab.toId.get(spec.a)!];
+    const pB = pca2d[vocab.toId.get(spec.b)!];
+    const pC = pca2d[vocab.toId.get(spec.c)!];
+    const pE = pca2d[vocab.toId.get(spec.expected)!];
+    const delta: [number, number] = [pC[0] - pB[0], pC[1] - pB[1]];
+    const pTip: [number, number] = [pA[0] + delta[0], pA[1] + delta[1]];
+    const xs = [pA[0], pB[0], pC[0], pE[0], pTip[0]];
+    const ys = [pA[1], pB[1], pC[1], pE[1], pTip[1]];
+    const minX = Math.min(...xs);
+    const maxX = Math.max(...xs);
+    const minY = Math.min(...ys);
+    const maxY = Math.max(...ys);
+    const padX = Math.max(0.55, (maxX - minX) * 0.32);
+    const padY = Math.max(0.55, (maxY - minY) * 0.35);
+    return {
+      pA,
+      pB,
+      pC,
+      pE,
+      delta,
+      pTip,
+      xDomain: [minX - padX, maxX + padX] as [number, number],
+      yDomain: [minY - padY, maxY + padY] as [number, number],
+    };
+  }, [pca2d, vocab, spec]);
+
+  const slideBase: [number, number] = [
+    geom.pB[0] + t * (geom.pA[0] - geom.pB[0]),
+    geom.pB[1] + t * (geom.pA[1] - geom.pB[1]),
+  ];
+  const slideTip: [number, number] = [
+    slideBase[0] + geom.delta[0],
+    slideBase[1] + geom.delta[1],
+  ];
 
   return (
     <Widget
@@ -174,11 +218,11 @@ export function AnalogyWidget() {
       wide
       caption={
         <>
-          Pick any analogy to evaluate <code>norm(a) − norm(b) + norm(c)</code> against our real trained 6D Word2Vec vectors (excluding the three input words <code>a, b, c</code>, just as Mikolov et al. 2013 did). All four analogies hit the exact answer at cosine <strong>0.975–0.998</strong>!
+          Pick any analogy, then press <strong>Slide offset onto {spec.a}</strong> to translate the <code>{spec.b} → {spec.c}</code> arrow across the 2D PCA plane until its tip lands right beside <strong>{spec.expected}</strong>. Toggle <strong>Exclude query words</strong> off on <code>king − man + woman</code> to see why Mikolov et al. (2013) filtered out the input words: <code>king</code> itself sits at cosine <strong>0.996</strong>!
         </>
       }
     >
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
         {ANALOGIES.map((a, i) => (
           <button
             key={a.id}
@@ -198,22 +242,151 @@ export function AnalogyWidget() {
         ))}
       </div>
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, alignItems: 'center' }}>
-        <div style={{ padding: '12px 14px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--bg-sunken)', fontFamily: 'var(--mono)', fontSize: 14 }}>
-          <span style={{ color: 'var(--c-a)', fontWeight: 700 }}>{spec.a}</span> −{' '}
-          <span style={{ color: 'var(--c-b)', fontWeight: 700 }}>{spec.b}</span> +{' '}
-          <span style={{ color: 'var(--c-c)', fontWeight: 700 }}>{spec.c}</span> ≈{' '}
-          <strong style={{ color: 'var(--c-good)', fontSize: 16 }}>{solved.top1.word}</strong>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', marginBottom: 12 }}>
+        <button
+          type="button"
+          className="btn small primary"
+          onClick={() => {
+            if (replay.playing) replay.pause();
+            else {
+              if (replay.i >= replay.frames) replay.reset();
+              replay.play();
+            }
+          }}
+        >
+          {replay.playing ? '❚❚ Pause' : `▶ Slide offset onto "${spec.a}"`}
+        </button>
+        <div style={{ flex: '1 1 200px' }}>
+          <ReplayControls r={replay} label="slide" />
         </div>
+        <Segmented
+          label="Benchmark rule"
+          value={excludeQuery ? 'exclude' : 'all'}
+          onChange={(v) => setExcludeQuery(v === 'exclude')}
+          options={[
+            { value: 'exclude', label: 'Exclude query words' },
+            { value: 'all', label: 'Include all words' },
+          ]}
+        />
+      </div>
 
-        <div style={{ flex: '1 1 240px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: 8 }}>
-          {solved.top3.map((cand, rank) => (
-            <div key={cand.word} style={{ padding: '8px 10px', borderRadius: 7, border: '1px solid var(--border)', background: 'var(--bg-sunken)' }}>
-              <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>Rank #{rank + 1}</div>
-              <div style={{ fontWeight: 700, color: rank === 0 ? 'var(--c-good)' : 'var(--text)' }}>{cand.word}</div>
-              <div style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--text-muted)' }}>cos = {cand.sim.toFixed(3)}</div>
-            </div>
-          ))}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(270px, 100%), 1fr))', gap: 14, alignItems: 'center' }}>
+        <Plot x={geom.xDomain} y={geom.yDomain} height={260} xLabel="PCA 1" yLabel="PCA 2" ariaLabel={`2D PCA parallelogram for ${spec.label}`}>
+          {({ x: sx, y: sy }) => (
+            <>
+              <defs>
+                <marker id="w2v-arr-b" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M0,1 L7,4 L0,7 Z" fill="var(--c-b)" />
+                </marker>
+                <marker id="w2v-arr-c" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M0,1 L7,4 L0,7 Z" fill="var(--c-good)" />
+                </marker>
+              </defs>
+
+              {/* Parallelogram rails as the arrow slides */}
+              {t > 0.05 && (
+                <>
+                  <line
+                    x1={sx(geom.pB[0])}
+                    y1={sy(geom.pB[1])}
+                    x2={sx(slideBase[0])}
+                    y2={sy(slideBase[1])}
+                    stroke="var(--text-muted)"
+                    strokeWidth={1.2}
+                    strokeDasharray="4 3"
+                    opacity={0.65}
+                  />
+                  <line
+                    x1={sx(geom.pC[0])}
+                    y1={sy(geom.pC[1])}
+                    x2={sx(slideTip[0])}
+                    y2={sy(slideTip[1])}
+                    stroke="var(--text-muted)"
+                    strokeWidth={1.2}
+                    strokeDasharray="4 3"
+                    opacity={0.65}
+                  />
+                </>
+              )}
+
+              {/* Base offset vector b -> c */}
+              <line
+                x1={sx(geom.pB[0])}
+                y1={sy(geom.pB[1])}
+                x2={sx(geom.pC[0])}
+                y2={sy(geom.pC[1])}
+                stroke="var(--c-b)"
+                strokeWidth={2.4}
+                markerEnd="url(#w2v-arr-b)"
+              />
+
+              {/* Sliding translated offset arrow */}
+              <line
+                x1={sx(slideBase[0])}
+                y1={sy(slideBase[1])}
+                x2={sx(slideTip[0])}
+                y2={sy(slideTip[1])}
+                stroke="var(--c-good)"
+                strokeWidth={2.6}
+                markerEnd="url(#w2v-arr-c)"
+              />
+
+              {/* Landing tip target */}
+              {t > 0.8 && (
+                <circle cx={sx(geom.pTip[0])} cy={sy(geom.pTip[1])} r={7} fill="none" stroke="var(--c-good)" strokeWidth={1.8} strokeDasharray="2 2" />
+              )}
+
+              {/* The 4 analogy words */}
+              {[
+                { word: spec.b, p: geom.pB, col: 'var(--c-b)', dx: 7, dy: 4, anchor: 'start' as const },
+                { word: spec.c, p: geom.pC, col: 'var(--c-b)', dx: 7, dy: -5, anchor: 'start' as const },
+                { word: spec.a, p: geom.pA, col: 'var(--c-a)', dx: 8, dy: 4, anchor: 'start' as const },
+                { word: spec.expected, p: geom.pE, col: 'var(--c-good)', dx: -8, dy: 4, anchor: 'end' as const },
+              ].map((pt) => (
+                <g key={pt.word}>
+                  <circle cx={sx(pt.p[0])} cy={sy(pt.p[1])} r={5} fill={pt.col} stroke="var(--bg)" strokeWidth={1.2} />
+                  <text x={sx(pt.p[0]) + pt.dx} y={sy(pt.p[1]) + pt.dy} fontSize={11.5} fontWeight={700} fill="var(--text)" textAnchor={pt.anchor}>
+                    {pt.word}
+                  </text>
+                </g>
+              ))}
+            </>
+          )}
+        </Plot>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ padding: '12px 14px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--bg-sunken)', fontFamily: 'var(--mono)', fontSize: 14 }}>
+            <span style={{ color: 'var(--c-a)', fontWeight: 700 }}>{spec.a}</span> −{' '}
+            <span style={{ color: 'var(--c-b)', fontWeight: 700 }}>{spec.b}</span> +{' '}
+            <span style={{ color: 'var(--c-c)', fontWeight: 700 }}>{spec.c}</span> ≈{' '}
+            <strong style={{ color: solved.top1.word === spec.expected ? 'var(--c-good)' : 'var(--c-bad)', fontSize: 16 }}>
+              {solved.top1.word}
+            </strong>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(95px, 1fr))', gap: 8 }}>
+            {solved.top3.map((cand, rank) => (
+              <div key={cand.word} style={{ padding: '8px 10px', borderRadius: 7, border: '1px solid var(--border)', background: 'var(--bg-sunken)' }}>
+                <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>Rank #{rank + 1}</div>
+                <div style={{ fontWeight: 700, color: cand.word === spec.expected ? 'var(--c-good)' : rank === 0 ? 'var(--c-bad)' : 'var(--text)' }}>
+                  {cand.word}
+                </div>
+                <div style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--text-muted)' }}>cos = {cand.sim.toFixed(3)}</div>
+              </div>
+            ))}
+          </div>
+
+          <div className="live-note" style={{ margin: 0 }}>
+            {!excludeQuery && solved.top1.word !== spec.expected ? (
+              <>
+                <strong>Without query exclusion, "{solved.top1.word}" wins!</strong> Because the gender step is shorter than the distance to other words, <code>{spec.a}</code> itself sits at cosine <strong>{solved.top1.sim.toFixed(3)}</strong> while <code>{spec.expected}</code> sits at <strong>{solved.top3.find((c) => c.word === spec.expected)?.sim.toFixed(3)}</strong>.
+              </>
+            ) : (
+              <>
+                <strong>Parallel offset in 6D → parallelogram in 2D:</strong> sliding <code>{spec.b} → {spec.c}</code> onto <code>{spec.a}</code> lands its tip next to <strong>{spec.expected}</strong> (cosine <strong>{solved.top3.find((c) => c.word === spec.expected)?.sim.toFixed(3)}</strong>).
+              </>
+            )}
+          </div>
         </div>
       </div>
     </Widget>

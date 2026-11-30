@@ -7,6 +7,7 @@ import {
   getVocab,
   initSgns,
   sgnsTupleLossAndGrad,
+  solveAnalogy,
   trainSgns,
   w2vLabExhaustive,
 } from './word2vec';
@@ -54,6 +55,15 @@ describe('word-embeddings: SGNS gradients, analogies, and collapse', () => {
     const col = trainSgns(6, 0, 2, 140, 42);
     expect(col.meanCos).toBeGreaterThan(0.8);
     expect(col.analogyHits).toBe(1);
+  });
+
+  it('reveals why Mikolov excludes query words: without exclusion king beats queen on king - man + woman', () => {
+    const res = trainSgns(6, 5, 2, 140, 42);
+    const withExcl = solveAnalogy(res.vecs, 'king', 'man', 'woman', true);
+    const noExcl = solveAnalogy(res.vecs, 'king', 'man', 'woman', false);
+    expect(withExcl.top1.word).toBe('queen');
+    expect(noExcl.top1.word).toBe('king');
+    expect(noExcl.top1.sim).toBeGreaterThan(0.99);
   });
 });
 

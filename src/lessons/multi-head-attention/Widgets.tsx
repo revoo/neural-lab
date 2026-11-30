@@ -24,6 +24,121 @@ function Bars({ names, values, color, max = 1, fmtv = pct }: { names: string[]; 
   );
 }
 
+function SentenceArcs({
+  words,
+  mode,
+  oneWeights,
+  refWeights,
+  predWeights,
+}: {
+  words: string[];
+  mode: 'one' | 'two';
+  oneWeights: number[];
+  refWeights: number[];
+  predWeights: number[];
+}) {
+  const n = words.length;
+  const W = 700;
+  const padX = 42;
+  const xs = words.map((_, i) => padX + (i / (n - 1)) * (W - 2 * padX));
+  const baseY = 122;
+  const srcX = xs[IT];
+
+  const drawArcs = (weights: number[], color: string, yLift: number, keyPrefix: string) =>
+    weights.map((w, j) => {
+      if (w < 0.015) return null;
+      const dstX = xs[j];
+      const dist = Math.abs(j - IT);
+      if (j === IT) {
+        return (
+          <g key={`${keyPrefix}-${j}`}>
+            <path
+              d={`M ${srcX - 8} ${baseY - 12} C ${srcX - 18} ${baseY - 40 - yLift}, ${srcX + 18} ${baseY - 40 - yLift}, ${srcX + 8} ${baseY - 12}`}
+              fill="none"
+              stroke={color}
+              strokeWidth={1 + 9 * w}
+              strokeOpacity={0.22 + 0.78 * w}
+            />
+          </g>
+        );
+      }
+      const midX = (srcX + dstX) / 2;
+      const apexY = Math.max(16, baseY - 26 - dist * 13 - yLift);
+      return (
+        <g key={`${keyPrefix}-${j}`}>
+          <path
+            d={`M ${srcX} ${baseY - 12} Q ${midX} ${apexY} ${dstX} ${baseY - 12}`}
+            fill="none"
+            stroke={color}
+            strokeWidth={1 + 10 * w}
+            strokeOpacity={0.2 + 0.8 * w}
+            strokeLinecap="round"
+          />
+          {w >= 0.14 && (
+            <text
+              x={midX}
+              y={(baseY - 12 + apexY) / 2 + (yLift < 0 ? 15 : -11)}
+              fontSize={11}
+              fontFamily="var(--mono)"
+              fontWeight={700}
+              fill={color}
+              textAnchor="middle"
+            >
+              {pct(w)}
+            </text>
+          )}
+        </g>
+      );
+    });
+
+  return (
+    <div style={{ border: '1px solid var(--border)', borderRadius: 10, background: 'var(--bg-sunken)', padding: '8px 6px', marginBottom: 12 }}>
+      <svg viewBox="0 0 700 156" style={{ width: '100%', height: 'auto', display: 'block' }} role="img" aria-label="Bezier attention arcs from 'it' across the sentence">
+        <text x={14} y={18} fontSize={11} fontWeight={700} fill="var(--text-muted)">
+          {mode === 'one' ? 'One softmax budget (accent)' : 'Two parallel heads: Head 1 referent (blue) · Head 2 predicate (orange)'}
+        </text>
+        {mode === 'one' ? (
+          drawArcs(oneWeights, 'var(--accent)', 0, 'one')
+        ) : (
+          <>
+            {drawArcs(refWeights, 'var(--c-a)', 10, 'ref')}
+            {drawArcs(predWeights, 'var(--c-b)', -8, 'pred')}
+          </>
+        )}
+        {words.map((w, i) => {
+          const isIt = i === IT;
+          const isTarget = i === 1 || i === 3 || i === 9;
+          return (
+            <g key={i}>
+              <rect
+                x={xs[i] - 28}
+                y={baseY - 10}
+                width={56}
+                height={24}
+                rx={6}
+                fill={isIt ? 'var(--accent-soft)' : 'var(--bg-elev)'}
+                stroke={isIt ? 'var(--accent)' : isTarget ? 'var(--border-strong)' : 'var(--border)'}
+                strokeWidth={isIt ? 1.8 : 1}
+              />
+              <text
+                x={xs[i]}
+                y={baseY + 6}
+                fontSize={12.5}
+                fontFamily="var(--mono)"
+                fontWeight={isIt || isTarget ? 700 : 500}
+                fill={isIt ? 'var(--accent-text)' : 'var(--text)'}
+                textAnchor="middle"
+              >
+                {w}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}
+
 // ------------------------------------------------------------------ 1. one head vs two
 
 export function OneVsTwoHeads() {
@@ -71,8 +186,7 @@ export function OneVsTwoHeads() {
       caption={
         <>
           The word "it" needs two things from the sentence: <strong>what it refers to</strong> ("animal") and <strong>what is said about it</strong> (the content verbs and
-          adjectives). With one head, a single query has to ask for both; the balance dial sets how much it cares about each. With two heads, each asks for one. The
-          bars show "it"'s attention, then what arrives in its output (each word's value is just its five features).
+          adjectives). With one head, a single accent arc shares one 100% budget; slide the balance to see one target starve the other. Switch to <strong>two heads</strong> for parallel blue and orange arcs, each with its own full budget.
         </>
       }
     >
@@ -84,6 +198,9 @@ export function OneVsTwoHeads() {
           </div>
         )}
       </div>
+
+      <SentenceArcs words={words} mode={mode} oneWeights={one.weights} refWeights={ref.weights} predWeights={pred.weights} />
+
       <div className="widget-row">
         {mode === 'one' ? (
           <div className="widget-col">
@@ -139,6 +256,46 @@ export function OneVsTwoHeads() {
 
 const WIDTHS = [256, 512, 768, 1024, 4096];
 const HEADS = [1, 2, 4, 8, 12, 16, 32, 64];
+const SLICE_COLORS = ['var(--c-a)', 'var(--c-b)', 'var(--c-c)', 'var(--accent)'];
+
+function SlicedMatrixSquare({
+  x,
+  y,
+  size,
+  heads,
+  label,
+}: {
+  x: number;
+  y: number;
+  size: number;
+  heads: number;
+  label: string;
+}) {
+  const sw = size / heads;
+  return (
+    <g>
+      {Array.from({ length: heads }, (_, i) => {
+        const col = SLICE_COLORS[i % SLICE_COLORS.length];
+        return (
+          <rect
+            key={i}
+            x={x + i * sw}
+            y={y}
+            width={sw}
+            height={size}
+            fill={`color-mix(in srgb, ${col} ${i === 0 ? 44 : 24}%, var(--bg))`}
+            stroke={heads <= 16 ? 'var(--bg)' : 'none'}
+            strokeWidth={heads <= 16 ? 0.8 : 0}
+          />
+        );
+      })}
+      <rect x={x} y={y} width={size} height={size} fill="none" stroke="var(--border-strong)" strokeWidth={1.5} />
+      <text x={x + size / 2} y={y + size + 16} fontSize={12} fontFamily="var(--mono)" fontWeight={700} fill="var(--text)" textAnchor="middle">
+        {label}
+      </text>
+    </g>
+  );
+}
 
 export function HeadCost() {
   const [d, setD] = useState(768);
@@ -148,14 +305,14 @@ export function HeadCost() {
   const heads = valid.includes(h) ? h : valid[valid.length - 1];
   const p = attentionParams(d, heads);
   const one = attentionParams(d, 1);
+
   return (
     <Widget
       title="What do heads cost?"
       wide
       caption={
         <>
-          A model of width <em>d</em> splits its attention into <em>h</em> heads, each working with vectors of length <em>d</em>/<em>h</em>. Change the number of heads
-          and watch what happens to the parameter count and the arithmetic. (Width 768 with 12 heads is GPT-2 small.)
+          A model of width <em>d</em> slices its four <em>d × d</em> projection squares into <em>h</em> vertical strips of width <em>d</em>/<em>h</em>. Change <em>h</em> and watch the strips get narrower while the total painted area (<strong>4<em>d</em>²</strong> weights) stays completely unchanged. (Width 768 with 12 heads is GPT-2 small.)
         </>
       }
     >
@@ -164,6 +321,44 @@ export function HeadCost() {
         <Segmented label="heads h" value={heads} onChange={setH} options={valid} />
         <Segmented label="tokens n" value={n} onChange={setN} options={[128, 1024, 8192]} />
       </div>
+
+      <div style={{ border: '1px solid var(--border)', borderRadius: 10, background: 'var(--bg-sunken)', padding: '10px 8px', marginBottom: 10 }}>
+        <svg viewBox="0 0 680 182" style={{ width: '100%', height: 'auto', display: 'block' }} role="img" aria-label={`Four d by d matrices each sliced into ${heads} vertical strips of width ${p.headSize}`}>
+          {/* Main detailed d x d matrix W_Q */}
+          <text x={24} y={84} fontSize={11.5} fontFamily="var(--mono)" fill="var(--text-muted)" textAnchor="middle">
+            d={d}
+          </text>
+          <SlicedMatrixSquare x={50} y={24} size={114} heads={heads} label={`W_Q (${d}×${d})`} />
+          {/* Head-1 width bracket above W_Q */}
+          <line x1={50} y1={14} x2={50 + 114 / heads} y2={14} stroke="var(--c-a)" strokeWidth={2} />
+          <line x1={50} y1={10} x2={50} y2={18} stroke="var(--c-a)" strokeWidth={1.6} />
+          <line x1={50 + 114 / heads} y1={10} x2={50 + 114 / heads} y2={18} stroke="var(--c-a)" strokeWidth={1.6} />
+          <text x={50 + Math.max(46, 58 / heads)} y={12} fontSize={11} fontFamily="var(--mono)" fontWeight={700} fill="var(--c-a)">
+            strip width d/h = {p.headSize}
+          </text>
+
+          {/* Companion matrices W_K, W_V, W_O */}
+          <SlicedMatrixSquare x={198} y={44} size={84} heads={heads} label="W_K" />
+          <SlicedMatrixSquare x={306} y={44} size={84} heads={heads} label="W_V" />
+          <SlicedMatrixSquare x={414} y={44} size={84} heads={heads} label="W_O" />
+
+          {/* Summary callout on the right */}
+          <rect x={518} y={30} width={152} height={114} rx={8} fill="var(--bg-elev)" stroke="var(--border)" strokeWidth={1} />
+          <text x={594} y={54} fontSize={11} fontWeight={700} fill="var(--text-muted)" textAnchor="middle">
+            Total painted area
+          </text>
+          <text x={594} y={78} fontSize={12.5} fontFamily="var(--mono)" fontWeight={700} fill="var(--accent)" textAnchor="middle">
+            4 × {heads} × ({d}×{p.headSize})
+          </text>
+          <text x={594} y={102} fontSize={12.5} fontFamily="var(--mono)" fontWeight={700} fill="var(--c-good)" textAnchor="middle">
+            = 4d² invariant
+          </text>
+          <text x={594} y={126} fontSize={11} fontFamily="var(--mono)" fill="var(--text-muted)" textAnchor="middle">
+            {fmt(p.weights)} wts
+          </text>
+        </svg>
+      </div>
+
       <div className="readout">
         <span className="k">size of each head (d / h)        </span> {p.headSize}
         {'\n'}

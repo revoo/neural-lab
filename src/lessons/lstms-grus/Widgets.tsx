@@ -6,7 +6,8 @@ import { LogChart } from '../../components/LogChart';
 import { LabShell, useLabProgress } from '../../components/LabShell';
 import { LiveCode } from '../../components/LabJob';
 import { useMachineLog } from '../../components/MachineLog';
-import { useTweenedArray } from '../../components/motion';
+import { ReplayControls } from '../../components/ReplayControls';
+import { useReplay, useTweenedArray } from '../../components/motion';
 import {
   carouselGradientFlow,
   cellParamCount,
@@ -44,6 +45,8 @@ export function LstmGatePlayground() {
   const [o, setO] = useState<number>(0.05);
 
   const sim = useMemo(() => simulateLstmCorridor(f, i, o, 0.95), [f, i, o]);
+  // Frames 0..5 = forward pass t=0..5; frames 6..10 = backward gradient pulse t=5->0
+  const replay = useReplay(10, 420, `${f}-${i}-${o}`, false);
 
   const applyPreset = (kind: 'hold' | 'overwrite' | 'wipe' | 'leak') => {
     if (kind === 'hold') { setF(0.95); setI(0.05); setO(0.05); }
@@ -52,66 +55,273 @@ export function LstmGatePlayground() {
     if (kind === 'leak') { setF(0.95); setI(0.05); setO(0.95); }
   };
 
+  const xs = [66, 184, 302, 420, 538, 656];
+  const beltY = 142;
+  const isBackward = replay.i >= 6;
+  const forwardReach = isBackward ? 5 : replay.i;
+  const backwardT = isBackward ? Math.max(0, 10 - replay.i) : 5;
+  const gradStepsBack = isBackward ? replay.i - 5 : 0;
+
+  let liveNote: string;
+  if (i >= 0.35) {
+    liveNote = `Input valve open (i = ${i.toFixed(2)}): the four negative distractors flood through the bottom valve onto the conveyor belt and flip c₅ to ${sim.finalC.toFixed(2)}.`;
+  } else if (f <= 0.4) {
+    liveNote = `Forget valve pinched (f = ${f.toFixed(2)}): even with distractors blocked, each step slices the carried cue down to ${(100 * sim.retentionRatio).toFixed(1)}% by t = 5.`;
+  } else if (o >= 0.35) {
+    liveNote = `Output valve open in the corridor (o = ${o.toFixed(2)}): the belt keeps ${(100 * sim.retentionRatio).toFixed(1)}% of c₀, but hₜ leaks up to ${sim.maxCorridorH.toFixed(3)} to downstream layers during steps 1–4.`;
+  } else {
+    liveNote = `Belt shielded (f = ${f.toFixed(2)}, i = ${i.toFixed(2)}, o = ${o.toFixed(2)}): hostile distractors bounce off the pinched input valve, ${(100 * sim.retentionRatio).toFixed(1)}% of c₀ reaches t = 5, and corridor leak stays below ${sim.maxCorridorH.toFixed(3)}.`;
+  }
+
   return (
     <Widget
       title="Inside an LSTM cell: carry a +1.0 cue past four hostile distractors"
       wide
       caption={
         <>
-          At <code>t = 0</code> the cell stores <code>x₀ = +1.0</code> into cell state <code>c₀ = +0.905</code>. Steps <code>t = 1…4</code> throw four negative distractors (<code>−0.8, −0.7, −0.6, −0.7</code>). Try the presets or slide <strong>Forget f</strong>, <strong>Input i</strong>, and <strong>Output o</strong>: notice how <code>f = 0.95, i = 0.05, o = 0.05</code> shields both the highway and <code>hₜ</code> until the read step (<code>t = 5</code>)!
+          At <code>t = 0</code> the cell stores <code>x₀ = +1.0</code> onto the horizontal cell-state belt <code>c₀ = +0.905</code>. Steps <code>t = 1…4</code> fire four negative distractors (<code>−0.8, −0.7, −0.6, −0.7</code>) at the bottom input valve. Slide <strong>Forget f</strong>, <strong>Input i</strong>, and <strong>Output o</strong> to open and pinch the valves, or press <strong>Play</strong> to watch the forward cue glide across and the magenta gradient pulse ride backwards.
         </>
       }
     >
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
-        <button type="button" className="btn" onClick={() => applyPreset('hold')}>Hold & shield (f=0.95, i=0.05, o=0.05)</button>
-        <button type="button" className="btn" onClick={() => applyPreset('overwrite')}>Open input gate (distractors overwrite!)</button>
-        <button type="button" className="btn" onClick={() => applyPreset('wipe')}>Shut forget gate (memory wiped!)</button>
+        <button type="button" className="btn" onClick={() => applyPreset('hold')}>Hold &amp; shield (f=0.95, i=0.05, o=0.05)</button>
+        <button type="button" className="btn" onClick={() => applyPreset('overwrite')}>Open input gate (distractors flood in)</button>
+        <button type="button" className="btn" onClick={() => applyPreset('wipe')}>Shut forget gate (memory wiped)</button>
         <button type="button" className="btn" onClick={() => applyPreset('leak')}>Open output gate (leaks hₜ early)</button>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 12, marginBottom: 14 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 12, marginBottom: 12 }}>
         <Slider label="Forget gate f (keep old c)" value={f} min={0.05} max={0.98} step={0.05} onChange={setF} format={(v) => v.toFixed(2)} />
         <Slider label="Input gate i (write new x)" value={i} min={0.05} max={0.95} step={0.05} onChange={setI} format={(v) => v.toFixed(2)} />
         <Slider label="Corridor Output gate o" value={o} min={0.05} max={0.95} step={0.05} onChange={setO} format={(v) => v.toFixed(2)} />
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(105px, 1fr))', gap: 8, marginBottom: 12 }}>
-        {sim.steps.map((s) => (
-          <div
-            key={s.t}
-            style={{
-              border: '1px solid var(--border)',
-              borderRadius: 8,
-              padding: '8px 10px',
-              background: s.t === 0 || s.t === 5 ? 'var(--bg-elev)' : 'var(--bg-subtle)',
-              fontFamily: 'var(--mono)',
-              fontSize: 12,
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 4,
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700 }}>
-              <span>t = {s.t}</span>
-              <span style={{ color: s.t === 0 ? 'var(--c-good)' : s.t === 5 ? 'var(--accent)' : 'var(--c-bad)', fontSize: 11 }}>
-                {s.t === 0 ? 'WRITE' : s.t === 5 ? 'READ' : 'NOISE'}
-              </span>
-            </div>
-            <div style={{ color: 'var(--text-muted)' }}>x = {s.x >= 0 ? '+' : ''}{s.x.toFixed(1)}</div>
-            <div>
-              <span style={{ color: 'var(--text-muted)' }}>cₜ: </span>
-              <strong style={{ color: s.c >= 0.4 ? 'var(--c-good)' : s.c <= 0 ? 'var(--c-bad)' : 'var(--c-b)' }}>
-                {s.c >= 0 ? '+' : ''}{s.c.toFixed(2)}
-              </strong>
-            </div>
-            <div>
-              <span style={{ color: 'var(--text-muted)' }}>hₜ: </span>
-              <span style={{ color: 'var(--c-a)', fontWeight: 600 }}>
-                {s.h >= 0 ? '+' : ''}{s.h.toFixed(2)}
-              </span>
-            </div>
-          </div>
-        ))}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', marginBottom: 10 }}>
+        <button
+          type="button"
+          className="btn small primary"
+          onClick={() => {
+            if (replay.playing) replay.pause();
+            else {
+              if (replay.i >= replay.frames) replay.reset();
+              replay.play();
+            }
+          }}
+        >
+          {replay.playing ? '❚❚ Pause pulse' : '▶ Play forward & gradient pulse'}
+        </button>
+        <div style={{ flex: '1 1 240px' }}>
+          <ReplayControls r={replay} label="frame" />
+        </div>
+        <span className="mono" style={{ fontSize: 11.5, color: isBackward ? 'var(--c-grad)' : 'var(--text-muted)' }}>
+          {isBackward
+            ? `Backward gradient at t = ${backwardT}: ∂c₅/∂c${backwardT} = ${(f ** gradStepsBack * 100).toFixed(1)}%`
+            : `Forward pass at t = ${forwardReach}: c${forwardReach} = ${sim.steps[forwardReach].c >= 0 ? '+' : ''}${sim.steps[forwardReach].c.toFixed(2)}`}
+        </span>
+      </div>
+
+      <div style={{ border: '1px solid var(--border)', borderRadius: 10, background: 'var(--bg-sunken)', padding: '8px 6px', marginBottom: 12 }}>
+        <svg viewBox="0 0 722 308" style={{ width: '100%', height: 'auto', display: 'block' }} role="img" aria-label="LSTM cell-state conveyor belt with forget, input, and output valve apertures">
+          <defs>
+            <marker id="lstm-arr-good" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0,1 L7,4 L0,7 Z" fill="var(--c-good)" />
+            </marker>
+            <marker id="lstm-arr-bad" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0,1 L7,4 L0,7 Z" fill="var(--c-bad)" />
+            </marker>
+            <marker id="lstm-arr-grad" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0,1 L7,4 L0,7 Z" fill="var(--c-grad)" />
+            </marker>
+          </defs>
+
+          {/* Top legend */}
+          <text x={14} y={18} fontSize={11} fontWeight={700} fill="var(--text-muted)">
+            hₜ (exposed output)
+          </text>
+          <text x={708} y={18} fontSize={11} fontWeight={600} fill="var(--c-c)" textAnchor="end">
+            Forget f = {f.toFixed(2)} · Input i = {i.toFixed(2)} · Output o = {o.toFixed(2)}
+          </text>
+
+          {/* Horizontal cell-state highway segments t-1 -> t */}
+          {sim.steps.slice(1).map((s, idx) => {
+            const x1 = xs[idx] + 32;
+            const x2 = xs[idx + 1] - 32;
+            const prevC = sim.steps[idx].c;
+            const reached = idx + 1 <= forwardReach;
+            const col = prevC >= 0.4 ? 'var(--c-good)' : prevC > 0 ? 'var(--c-b)' : 'var(--c-bad)';
+            const sw = 2.5 + 8 * Math.min(1, Math.abs(prevC));
+            const valveX = (x1 + x2) / 2;
+            const gap = 4 + 26 * f;
+            return (
+              <g key={`seg-${s.t}`} opacity={reached ? 1 : 0.25}>
+                <line x1={x1} y1={beltY} x2={x2} y2={beltY} stroke={col} strokeWidth={sw} strokeLinecap="round" />
+                {/* Forget valve jaws pinching the belt */}
+                <rect x={valveX - 4} y={beltY - gap / 2 - 14} width={8} height={14} rx={2} fill="var(--c-c)" />
+                <rect x={valveX - 4} y={beltY + gap / 2} width={8} height={14} rx={2} fill="var(--c-c)" />
+                <text x={valveX} y={beltY + gap / 2 + 25} fontSize={10.5} fontFamily="var(--mono)" fill="var(--c-c)" textAnchor="middle" fontWeight={700}>
+                  f
+                </text>
+              </g>
+            );
+          })}
+
+          {/* Backward gradient pulse rail along the highway (frames 6..10) */}
+          {isBackward && (
+            <g>
+              {Array.from({ length: gradStepsBack }, (_, stepIdx) => {
+                const fromT = 5 - stepIdx;
+                const toT = fromT - 1;
+                const surv = f ** (stepIdx + 1);
+                return (
+                  <line
+                    key={`grad-${stepIdx}`}
+                    x1={xs[fromT] - 18}
+                    y1={beltY - 30}
+                    x2={xs[toT] + 22}
+                    y2={beltY - 30}
+                    stroke="var(--c-grad)"
+                    strokeWidth={1.6 + 5 * surv}
+                    strokeDasharray="6 3"
+                    opacity={0.35 + 0.65 * surv}
+                    markerEnd="url(#lstm-arr-grad)"
+                  />
+                );
+              })}
+              <circle cx={xs[backwardT]} cy={beltY - 30} r={6} fill="var(--c-grad)" />
+              <text x={xs[backwardT]} y={beltY - 40} fontSize={10.5} fontFamily="var(--mono)" fontWeight={700} fill="var(--c-grad)" textAnchor="middle">
+                ∇={(f ** gradStepsBack).toFixed(2)}
+              </text>
+            </g>
+          )}
+
+          {/* Per-step nodes: h_t (top), output valve o, c_t node, input valve i, x_t (bottom) */}
+          {sim.steps.map((s) => {
+            const x = xs[s.t];
+            const activeFwd = !isBackward && replay.i === s.t;
+            const activeBwd = isBackward && backwardT === s.t;
+            const reached = s.t <= forwardReach;
+            const cCol = s.c >= 0.4 ? 'var(--c-good)' : s.c <= 0 ? 'var(--c-bad)' : 'var(--c-b)';
+            const roleLabel = s.t === 0 ? 'WRITE' : s.t === 5 ? 'READ' : 'NOISE';
+            const roleCol = s.t === 0 ? 'var(--c-good)' : s.t === 5 ? 'var(--accent)' : 'var(--c-bad)';
+
+            // Output valve opening
+            const outGap = 3 + 22 * s.o;
+            const outY = 86;
+            const hCol = s.h >= 0.35 ? 'var(--c-good)' : Math.abs(s.h) <= 0.15 ? 'var(--text-muted)' : 'var(--c-b)';
+
+            // Input valve opening
+            const inGap = 3 + 22 * s.i;
+            const inY = 198;
+            const isDistractor = s.t >= 1 && s.t <= 4;
+            const blocked = isDistractor && s.i <= 0.25;
+
+            return (
+              <g key={s.t} opacity={reached ? 1 : 0.35}>
+                {/* Upward output path c_t -> o_t -> h_t */}
+                <line
+                  x1={x}
+                  y1={beltY - 22}
+                  x2={x}
+                  y2={56}
+                  stroke={s.o > 0.3 ? 'var(--c-a)' : 'var(--border-strong)'}
+                  strokeWidth={1.5 + 3.5 * s.o}
+                  opacity={0.4 + 0.6 * s.o}
+                />
+                {/* Output valve jaws */}
+                <rect x={x - outGap / 2 - 11} y={outY - 4} width={11} height={8} rx={2} fill="var(--accent)" />
+                <rect x={x + outGap / 2} y={outY - 4} width={11} height={8} rx={2} fill="var(--accent)" />
+                <text x={x + outGap / 2 + 15} y={outY + 3} fontSize={10} fontFamily="var(--mono)" fill="var(--accent)" fontWeight={700}>
+                  o
+                </text>
+
+                {/* h_t pill at top */}
+                <rect x={x - 36} y={28} width={72} height={28} rx={6} fill="var(--bg-elev)" stroke="var(--border-strong)" strokeWidth={1} />
+                <text x={x} y={46} fontSize={12} fontFamily="var(--mono)" fontWeight={700} fill={hCol} textAnchor="middle">
+                  h={s.h >= 0 ? '+' : ''}{s.h.toFixed(2)}
+                </text>
+
+                {/* Cell state c_t node on the highway */}
+                {(activeFwd || activeBwd) && (
+                  <rect x={x - 35} y={beltY - 25} width={70} height={50} rx={10} fill="none" stroke={activeBwd ? 'var(--c-grad)' : 'var(--accent)'} strokeWidth={2.5} />
+                )}
+                <rect x={x - 31} y={beltY - 21} width={62} height={42} rx={8} fill="var(--bg-elev)" stroke={cCol} strokeWidth={2} />
+                <text x={x} y={beltY - 6} fontSize={10} fontFamily="var(--mono)" fontWeight={700} fill={roleCol} textAnchor="middle">
+                  t={s.t} · {roleLabel}
+                </text>
+                <text x={x} y={beltY + 12} fontSize={12.5} fontFamily="var(--mono)" fontWeight={700} fill={cCol} textAnchor="middle">
+                  {s.c >= 0 ? '+' : ''}{s.c.toFixed(2)}
+                </text>
+
+                {/* Bottom input flow x_t -> i_t -> c_t */}
+                {s.t === 0 && (
+                  <>
+                    <line x1={x} y1={246} x2={x} y2={beltY + 26} stroke="var(--c-good)" strokeWidth={4} markerEnd="url(#lstm-arr-good)" />
+                  </>
+                )}
+                {isDistractor && (
+                  <>
+                    {/* Hostile pulse rising from x_t to input valve */}
+                    <line x1={x} y1={246} x2={x} y2={inY + 10} stroke="var(--c-bad)" strokeWidth={3} markerEnd="url(#lstm-arr-bad)" />
+                    {blocked ? (
+                      <>
+                        {/* Bouncing deflection off closed input valve */}
+                        <path
+                          d={`M ${x - 4} ${inY + 6} Q ${x - 24} ${inY + 20} ${x - 22} ${inY + 38}`}
+                          fill="none"
+                          stroke="var(--c-bad)"
+                          strokeWidth={2}
+                          strokeDasharray="3 2"
+                          markerEnd="url(#lstm-arr-bad)"
+                        />
+                        <line x1={x} y1={inY - 5} x2={x} y2={beltY + 23} stroke="var(--c-bad)" strokeWidth={1} strokeDasharray="2 3" opacity={0.45} />
+                      </>
+                    ) : (
+                      /* Floods straight through open input valve into belt */
+                      <line x1={x} y1={inY - 4} x2={x} y2={beltY + 26} stroke="var(--c-bad)" strokeWidth={2 + 4 * s.i} markerEnd="url(#lstm-arr-bad)" />
+                    )}
+                  </>
+                )}
+                {s.t === 5 && (
+                  <line x1={x} y1={246} x2={x} y2={inY + 6} stroke="var(--border-strong)" strokeWidth={1.5} strokeDasharray="3 3" />
+                )}
+
+                {/* Input valve jaws */}
+                <rect x={x - inGap / 2 - 11} y={inY - 4} width={11} height={8} rx={2} fill="var(--c-b)" />
+                <rect x={x + inGap / 2} y={inY - 4} width={11} height={8} rx={2} fill="var(--c-b)" />
+                <text x={x + inGap / 2 + 15} y={inY + 3} fontSize={10} fontFamily="var(--mono)" fill="var(--c-b)" fontWeight={700}>
+                  i
+                </text>
+
+                {/* x_t token pill at bottom */}
+                <rect
+                  x={x - 32}
+                  y={250}
+                  width={64}
+                  height={28}
+                  rx={6}
+                  fill="var(--bg-elev)"
+                  stroke={s.t === 0 ? 'var(--c-good)' : isDistractor ? 'var(--c-bad)' : 'var(--border)'}
+                  strokeWidth={1.2}
+                />
+                <text
+                  x={x}
+                  y={268}
+                  fontSize={12}
+                  fontFamily="var(--mono)"
+                  fontWeight={700}
+                  fill={s.t === 0 ? 'var(--c-good)' : isDistractor ? 'var(--c-bad)' : 'var(--text-muted)'}
+                  textAnchor="middle"
+                >
+                  x={s.x >= 0 ? '+' : ''}{s.x.toFixed(1)}
+                </text>
+              </g>
+            );
+          })}
+
+          <text x={14} y={297} fontSize={11} fontWeight={600} fill="var(--text-muted)">
+            {i <= 0.25 ? 'Closed input valve (i ≤ 0.25) deflects negative distractors away from the cₜ belt.' : 'Open input valve lets negative distractors pour straight onto the cₜ highway.'}
+          </text>
+        </svg>
       </div>
 
       <div className="readouts" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))', gap: 8, margin: 0 }}>
@@ -134,6 +344,8 @@ export function LstmGatePlayground() {
           </div>
         </div>
       </div>
+
+      <div className="live-note" style={{ marginTop: 10 }}>{liveNote}</div>
     </Widget>
   );
 }

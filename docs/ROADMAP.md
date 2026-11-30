@@ -1,10 +1,16 @@
 # Roadmap & Progress
 
-_Last updated after **Audit V4 `AP-12` (Wave 4 complete)** (`docs/ATTACK_PLAN_V4.md`, **Wave 5 `AP-13`–`AP-16` next**). The site has **21 modules (0–20), 84 lessons**, 70 sourced history cards, 12 timeline milestones, and **195 passing test files (863 tests)**._
+_Last updated after **Audit V4 `AP-13`** (`docs/ATTACK_PLAN_V4.md`, **`AP-14`–`AP-16` next**). The site has **21 modules (0–20), 84 lessons**, 70 sourced history cards, 12 timeline milestones, and **195 passing test files (864 tests)**._
 
 ## Current state (read this first if you're picking up mid-session)
 
-**Active plan (owner-approved):** [`docs/ATTACK_PLAN_V4.md`](ATTACK_PLAN_V4.md) (**Waves 1–4 `AP-1`–`AP-12` done; Wave 5 `AP-13`–`AP-16` remaining**) — full audit remediation & polish.
+**Active plan (owner-approved):** [`docs/ATTACK_PLAN_V4.md`](ATTACK_PLAN_V4.md) (**Waves 1–4 `AP-1`–`AP-12` + `AP-13` done; `AP-14`–`AP-16` remaining**) — full audit remediation & polish.
+
+- **Done [Gemini Antigravity]:** **Audit V4 `AP-13` (3B1B Visual Upgrades Batch 1)** — upgraded 4 flagship interactive visuals with real numbers, CSS variables only, and `prefers-reduced-motion` support (`useReplay`):
+  - `lstms-grus` (`LstmGatePlayground`): replaced 6 static text cards with an animated SVG conveyor-belt diagram (`c₀…c₅` highway thickness/colour, live $f/i/o$ valve apertures, bouncing distractor deflection arcs when $i \le 0.25$, and `useReplay` forward cue + magenta backward gradient pulse).
+  - `convolution`: upgraded `SlidingKernelWidget` with `useReplay` `Scan 10×10` gliding 3×3 lens, SVG projection rays, live 3×3 `patch × W` product grid, and `Draw your own 10×10` drag-painting; upgraded `EquivarianceWidget` from sliders to direct pointer-drag (+ keyboard arrows).
+  - `word-embeddings` (`AnalogyWidget`): added 2D PCA `<Plot>` parallelogram animator with `useReplay` `Slide offset onto <word>` translation and an `Exclude query words` toggle demonstrating why Mikolov et al. exclude input words (`king` wins at `0.996` vs `queen` `0.988` when unexcluded, pinned in `word2vec.test.ts`).
+  - `multi-head-attention`: upgraded `OneVsTwoHeads` with curved SVG Bezier attention arcs over the sentence strip (1 accent arc vs parallel blue + orange arcs) and `HeadCost` with 4 sliced $d \times d$ matrix squares proving $4d^2$ area invariance. Verified with full Vitest suite (`195` files, `864` tests), `forward-links.cjs`, `npm run build`, `0` watermark matches in `dist/`, and Playwright screenshots in light, dark, matrix, and 390px phone width.
 
 - **Done [Gemini Antigravity]:** **Audit V4 `AP-12` (Wave 4 complete)** — upgraded the remaining 4 compressed lessons (`lora`, `rlhf-dpo`, `kv-cache`, `similarity-search`), stripped numbered `## 1.`/`---` wrappers from `llm-serving` and `speculative-decoding`, polished M1–M4 & M8/M15, and split `policy-gradients` into two balanced Module 14 lessons:
   - **Holdout voice upgrades:** `lora` (workbench byte-bill metaphor, transparent-overlays analogy, inference-speed/world-knowledge misconception, `<Deeper tag="Spoiler">` lab debrief, `<Takeaways>`, `<InTheWild>`); `rlhf-dpo` (optometrist/chess-Elo analogy, calm DPO gradient rewrite, KL-leash misconception, lab debrief, `<Takeaways>`, `<InTheWild>`); `kv-cache` (Michelin-chefs/dumbwaiter `<Analogy>`, exact-memoisation & batching misconception, Brief 1–3 VRAM Tetris debrief, DeepSeek MLA & sliding-window `<InTheWild>`); `similarity-search` (Kestrel K2 backward continuity from `rag`, postal-code/library analogy, unpacked HNSW+PQ prose + `<Deeper>`, misconception, lab debrief, `<Takeaways>`, `<InTheWild>`).
