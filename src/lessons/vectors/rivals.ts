@@ -61,9 +61,12 @@ const FLIGHT = EMAILS.findIndex((e) => e.text.startsWith('Flight'));
 const BIRTHDAY = EMAILS.findIndex((e) => e.text.startsWith('Happy birthday'));
 export const pairDistance = () => Math.hypot(EMAILS[FLIGHT].links - EMAILS[BIRTHDAY].links, EMAILS[FLIGHT].bangs - EMAILS[BIRTHDAY].bangs);
 
+let cachedRivals: Rival[] | null = null;
+
 export function rivals(): Rival[] {
+  if (cachedRivals) return cachedRivals;
   const sq = squashCollisions();
-  return [
+  return (cachedRivals = [
     {
       name: 'A hand-written rule',
       result: `“More than 3 links means spam” gets ${ruleErrors(3)} of the ${EMAILS.length} emails wrong: it misses “YOU HAVE WON!!!” and “Earn money from home!!!!”. The best threshold on any single measurement, “more than ${bestSingleRule().t} exclamation mark”, still gets ${bestSingleRule().errors} wrong (the birthday card). And the rule’s one knob moves in whole steps: nudge it and nothing changes until a decision suddenly flips. Someone has to rewrite it for every new trick.`,
@@ -80,5 +83,5 @@ export function rivals(): Rival[] {
       verdicts: ['pass', 'pass', 'pass'],
       winner: true,
     },
-  ];
+  ]);
 }

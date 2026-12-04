@@ -41,8 +41,11 @@ const fmt = (n: number) => n.toLocaleString('en-GB');
 const pow = (e: number) => (e <= 6 ? fmt(10 ** e) : `10^${fmt(e)}`);
 const list = (f: (n: number) => string) => KNOBS.map(f).join(', ');
 
+let cachedRivals: Rival[] | null = null;
+
 export function rivals(): Rival[] {
-  return [
+  if (cachedRivals) return cachedRivals;
+  return (cachedRivals = [
     {
       name: 'Random search',
       result: `Guess settings and keep the best. To get every knob within 0.05 of its best value takes about ${list((n) => pow(randomSearchLog10(n)))} runs on average for 1, 10 and 1,000,000 knobs. Each guess ignores everything the last one found out.`,
@@ -64,5 +67,5 @@ export function rivals(): Rival[] {
       verdicts: ['pass', 'pass', 'pass'],
       winner: true,
     },
-  ];
+  ]);
 }

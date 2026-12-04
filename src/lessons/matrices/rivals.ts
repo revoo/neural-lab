@@ -48,10 +48,13 @@ export const layerMultiplyAdds = () => LAYER.inputs * LAYER.outputs;
 
 const fmt = (n: number) => n.toLocaleString('en-GB');
 
+let cachedRivals: Rival[] | null = null;
+
 export function rivals(): Rival[] {
+  if (cachedRivals) return cachedRivals;
   const loop = loopOfDots(JUDGES, EMAIL);
   const rows = tableRows(3, 10);
-  return [
+  return (cachedRivals = [
     {
       name: 'A loop of dot products',
       result: `One dot product per judge gives the same [${loop.out.join(', ')}], from the same ${loop.multiplyAdds} multiply-adds, but as ${loop.operations} separate jobs. For a first layer turning 784 pixels into 128 features that is ${LAYER.outputs} separate jobs of ${LAYER.inputs} multiply-adds each (${fmt(layerMultiplyAdds())} in all), where the matrix hands the GPU one.`,
@@ -68,5 +71,5 @@ export function rivals(): Rival[] {
       verdicts: ['pass', 'pass', 'pass'],
       winner: true,
     },
-  ];
+  ]);
 }

@@ -29,10 +29,13 @@ const fmt = (n: number) => n.toLocaleString('en-GB');
 const f4 = (v: number) => v.toFixed(4).replace('-', '−');
 const list = (f: (n: number) => number) => WEIGHTS.map((n) => fmt(f(n))).join(', ');
 
+let cachedRivals: Rival[] | null = null;
+
 export function rivals(): Rival[] {
+  if (cachedRivals) return cachedRivals;
   const exact = chainSlope();
   const rough = nudgedSlope(0.01);
-  return [
+  return (cachedRivals = [
     {
       name: 'Nudge every weight and re-run',
       result: `For 5, 1,000 and 1,000,000 weights that is ${list(nudgeRuns)} runs of the whole pipeline, and each slope is only an estimate: on this lesson’s neuron at w = ${W0}, a nudge of 0.01 measures ${f4(rough)} where the true slope is ${f4(exact)}.`,
@@ -49,5 +52,5 @@ export function rivals(): Rival[] {
       verdicts: ['pass', 'pass', 'pass'],
       winner: true,
     },
-  ];
+  ]);
 }

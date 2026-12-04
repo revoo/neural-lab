@@ -82,11 +82,13 @@ export function DependencyGraphPage({ focus }: { focus?: string }) {
 
   return (
     <div className="page map-page">
-      <h1>The concept map</h1>
-      <p className="muted" style={{ maxWidth: 720 }}>
-        The curriculum is a line, but the ideas form a web. Pick where you are heading, or click any lesson, to see everything it builds on, and how much of
-        that you have already done. Flip to <em>What does this unlock?</em> to follow an idea forwards.
-      </p>
+      <header className="page-head">
+        <h1>The concept map</h1>
+        <p className="muted">
+          The curriculum is a line, but the ideas form a web. Pick where you are heading, or click any lesson, to see everything it builds on, and how much of
+          that you have already done. Flip to <em>What does this unlock?</em> to follow an idea forwards.
+        </p>
+      </header>
       <div className="map-dests" role="group" aria-label="Destinations">
         <span className="faint" style={{ fontSize: 13 }}>Where are you heading?</span>
         {DESTINATIONS.map((d) => (

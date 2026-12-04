@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react';
+import { Component, lazy, memo, Suspense, useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react';
 import { findLesson, neighbours, type LessonMeta, type ModuleMeta } from '../curriculum';
 import { progressStore, useProgress } from '../progress';
 import { lessonHref, mapHref, timelineHref } from '../router';
@@ -13,6 +13,10 @@ function lessonComponent(l: LessonMeta): ComponentType {
   return cache.get(l.id)!;
 }
 
+const MemoLessonContent = memo(function MemoLessonContent({ Content }: { Content: ComponentType }) {
+  return <Content />;
+});
+
 /** The timeline, focused on the first history card from this module's lessons (or unfocused if it has none). */
 function eraHref(m: ModuleMeta): string {
   const ids = new Set(m.lessons.map((l) => l.id));
@@ -21,6 +25,14 @@ function eraHref(m: ModuleMeta): string {
 }
 
 type HeadingItem = { id: string; text: string };
+
+function sameHeadings(a: HeadingItem[], b: HeadingItem[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i].id !== b[i].id || a[i].text !== b[i].text) return false;
+  }
+  return true;
+}
 
 export function LessonPage({ lesson }: { lesson: LessonMeta & { module: ModuleMeta } }) {
   const progress = useProgress();
@@ -45,6 +57,7 @@ export function LessonPage({ lesson }: { lesson: LessonMeta & { module: ModuleMe
     if (!articleEl) return;
 
     const collect = () => {
+      if (articleEl.childElementCount === 0) return false;
       const h2s = Array.from(articleEl.querySelectorAll('h2')).filter((h) => !h.closest('details, figure'));
       const seen = new Set<string>();
       const items = h2s
@@ -64,11 +77,14 @@ export function LessonPage({ lesson }: { lesson: LessonMeta & { module: ModuleMe
           return { id, text };
         })
         .filter((item): item is HeadingItem => item !== null);
-      setHeadings(items);
+      setHeadings((prev) => (sameHeadings(prev, items) ? prev : items));
+      return true;
     };
 
-    collect();
-    const obs = new MutationObserver(collect);
+    if (collect()) return;
+    const obs = new MutationObserver(() => {
+      if (collect()) obs.disconnect();
+    });
     obs.observe(articleEl, { childList: true, subtree: true });
     return () => obs.disconnect();
   }, [lesson.id, articleEl]);
@@ -144,7 +160,7 @@ export function LessonPage({ lesson }: { lesson: LessonMeta & { module: ModuleMe
       <ErrorBoundary>
         <Suspense fallback={<p className="muted">Loading lesson…</p>}>
           <article ref={setArticleEl} className="prose">
-            <Content />
+            <MemoLessonContent Content={Content} />
           </article>
         </Suspense>
       </ErrorBoundary>

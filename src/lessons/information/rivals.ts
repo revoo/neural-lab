@@ -32,10 +32,13 @@ export function measuredSlope(id: LossId, p: number, h = 1e-6): number {
 const n2 = (v: number) => v.toFixed(2);
 const s4 = (v: number) => (v < 0 ? '−' : '') + Math.abs(v).toPrecision(1);
 
+let cachedRivals: Rival[] | null = null;
+
 export function rivals(): Rival[] {
+  if (cachedRivals) return cachedRivals;
   const L = LOSSES;
   const S = SCORE_SLOPE;
-  return [
+  return (cachedRivals = [
     {
       name: 'Error rate (0–1 loss): right or wrong',
       result: `In a two-class (> 50%) decision, saying 60% cat and saying 95% cat both score error ${L.accuracy(0.6)}; saying 40% scores error ${L.accuracy(0.4)}. Accuracy is what we report at the end, but 0–1 loss is flat almost everywhere: the slope with respect to cat’s score is ${S.accuracy(0.6)}, so training gets no hint which way to move.`,
@@ -52,5 +55,5 @@ export function rivals(): Rival[] {
       verdicts: ['pass', 'pass', 'pass'],
       winner: true,
     },
-  ];
+  ]);
 }

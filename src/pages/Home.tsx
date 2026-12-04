@@ -44,7 +44,7 @@ export function Home() {
   const due = qs.filter((q) => q.due <= Date.now()).length;
   const nextLesson = ALL_LESSONS.find((l) => !p.completed[l.id]);
   return (
-    <div className="page">
+    <div className="page home-page">
       <section className="hero">
         <h1>Understand AI from the inside out.</h1>
         <p>
@@ -57,7 +57,7 @@ export function Home() {
         </p>
         {nextLesson && (
           <>
-            <div className="btn-row" style={{ marginTop: 18 }}>
+            <div className="btn-row">
               <a className="btn primary" href={lessonHref(nextLesson.id)} style={{ textDecoration: 'none' }}>
                 {done === 0 ? 'Start with the prologue' : 'Continue'}: {nextLesson.title} →
               </a>
@@ -81,41 +81,48 @@ export function Home() {
         <div className="stat"><div className="v">{answered ? `${Math.round(accuracy * 100)}%` : '—'}</div><div className="l">answer accuracy</div></div>
         <div className="stat"><div className="v">{due}</div><div className="l"><a href="#/review">reviews due →</a></div></div>
       </div>
-      <h2 style={{ fontSize: 22, marginTop: 28, marginBottom: 4 }}>Start from a question</h2>
-      <p className="muted" style={{ fontSize: 14.5, marginTop: 0 }}>
-        Jump straight into a concrete puzzle — each lesson’s prerequisite strip shows anything useful to skim if a piece feels new.
-      </p>
-      <div className="curiosity-grid">
-        {CURIOSITY_CARDS.map((card) => {
-          const target = findLesson(card.lessonId);
-          return (
-            <div key={card.lessonId} className="curiosity-card">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                <AreaChip area={lessonArea(card.lessonId)} short />
-              </div>
-              <h3 className="curiosity-q">{card.question}</h3>
-              <p className="curiosity-teaser">{card.teaser}</p>
-              <div className="curiosity-links">
-                <a href={lessonHref(card.lessonId)}>
-                  {target?.title ?? card.lessonId} →
-                </a>
-                {card.altId && (
-                  <a className="curiosity-alt" href={lessonHref(card.altId)}>
-                    {card.altLabel ?? findLesson(card.altId)?.title}
+      <section className="home-section">
+        <div className="home-section-head">
+          <h2>Start from a question</h2>
+          <p className="home-section-sub">
+            Jump straight into a concrete puzzle — each lesson’s prerequisite strip shows anything useful to skim if a piece feels new.
+          </p>
+        </div>
+        <div className="curiosity-grid">
+          {CURIOSITY_CARDS.map((card) => {
+            const target = findLesson(card.lessonId);
+            return (
+              <div key={card.lessonId} className="curiosity-card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                  <AreaChip area={lessonArea(card.lessonId)} short />
+                </div>
+                <h3 className="curiosity-q">{card.question}</h3>
+                <p className="curiosity-teaser">{card.teaser}</p>
+                <div className="curiosity-links">
+                  <a href={lessonHref(card.lessonId)}>
+                    {target?.title ?? card.lessonId} →
                   </a>
-                )}
+                  {card.altId && (
+                    <a className="curiosity-alt" href={lessonHref(card.altId)}>
+                      {card.altLabel ?? findLesson(card.altId)?.title}
+                    </a>
+                  )}
+                </div>
               </div>
-            </div>
-          );
-        })}
-      </div>
-      <h2 style={{ fontSize: 22, marginTop: 36 }}>The curriculum</h2>
-      <p className="muted chip-key">
-        <AreaChip area="foundational" /> marks the ideas the whole of AI is built on (checked against the <a href="#/map">concept map</a>: each one feeds at
-        least three of the four big branches, language, vision, generation and reinforcement learning). The other chips say where a module or lesson belongs, such as <AreaChip area="vision" /> or{' '}
-        <AreaChip area="llm" />.
-      </p>
-      <div className="module-grid">
+            );
+          })}
+        </div>
+      </section>
+      <section className="home-section">
+        <div className="home-section-head">
+          <h2>The curriculum</h2>
+          <p className="muted chip-key">
+            <AreaChip area="foundational" /> marks the ideas the whole of AI is built on (checked against the <a href="#/map">concept map</a>: each one feeds at
+            least three of the four big branches, language, vision, generation and reinforcement learning). The other chips say where a module or lesson belongs, such as <AreaChip area="vision" /> or{' '}
+            <AreaChip area="llm" />.
+          </p>
+        </div>
+        <div className="module-grid">
         {MODULES.map((m) => {
           const mdone = m.lessons.filter((l) => p.completed[l.id]).length;
           const planned = m.lessons.length === 0;
@@ -149,7 +156,8 @@ export function Home() {
             </div>
           );
         })}
-      </div>
+        </div>
+      </section>
     </div>
   );
 }

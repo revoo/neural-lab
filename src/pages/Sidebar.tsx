@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { MODULES } from '../curriculum';
 import { useProgress } from '../progress';
 import { lessonHref, type Route } from '../router';
 import { lessonArea } from '../areas';
 
-export function Sidebar({ route, open }: { route: Route; open: boolean }) {
+export const Sidebar = memo(function Sidebar({ route, open }: { route: Route; open: boolean }) {
   const progress = useProgress();
   const activeLesson = route.page === 'lesson' ? route.id : '';
   const now = Date.now();
@@ -67,7 +67,7 @@ export function Sidebar({ route, open }: { route: Route; open: boolean }) {
       })}
     </nav>
   );
-}
+});
 
 export function BrandMark() {
   return (

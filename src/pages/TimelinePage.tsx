@@ -39,12 +39,14 @@ export function TimelinePage({ focus }: { focus?: string }) {
   const ticks = [1940, 1960, 1980, 2000, 2020];
   return (
     <div className="page timeline-page">
-      <h1 style={{ marginTop: 0 }}>A timeline of AI</h1>
-      <p className="muted">
-        Every lab’s idea, placed where it happened, against the mood of its time: the founding optimism, two winters when neural networks were out of favour, and the deep-learning boom. Click an era for its mood, or a dot for its story. Filled dots are lessons you have finished. Every date and quote links to its source.
-      </p>
+      <header className="page-head">
+        <h1>A timeline of AI</h1>
+        <p className="muted">
+          Every lab’s idea, placed where it happened, against the mood of its time: the founding optimism, two winters when neural networks were out of favour, and the deep-learning boom. Click an era for its mood, or a dot for its story. Filled dots are lessons you have finished. Every date and quote links to its source.
+        </p>
+      </header>
 
-      <div style={{ overflowX: 'auto', margin: '14px 0' }}>
+      <div className="timeline-chart">
         <svg viewBox={`0 0 ${TIMELINE.width} ${H}`} style={{ width: '100%', minWidth: 640, height: 'auto', display: 'block' }} role="img" aria-label="Timeline of the ideas behind each lab">
           {ERAS.map((e, i) => (
             <g key={e.label} style={{ cursor: 'pointer' }} onClick={() => setEra(era === i ? null : i)}>

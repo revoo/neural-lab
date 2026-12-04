@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import type { Theme } from '../theme';
+import { useBooting, useRain, useTheme, type Theme } from '../theme';
+import { DigitalRain } from './DigitalRain';
 
 const LABELS: Record<Theme, string> = { light: 'Light', dark: 'Dark', matrix: 'Matrix' };
 
@@ -35,6 +36,43 @@ export function ThemeSwitch({ theme, onChange }: { theme: Theme; onChange: (t: T
   );
 }
 
+/** Subscribes directly to theme/rain stores so App doesn't re-render the whole page on theme switches. */
+export function TopbarThemeControls() {
+  const { theme, setTheme } = useTheme();
+  const { rain, setRain } = useRain();
+  return (
+    <>
+      {theme === 'matrix' && (
+        <button
+          className="icon-btn rain-btn"
+          onClick={() => setRain(!rain)}
+          aria-pressed={rain}
+          aria-label="Digital rain"
+          title={rain ? 'Pause the digital rain' : 'Resume the digital rain'}
+        >
+          <span aria-hidden="true">{rain ? '❚❚' : '▶'}</span>
+          <span className="rain-label">Rain</span>
+        </button>
+      )}
+      <ThemeSwitch theme={theme} onChange={setTheme} />
+    </>
+  );
+}
+
+/** Mounts Matrix backdrop & boot sequence without re-rendering App on theme transitions. */
+export function MatrixEffects() {
+  const { theme } = useTheme();
+  const { rain } = useRain();
+  const { booting, endBoot } = useBooting();
+  if (theme !== 'matrix') return null;
+  return (
+    <>
+      <DigitalRain animate={rain} />
+      {booting && <BootSequence onDone={endBoot} />}
+    </>
+  );
+}
+
 const BOOT_LINES = [
   '> neural-lab --mode=matrix',
   '  allocating tensors ........ ok',
@@ -44,17 +82,17 @@ const BOOT_LINES = [
 ];
 
 /**
- * A one-second terminal "boot" shown when the learner switches into the matrix theme. Decorative:
+ * A brief terminal "boot" shown when the learner switches into the matrix theme. Decorative:
  * click or any key dismisses it early; it is skipped entirely with prefers-reduced-motion.
  */
 export function BootSequence({ onDone }: { onDone: () => void }) {
   const [shown, setShown] = useState(1);
   useEffect(() => {
     if (shown < BOOT_LINES.length) {
-      const id = window.setTimeout(() => setShown(shown + 1), 190);
+      const id = window.setTimeout(() => setShown(shown + 1), 110);
       return () => window.clearTimeout(id);
     }
-    const id = window.setTimeout(onDone, 650);
+    const id = window.setTimeout(onDone, 350);
     return () => window.clearTimeout(id);
   }, [shown, onDone]);
   useEffect(() => {

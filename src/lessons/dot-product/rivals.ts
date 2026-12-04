@@ -45,13 +45,16 @@ export function worstPair(score: Score): { spam: Mail; real: Mail; spamScore: nu
 
 const r2 = (v: number) => (Math.round(v * 100) / 100).toString();
 
+let cachedRivals: Rival[] | null = null;
+
 export function rivals(): Rival[] {
+  if (cachedRivals) return cachedRivals;
   const c = SCORERS;
   const parcel = EMAILS.find((m) => m.subject.startsWith('Your parcel'))!;
   const news = EMAILS.find((m) => m.subject === 'Weekly newsletter')!;
   const ts = typicalSpam();
   const d = worstPair(c.dot);
-  return [
+  return (cachedRivals = [
     {
       name: 'Count the strong signals',
       result: `Count the spammy features that are “high” (3 or more). The tickets email [4, 6, 2] scores ${c.count(TICKETS.x)}, more than the parcel scam [7, 2, 0] with ${c.count(parcel.x)}, which ties with the weekly newsletter [4, 1, 0] at ${c.count(news.x)}: 7 links counts no more than 4, and your name counts for nothing. Counts jump in whole steps, so there is no slope to follow.`,
@@ -78,5 +81,5 @@ export function rivals(): Rival[] {
       verdicts: ['pass', 'pass', 'pass'],
       winner: true,
     },
-  ];
+  ]);
 }

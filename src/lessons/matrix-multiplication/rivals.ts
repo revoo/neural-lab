@@ -57,12 +57,15 @@ export function collapseCheck(seed = 1) {
 
 const fmt = (n: number) => n.toLocaleString('en-GB');
 
+let cachedRivals: Rival[] | null = null;
+
 export function rivals(): Rival[] {
+  if (cachedRivals) return cachedRivals;
   const a = oneAtATime();
   const c = batched();
   const s = collapsedSize();
   const chk = collapseCheck();
-  return [
+  return (cachedRivals = [
     {
       name: 'One example at a time',
       result: `Push each of the ${BATCH} images through on its own: ${a.operations} separate matrix–vector jobs. The answers and the ${fmt(a.multiplyAdds)} multiply-adds are exactly the same, but the ${fmt(perExample())} weights are read ${BATCH} times over instead of once, and the hardware never gets one big job to spread out.`,
@@ -79,5 +82,5 @@ export function rivals(): Rival[] {
       verdicts: ['pass', 'pass', 'pass'],
       winner: true,
     },
-  ];
+  ]);
 }

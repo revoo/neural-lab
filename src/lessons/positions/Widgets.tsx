@@ -3,6 +3,7 @@ import { Widget } from '../../components/Widget';
 import { Slider, Toggle } from '../../components/controls';
 import { Arrow, Label, Plot } from '../../components/plot';
 import { useTweened, useTweenedArray } from '../../components/motion';
+import { getThemePalette, useTheme } from '../../theme';
 import { LEVELS, SPEEDS, previousWordWeights, rotate, ropeScore, selfAttention, sinusoid, solveLevel, speedPairMap, speedStrip, type Level } from './positions';
 
 const f3 = (v: number) => v.toFixed(3);
@@ -314,29 +315,37 @@ function SpeedStrip({ L, speed }: { L: Level; speed: number }) {
 function SpeedPairCanvas({ L, sp }: { L: Level; sp: number[] }) {
   const map = useMemo(() => speedPairMap(L), [L]);
   const ref = useRef<HTMLCanvasElement>(null);
-  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme ?? '');
-  useEffect(() => {
-    const obs = new MutationObserver(() => setTheme(document.documentElement.dataset.theme ?? ''));
-    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-    return () => obs.disconnect();
-  }, []);
+  const { theme } = useTheme();
   const n = SPEEDS.length;
   useEffect(() => {
     const c = ref.current;
     const ctx = c?.getContext('2d');
     if (!c || !ctx) return;
-    const css = getComputedStyle(c);
-    const good = css.getPropertyValue('--c-good').trim() || 'green';
-    const faint = css.getPropertyValue('--text-faint').trim() || 'gray';
-    ctx.clearRect(0, 0, n, n);
-    for (let a = 0; a < n; a++)
+    const pal = getThemePalette(theme);
+    const img = ctx.createImageData(n, n);
+    const data = img.data;
+    const [gr, gg, gb] = pal.good;
+    const [fr, fg, fb] = pal.faint;
+    for (let a = 0; a < n; a++) {
+      const rowOff = (n - 1 - a) * n;
       for (let b = 0; b < n; b++) {
         const v = map[a * n + b];
-        ctx.globalAlpha = v >= L.target ? 0.9 : 0.08 + 0.5 * v;
-        ctx.fillStyle = v >= L.target ? good : faint;
-        ctx.fillRect(b, n - 1 - a, 1, 1);
+        const pass = v >= L.target;
+        const alpha = pass ? 0.9 : 0.08 + 0.5 * v;
+        const k = 4 * (rowOff + b);
+        if (pass) {
+          data[k] = gr;
+          data[k + 1] = gg;
+          data[k + 2] = gb;
+        } else {
+          data[k] = fr;
+          data[k + 1] = fg;
+          data[k + 2] = fb;
+        }
+        data[k + 3] = Math.round(alpha * 255);
       }
-    ctx.globalAlpha = 1;
+    }
+    ctx.putImageData(img, 0, 0);
   }, [map, L.target, n, theme]);
   const passing = useMemo(() => {
     let k = 0;

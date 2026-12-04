@@ -48,9 +48,12 @@ export const shiftChange = (rule: RuleId, c: number, z = Z) => {
 const p2 = (v: number) => (Math.round(v * 100) / 100).toFixed(2).replace('-', '−');
 const show = (p: number[]) => `[${p.map(p2).join(', ')}]`;
 
+let cachedRivals: Rival[] | null = null;
+
 export function rivals(): Rival[] {
+  if (cachedRivals) return cachedRivals;
   const R = RULES;
-  return [
+  return (cachedRivals = [
     {
       name: 'Divide by the sum',
       result: `${show(R.divide(Z))}: owl gets a “probability” of ${p2(R.divide(Z)[3])}. And if the scores ever sum to zero, the rule divides by zero.`,
@@ -77,5 +80,5 @@ export function rivals(): Rival[] {
       verdicts: ['pass', 'pass', 'pass'],
       winner: true,
     },
-  ];
+  ]);
 }

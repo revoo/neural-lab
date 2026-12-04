@@ -3,16 +3,11 @@
  * Small drawing pieces for "learning to see": a theme-aware pixel grid (canvas; colours read from
  * CSS variables and redrawn when the theme changes) and a 28 × 28 draw pad.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
+import { getThemePalette, useTheme } from '../../theme';
 
 export function useThemeKey() {
-  const [k, setK] = useState(() => document.documentElement.dataset.theme ?? '');
-  useEffect(() => {
-    const obs = new MutationObserver(() => setK(document.documentElement.dataset.theme ?? ''));
-    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-    return () => obs.disconnect();
-  }, []);
-  return k;
+  return useTheme().theme;
 }
 
 export type GridMode = 'grey' | 'signed' | 'heat';
@@ -28,36 +23,41 @@ export function PixelGrid({ v, n, mode, scale, size = 84, label, onPixel, highli
     const c = ref.current;
     const ctx = c?.getContext('2d');
     if (!c || !ctx) return;
-    const css = getComputedStyle(c);
-    const col = (name: string, fb: string) => css.getPropertyValue(name).trim() || fb;
-    const bg = col('--bg-elev', '#fff');
-    const fg = col('--text', '#000');
-    const pos = col('--c-a', 'blue');
-    const neg = col('--c-b', 'orange');
-    const hot = col('--c-bad', 'red');
+    const pal = getThemePalette(theme);
     let s = scale ?? 0;
     if (!s) for (let i = 0; i < n * n; i++) s = Math.max(s, Math.abs(v[i]));
     s = s || 1;
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, n, n);
+    const img = ctx.createImageData(n, n);
+    const data = img.data;
+    const [br, bgC, bb] = pal.bgElev;
     for (let i = 0; i < n * n; i++) {
-      const x = i % n;
-      const y = (i - x) / n;
       const val = v[i];
+      let alpha: number;
+      let col: [number, number, number];
       if (mode === 'grey') {
-        ctx.globalAlpha = Math.max(0, Math.min(1, val));
-        ctx.fillStyle = fg;
+        alpha = val <= 0 ? 0 : val >= 1 ? 1 : val;
+        col = pal.text;
       } else if (mode === 'signed') {
-        ctx.globalAlpha = Math.min(1, Math.abs(val) / s);
-        ctx.fillStyle = val >= 0 ? pos : neg;
+        alpha = Math.min(1, Math.abs(val) / s);
+        col = val >= 0 ? pal.a : pal.b;
       } else {
-        ctx.globalAlpha = Math.min(1, Math.abs(val) / s);
-        ctx.fillStyle = val >= 0 ? hot : pos;
+        alpha = Math.min(1, Math.abs(val) / s);
+        col = val >= 0 ? pal.bad : pal.a;
       }
-      if (ctx.globalAlpha > 0.004) ctx.fillRect(x, y, 1, 1);
+      const k = 4 * i;
+      if (alpha <= 0.004) {
+        data[k] = br;
+        data[k + 1] = bgC;
+        data[k + 2] = bb;
+        data[k + 3] = 255;
+      } else {
+        data[k] = Math.round(br + (col[0] - br) * alpha);
+        data[k + 1] = Math.round(bgC + (col[1] - bgC) * alpha);
+        data[k + 2] = Math.round(bb + (col[2] - bb) * alpha);
+        data[k + 3] = 255;
+      }
     }
-    ctx.globalAlpha = 1;
+    ctx.putImageData(img, 0, 0);
   }, [v, n, mode, scale, theme]);
   const pick = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (!onPixel) return;

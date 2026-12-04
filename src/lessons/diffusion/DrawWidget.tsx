@@ -9,6 +9,7 @@ import { usePrefersReducedMotion } from '../../components/motion';
 import { BackendChip, useComputeTier } from '../../components/BackendChip';
 import { createMlpEngine } from '../../lib/compute/selectBackend';
 import type { MlpEngine } from '../../lib/compute/types';
+import { getThemePalette, useTheme } from '../../theme';
 import binUrl from './fashion8.bin?url';
 import { decodeDraw, DRAW_RUN, drawMlp, drawMoments, nearestTrain, sampleDraw, trainDraw, type DrawMoment, type DrawSet } from './draw';
 import { DRAW_RESULTS } from './drawResults';
@@ -16,34 +17,28 @@ import { DRAW_RESULTS } from './drawResults';
 const BAR = DRAW_RESULTS.bar;
 const fmt = (n: number) => n.toLocaleString('en-GB');
 
-function useThemeKey() {
-  const [k, setK] = useState(() => document.documentElement.dataset.theme ?? '');
-  useEffect(() => {
-    const obs = new MutationObserver(() => setK(document.documentElement.dataset.theme ?? ''));
-    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-    return () => obs.disconnect();
-  }, []);
-  return k;
-}
-
 /** An 8 × 8 picture with pixels in [−1, 1]: −1 = background, +1 = full ink in the text colour. */
 function Pic({ v, size = 46, ok, label }: { v: ArrayLike<number>; size?: number; ok?: boolean; label: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const theme = useThemeKey();
+  const { theme } = useTheme();
   useEffect(() => {
     const c = ref.current;
     const ctx = c?.getContext('2d');
     if (!c || !ctx) return;
-    const css = getComputedStyle(c);
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = css.getPropertyValue('--bg-elev').trim() || '#fff';
-    ctx.fillRect(0, 0, 8, 8);
-    ctx.fillStyle = css.getPropertyValue('--text').trim() || '#000';
+    const pal = getThemePalette(theme);
+    const [br, bgC, bb] = pal.bgElev;
+    const [tr, tg, tb] = pal.text;
+    const img = ctx.createImageData(8, 8);
+    const data = img.data;
     for (let i = 0; i < 64; i++) {
-      ctx.globalAlpha = Math.max(0, Math.min(1, (v[i] + 1) / 2));
-      ctx.fillRect(i % 8, Math.floor(i / 8), 1, 1);
+      const a = Math.max(0, Math.min(1, (v[i] + 1) / 2));
+      const k = 4 * i;
+      data[k] = Math.round(br + (tr - br) * a);
+      data[k + 1] = Math.round(bgC + (tg - bgC) * a);
+      data[k + 2] = Math.round(bb + (tb - bb) * a);
+      data[k + 3] = 255;
     }
-    ctx.globalAlpha = 1;
+    ctx.putImageData(img, 0, 0);
   }, [v, theme]);
   return (
     <canvas

@@ -182,10 +182,13 @@ export function randomAlignment(n: number): number {
 const sci = (v: number) => (v < 0.001 ? v.toExponential(1).replace('e-', ' × 10⁻').replace(/⁻(\d+)/, (_, d: string) => '⁻' + [...d].map((c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[+c]).join('')) : v.toFixed(3));
 const pct = (v: number) => (v < 0.001 ? `${(v * 100).toPrecision(1)}%` : `${Math.round(v * 100)}%`);
 
+let cachedRivals: Rival[] | null = null;
+
 export function rivals(): Rival[] {
+  if (cachedRivals) return cachedRivals;
   const r = race();
   const b = bigRace();
-  return [
+  return (cachedRivals = [
     {
       name: 'One knob at a time',
       result: `Turn x, then y, then x again, each by its own measured slope (${RUNS / 2} moves). On the two-knob bowl, with its best step size, it goes from ${r.start.toFixed(1)} to ${sci(r.coordinate.loss)}: it wins! With 100 knobs it has turned only ${RUNS / 2} of them when the budget runs out, and ${pct(b.coordinate)} of the loss is left.`,
@@ -202,5 +205,5 @@ export function rivals(): Rival[] {
       verdicts: ['pass', 'pass', 'pass'],
       winner: true,
     },
-  ];
+  ]);
 }
