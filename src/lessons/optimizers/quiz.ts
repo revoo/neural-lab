@@ -9,7 +9,7 @@ export const questions: Question[] = [
     options: [
       { text: 'Slopes across the valley alternate in sign and cancel in the velocity, while slopes along the floor all agree and add up.', correct: true, why: 'The velocity is a running sum of recent slopes. Consistent pushes accumulate (up to 1/(1−β) times); back-and-forth pushes cancel. That is exactly the cure for zig-zagging.' },
       { text: 'Momentum computes a more accurate gradient.', why: 'It uses the same gradients — it just remembers and combines them differently.' },
-      { text: 'Momentum automatically picks a smaller step size in steep directions.', why: 'That’s closer to what RMSProp does. Momentum has one step size; its advantage comes from accumulating velocity.' },
+      { text: 'Momentum automatically picks a smaller step size in steep directions.', why: 'That describes adaptive per-weight scaling (like RMSProp), not momentum — momentum uses the same step size in every direction.' },
     ],
   },
   {
@@ -35,7 +35,7 @@ export const questions: Question[] = [
     options: [
       { text: 'About the same size: each is divided by the root of its own recent squared slopes.', correct: true, why: 'Dividing a slope by its typical size gives a number around ±1, so every weight moves by roughly the step size. That’s why RMSProp and Adam cross plateaus quickly.' },
       { text: 'The second moves 10,000 times further.', why: 'That’s what plain gradient descent would do — steps proportional to the slope.' },
-      { text: 'The first moves 10,000 times further.', why: 'RMSProp equalises step sizes; it doesn’t reverse them.' },
+      { text: 'The first moves 10,000 times further.', why: 'Scaling down the larger slope doesn’t invert the ratio by 10,000× — RMSProp doesn’t turn the tiny-slope weight into a giant-step weight.' },
     ],
   },
   {
@@ -45,7 +45,7 @@ export const questions: Question[] = [
     prompt: 'Why did RMSProp-style scaling help so little on the tilted narrow valley?',
     options: [
       { text: 'It rescales each weight separately, but the valley’s steep and gentle directions are diagonal mixtures of the two weights.', correct: true, why: 'Per-weight scaling can stretch the x and y axes, not rotate them. When the awkward directions line up with individual weights, it helps a lot; when they’re mixtures, much less.' },
-      { text: 'RMSProp doesn’t work on valleys.', why: 'It works fine on valleys aligned with the axes. The issue is the tilt.' },
+      { text: 'RMSProp doesn’t work on valleys.', why: 'RMSProp performed well on the axis-aligned valley in the lab, so valleys in general aren’t what trip it up.' },
       { text: 'The step size was too small.', why: 'Each optimizer used its best step size from a search. The limitation is structural.' },
     ],
   },
@@ -56,7 +56,7 @@ export const questions: Question[] = [
     prompt: 'What problem does Adam’s “bias correction” (dividing by 1 − βᵗ) solve?',
     options: [
       { text: 'Its running averages start at zero, so for the first steps they badly underestimate the true slope sizes.', correct: true, why: 'After one step, m = 0.1·g with β₁ = 0.9. Dividing by 1 − 0.9¹ = 0.1 restores g. The correction fades as t grows.' },
-      { text: 'Gradients are biased towards positive values.', why: 'Gradients can be either sign; the bias is in the averages’ warm-up, not in the gradients.' },
+      { text: 'Gradients are biased towards positive values.', why: 'Gradients can be positive or negative with no systematic pull towards positive values — the “bias” here isn’t a property of the gradients.' },
       { text: 'It removes the bias term from the network.', why: 'Unrelated: “bias” here is statistical bias in an estimate, not the neuron’s bias.' },
     ],
   },

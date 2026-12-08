@@ -36,11 +36,11 @@ export const questions: Question[] = [
       },
       {
         text: 'Logistic regression ignores all points with x > 10.',
-        why: 'It includes every point in its loss, but well-classified far-out points have sigmoid output ≈ 1 and gradient (σ(z) − 1) ≈ 0.',
+        why: 'Logistic regression has no hard cut-off on x — every training point is included in its loss function.',
       },
       {
         text: 'OLS cannot fit a positive slope.',
-        why: 'OLS fits a positive slope — just one that is far too shallow because it tries to keep the line near y = 1 all the way out at x = 25.',
+        why: 'OLS fits positive slopes without any trouble — the sign of the slope isn’t what went wrong here.',
       },
     ],
   },
@@ -76,7 +76,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Precision and recall always move in the same direction.',
-        why: 'Lowering the threshold generally raises recall while lowering precision, which is why you balance them against real error costs.',
+        why: 'Precision and recall usually move in opposite directions: lowering the threshold typically raises recall at the expense of precision.',
       },
     ],
   },

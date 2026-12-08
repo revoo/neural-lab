@@ -15,11 +15,11 @@ export const questions: Question[] = [
       },
       {
         text: 'TPOT blows up to minutes because the GPU is busy, while TTFT stays under 50 ms.',
-        why: 'Queueing happens before a request starts generating, so it adds directly to TTFT. Serving one request at a time keeps TPOT untouched.',
+        why: 'Time spent waiting in the queue happens before the first token arrives, so TTFT cannot stay under 50 ms when 200 requests pile up — and TPOT only measures the pace between tokens once a request is actively running.',
       },
       {
         text: 'Both TTFT and TPOT blow up equally because throughput is capped.',
-        why: 'Throughput and TTFT suffer badly under serial execution, whereas TPOT only degrades when a single GPU iteration gets slower (for example from a huge batch or an unchunked prefill).',
+        why: 'TTFT and TPOT measure different parts of a request’s lifetime — queueing before generation starts does not slow down each individual decode step on the GPU in the same way.',
       },
     ],
   },
@@ -40,7 +40,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Continuous batching compresses the KV cache so weights do not need to be read from VRAM.',
-        why: 'Weights are still read once per step; batching helps by sharing that weight read across more live sequences instead of empty slots.',
+        why: 'Continuous batching doesn’t compress the KV cache or eliminate weight reads — the model still reads its weights from VRAM on every decode step.',
       },
     ],
   },
@@ -57,7 +57,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Because 64 tokens is smaller than the KV cache block size, causing page faults.',
-        why: 'Our block size is 16 tokens, so 64 tokens is four full blocks. The cliff is purely the roofline ridge point between compute-bound and memory-bound steps.',
+        why: 'With a 16-token block size, a 64-token chunk is four full blocks — it isn’t smaller than a block and doesn’t cause page faults.',
       },
       {
         text: 'Because chunked prefill recomputes the entire earlier prompt on every chunk.',
@@ -78,7 +78,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Because fixed 16-token blocks make the QKᵀ matrix multiply asymptotically faster than O(n).',
-        why: 'Attention still visits every cached key and value token; paging changes memory layout and concurrency, not the asymptotic complexity of attention.',
+        why: 'Attention still has to visit every cached key and value token — splitting the KV cache into 16-token blocks doesn’t change the O(n) cost of QKᵀ.',
       },
       {
         text: 'Because paging moves the KV cache onto the CPU so GPU VRAM only holds weights.',

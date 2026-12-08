@@ -19,7 +19,7 @@ export const questions: Question[] = [
       },
       {
         text: 'It changes the starting noise to look like the requested class.',
-        why: 'The starting noise is the same standard bell whatever you ask for. The label changes the guesses made along the way.',
+        why: 'The starting noise is always drawn from the same unconditioned standard bell, whatever you ask for.',
       },
     ],
   },
@@ -74,11 +74,11 @@ export const questions: Question[] = [
       },
       {
         text: 'They follow the label more accurately, with no downside.',
-        why: 'They were already on blue blobs at w = 1 (99.4%). Guidance can’t add accuracy that isn’t missing; it spends variety.',
+        why: 'With a perfect denoiser, samples at w = 1 were already landing on blue blobs 99.4% of the time — there is almost no label accuracy left to gain, and raising w to 5 isn’t free.',
       },
       {
         text: 'Nothing changes once samples are on the right class.',
-        why: 'The push acts at every noise level, including the high-noise steps where samples choose their blob, so it changes which blob they choose.',
+        why: 'Guidance doesn’t switch off just because a sample is heading towards “blue” — the extra push keeps acting across every noise level and still reshapes the blue samples.',
       },
     ],
   },
@@ -99,7 +99,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Because higher guidance makes generation faster.',
-        why: 'Each guided step costs two network evaluations, not fewer. Guidance can make few-step sampling acceptable, which is a different thing.',
+        why: 'Each guided step actually requires two network evaluations (conditional and unconditional) rather than one, so raising guidance doesn’t speed up generation.',
       },
     ],
   },
@@ -120,7 +120,7 @@ export const questions: Question[] = [
       },
       {
         text: 'It is subtracted from the prompt text before encoding.',
-        why: 'The two prompts are encoded separately and give two noise predictions; the arithmetic happens on the predictions.',
+        why: 'The negative prompt isn’t subtracted from the positive prompt text or its text embedding — the two prompts are encoded separately.',
       },
     ],
   },

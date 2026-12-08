@@ -57,11 +57,11 @@ export const questions: Question[] = [
       },
       {
         text: 'Model A, because its average probability (50%) is lower than Model B’s average probability (72%).',
-        why: 'Perplexity uses the geometric mean (average of logs), not the arithmetic mean. A single probability near zero pulls the geometric mean down dramatically.',
+        why: 'Perplexity isn’t computed from the arithmetic mean of raw probabilities, so comparing 50% against 72% doesn’t tell you which model has the higher perplexity.',
       },
       {
         text: 'They tie, because both assign high probability most of the time.',
-        why: 'The logarithmic penalty is asymmetric: being confident and wrong hurts far more than being confident and right helps.',
+        why: 'Assigning high probability on most steps isn’t enough to make two models tie — compute each model’s perplexity across all five steps and you’ll see they are far apart.',
       },
     ],
   },
@@ -96,7 +96,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Because the neural model memorised the held-out test sentence.',
-        why: 'The test sentences were never shown during training; the neural net generalised through shared embedding geometry.',
+        why: 'The held-out test sentences were never shown during training, so the neural model couldn’t have memorised them.',
       },
     ],
   },

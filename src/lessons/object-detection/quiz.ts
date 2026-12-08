@@ -33,7 +33,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Because IoU adds a flat penalty to boxes smaller than 32×32 pixels.',
-        why: 'The formula Intersection / Union is identical for every box size; the sensitivity is pure geometry.',
+        why: 'IoU has no size threshold or extra penalty — the exact same Intersection / Union formula is applied to every box.',
       },
       {
         text: 'Because small objects are always suppressed by NMS.',
@@ -54,11 +54,11 @@ export const questions: Question[] = [
       },
       {
         text: 'Hard NMS averages the two boxes into one giant pedestrian.',
-        why: 'Hard NMS never averages boxes; it keeps the top box unchanged and deletes overlapping ones.',
+        why: 'Hard NMS never merges or averages coordinates — surviving boxes keep their original predicted shapes.',
       },
       {
         text: 'Hard NMS ignores overlaps between detections of the same class.',
-        why: 'The opposite: standard NMS specifically suppresses overlapping boxes of the *same* class.',
+        why: 'Standard NMS runs independently per class — two detections of the same class (like two pedestrians) are compared directly against each other.',
       },
     ],
   },
@@ -75,11 +75,11 @@ export const questions: Question[] = [
       },
       {
         text: 'As a second True Positive, boosting recall above 100%.',
-        why: 'Recall can never exceed 100%; every ground-truth box can only be claimed once.',
+        why: 'Recall can never exceed 100% — a single real car cannot count as two separate True Positives.',
       },
       {
         text: 'It is ignored and excluded from precision and recall.',
-        why: 'Extra duplicate boxes actively penalise precision as False Positives.',
+        why: 'Duplicate predictions are not ignored by AP — every output box above the score threshold stays in the evaluation.',
       },
     ],
   },

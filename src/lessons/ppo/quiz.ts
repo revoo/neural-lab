@@ -15,11 +15,11 @@ export const questions: Question[] = [
       },
       {
         text: 'It clips the gradient’s length, like gradient clipping in supervised learning.',
-        why: 'PPO clips the probability ratio inside the objective, per sample, and only on one side. Gradient-norm clipping is a different (and complementary) trick.',
+        why: 'Gradient-norm clipping is a separate (and complementary) trick; PPO’s clip isn’t applied to the gradient vector’s length.',
       },
       {
         text: 'It clips the rewards to the range [−1, 1].',
-        why: 'Reward clipping was used in DQN on Atari; PPO’s clip is on π_new(a)/π_old(a), not on rewards.',
+        why: 'Reward clipping was a DQN-on-Atari trick; PPO doesn’t clip the rewards.',
       },
     ],
   },
@@ -31,7 +31,7 @@ export const questions: Question[] = [
     options: [
       {
         text: 'It switches off the gradient because r is outside [0.8, 1.2].',
-        why: 'Look at the min: with A > 0 and r = 0.5, r·A = 0.5A is smaller than 0.8A, so min picks the unclipped r·A. The gradient stays on to undo the mistake.',
+        why: 'Check both branches of the min: with A > 0 and r = 0.5, the clipped term is 0.8A while the unclipped term is 0.5A, so the flat clipped branch isn’t the smaller one.',
       },
       {
         text: 'It keeps the full unclipped gradient active so the update can pull the good action back up.',
@@ -40,7 +40,7 @@ export const questions: Question[] = [
       },
       {
         text: 'It reverses the sign of the advantage to keep r near 0.5.',
-        why: 'The sign of A never flips. PPO takes the more pessimistic of the unclipped and clipped values, which here is r·A itself.',
+        why: 'PPO never flips the sign of A — the min only compares r·A against clip(r, 1−ε, 1+ε)·A.',
       },
     ],
   },
@@ -75,7 +75,7 @@ export const questions: Question[] = [
       },
       {
         text: 'PPO takes a step smaller by a factor of ε = 0.2 on epoch 1.',
-        why: 'ε sets the fence width around r = 1, not a step-size multiplier. Inside [1 − ε, 1 + ε], the slope is unchanged.',
+        why: 'ε controls how far the probability ratio can drift before clipping engages — it isn’t a multiplier on the step size.',
       },
       {
         text: 'PPO skips epoch 1 and waits for a second batch before updating.',

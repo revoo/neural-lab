@@ -15,7 +15,7 @@ export const questions: Question[] = [
       },
       {
         text: 'A random training example, because it has to pick one.',
-        why: 'Squared error rewards the average, not a random pick: guessing one example is very wrong whenever the truth was another, and the average is the least wrong on average.',
+        why: 'A deterministic denoiser trained with squared error doesn’t roll dice — picking a single example produces huge squared error whenever the true clean point was elsewhere.',
       },
       {
         text: 'Nothing useful, but that’s fine: diffusion never uses the denoiser at high noise.',
@@ -57,7 +57,7 @@ export const questions: Question[] = [
       },
       {
         text: 'To make the numbers smaller so the network trains faster.',
-        why: 'The scaling is about where the process ends: a fixed standard bell, independent of the data.',
+        why: 'Training speed isn’t the reason: √ᾱ shrinks all the way towards zero over the schedule, which isn’t how you’d rescale inputs just to help an optimiser.',
       },
     ],
   },
@@ -78,7 +78,7 @@ export const questions: Question[] = [
       },
       {
         text: 'DDPM adds noise and DDIM removes it.',
-        why: 'Both run the reverse process, from noise to data. They differ only in how much fresh randomness each step injects.',
+        why: 'Both DDPM and DDIM run the reverse process from pure noise back to clean data — neither one is the forward noising step.',
       },
     ],
   },
@@ -99,7 +99,7 @@ export const questions: Question[] = [
       },
       {
         text: 'The learning rate is too high.',
-        why: 'Possible in general, but a loss above zero is expected even for a perfect denoiser.',
+        why: 'A learning rate that’s too high typically makes the loss oscillate wildly or diverge, rather than settling smoothly — a flat plateau well above zero isn’t automatically an optimisation failure.',
       },
     ],
   },
@@ -116,7 +116,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Fewer steps add less numerical error, so fewer is always better.',
-        why: 'One step gives pure blur and three can’t meet the brief at all. Few steps work only if they are in the right places.',
+        why: 'If fewer steps were always better, one step would beat four — yet one step gives pure blur, and three steps couldn’t meet the brief at all.',
       },
       {
         text: 'The 4-step plans used a better denoiser.',

@@ -19,7 +19,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Because “king” and “queen” always appear immediately adjacent to each other.',
-        why: 'Words do not even need to co-occur directly — sharing the *same* context words (“royal”, “crown”, “palace”) pulls them together via second-order co-occurrence.',
+        why: 'Two words don’t need to appear side by side to end up close in embedding space — in real text “king” and “queen” rarely sit immediately adjacent.',
       },
     ],
   },
@@ -40,7 +40,7 @@ export const questions: Question[] = [
       },
       {
         text: 'All vectors shrink to the zero vector [0, 0, …, 0].',
-        why: 'The zero vector gives σ(0) = 0.5 (loss = log 2 = 0.693), whereas pointing all vectors in the same large direction drives σ(u·v) → 1 (loss → 0)!',
+        why: 'Shrinking every vector to zero only gives σ(0) = 0.5 (loss = log 2 ≈ 0.693), nowhere near the minimum of the positive-only loss.',
       },
     ],
   },
@@ -73,7 +73,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Static embeddings cannot perform cosine similarity.',
-        why: 'Cosine similarity works great on static embeddings — the issue is polysemy (one word, multiple meanings).',
+        why: 'Cosine similarity works directly on static word vectors — it is the standard way to measure how close two Word2Vec embeddings are.',
       },
       {
         text: 'Static embeddings require labelled sentiment data to train.',

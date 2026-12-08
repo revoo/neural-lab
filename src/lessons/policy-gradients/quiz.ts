@@ -15,11 +15,11 @@ export const questions: Question[] = [
       },
       {
         text: 'Randomness is needed for exploration while learning; once learning is finished, the best policy is deterministic.',
-        why: 'That is true when the agent can see the full state, but here the best *final* policy is random: P(Right) = 0.586 beats every deterministic policy, forever.',
+        why: 'Even after learning is completely finished, every deterministic policy performs worse here than a randomised one — P(Right) = 0.586 beats both always-Left and always-Right forever.',
       },
       {
         text: 'Because the rewards are noisy.',
-        why: 'The corridor’s rewards are exactly −1 per step, with no noise at all. The randomness is needed because of what the agent can’t see, not because of noise.',
+        why: 'The corridor’s rewards are completely deterministic (−1 per step), with no noise at all.',
       },
     ],
   },
@@ -36,11 +36,11 @@ export const questions: Question[] = [
       },
       {
         text: 'Push them by (0, 0, +1): only the chosen action’s logit changes.',
-        why: 'Raising one logit alone would also raise its probability, but the true derivative of log softmax subtracts π from every entry, because all probabilities share one 100% budget.',
+        why: 'That is only the one-hot vector e_a on its own — it drops the “− π” term from the formula given in the prompt.',
       },
       {
         text: 'Push them by (0, 0, +0.3): proportional to the chosen action’s probability.',
-        why: 'The push on the chosen action is 1 − π(a), which is largest for actions the policy thought unlikely. Surprising successes get the biggest boost.',
+        why: 'Scaling the chosen action’s push by π(a) = 0.3 would boost already-likely actions more than surprising ones, which runs backwards from e_a − π.',
       },
     ],
   },
@@ -96,11 +96,11 @@ export const questions: Question[] = [
       },
       {
         text: 'Actor-critic uses a larger step size, so it simply moves faster.',
-        why: 'Each method was given its own best step size from the same grid. Actor-critic’s best α is larger *because* its signal is less noisy and can tolerate it.',
+        why: 'Each method was tuned over the exact same step-size grid, so actor-critic wasn’t given an unfair step-size advantage.',
       },
       {
         text: 'Actor-critic is unbiased while REINFORCE is biased.',
-        why: 'It’s the other way round: REINFORCE (with or without a baseline) is unbiased; actor-critic’s bootstrapped target is biased while the critic is wrong. It wins on variance.',
+        why: 'It’s the other way round: REINFORCE (with or without a baseline) is unbiased, whereas actor-critic’s bootstrapped target is biased whenever the critic is imperfect.',
       },
     ],
   },

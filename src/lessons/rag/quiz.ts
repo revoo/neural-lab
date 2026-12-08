@@ -15,11 +15,11 @@ export const questions: Question[] = [
       },
       {
         text: 'Fine-tuning can’t teach a model new facts at all.',
-        why: 'It can teach some, but unreliably and expensively; RAG is simply the cheaper, fresher, more checkable option for looking things up.',
+        why: 'Fine-tuning *can* absorb new facts into weights — it just tends to do so unreliably and at much higher effort.',
       },
       {
         text: 'RAG makes the model itself smarter.',
-        why: 'The model is unchanged. RAG changes what it is given to read.',
+        why: 'RAG leaves the model’s weights completely untouched — it doesn’t increase the model’s underlying intelligence.',
       },
     ],
   },
@@ -40,7 +40,7 @@ export const questions: Question[] = [
       },
       {
         text: 'The questions were mislabelled.',
-        why: 'The labels are right. The failures come from how each method turns text into vectors.',
+        why: 'The ground-truth labels are right — each question really does have a clear answer in the documents.',
       },
     ],
   },
@@ -78,7 +78,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Embedding models can’t handle more than one sentence.',
-        why: 'They handle hundreds of tokens. The limit that matters is the cost of the prompt.',
+        why: 'Modern embedding models comfortably encode hundreds of tokens at once, far more than a single sentence.',
       },
     ],
   },
@@ -95,11 +95,11 @@ export const questions: Question[] = [
       },
       {
         text: 'Whether the model is large enough.',
-        why: 'A bigger model reads better, but can’t read a passage that isn’t there.',
+        why: 'A larger model won’t fix an upstream failure in the RAG pipeline, so model size isn’t the first thing to inspect.',
       },
       {
         text: 'Nothing: RAG prevents hallucination, so the documents must be wrong.',
-        why: 'RAG only helps when retrieval succeeds. When it misses, the model is back to guessing, possibly from an irrelevant passage.',
+        why: 'RAG reduces hallucination, but it doesn’t eliminate it — a bot can still fabricate or misstate an answer even when the underlying documents are accurate.',
       },
     ],
   },
@@ -120,7 +120,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Because 34 is an odd number.',
-        why: 'The problem is small samples and selection, not parity.',
+        why: 'First, 34 is even — and whether a dataset size is odd or even has nothing to do with evaluation optimism.',
       },
     ],
   },

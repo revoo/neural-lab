@@ -27,7 +27,7 @@ export const questions: Question[] = [
       { text: '$[4, 3]$', correct: true, why: '$\\partial f/\\partial x = 2x = 4$ and $\\partial f/\\partial y = 3$. Stack them in order: $\\nabla f = [4, 3]$.' },
       { text: '$[2, 5]$', why: 'That’s the *point*, not the gradient. The gradient is made of the partial derivatives evaluated at the point.' },
       { text: '$19$', why: 'That’s the function’s *value* there ($4 + 15$). The gradient is a vector of slopes, one per input.' },
-      { text: '$[4, 15]$', why: 'The derivative of $3y$ with respect to $y$ is $3$, not $3y$ — the slope of a straight line doesn’t depend on where you are.' },
+      { text: '$[4, 15]$', why: 'The second entry plugged $y = 5$ into $3y$ instead of differentiating it — a straight line’s slope doesn’t grow with $y$.' },
     ],
   },
   {
@@ -38,7 +38,7 @@ export const questions: Question[] = [
     options: [
       { text: '$[w_1, w_2] \\leftarrow [w_1, w_2] - \\eta\\,[3, -1]$', correct: true, why: 'The gradient points uphill; its negative points downhill. So $w_1$ decreases and $w_2$ increases — exactly opposite to the signs of the partial derivatives.' },
       { text: '$[w_1, w_2] \\leftarrow [w_1, w_2] + \\eta\\,[3, -1]$', why: 'Adding the gradient walks *uphill* and increases the loss. That’s gradient *ascent*, which is what you’d want if maximising.' },
-      { text: 'Decrease both weights.', why: 'The partial derivative for $w_2$ is negative, meaning the loss falls as $w_2$ *increases*. Each weight moves against the sign of its own partial derivative.' },
+      { text: 'Decrease both weights.', why: 'The partial derivative for $w_2$ is negative, so decreasing $w_2$ actually *raises* the loss rather than lowering it.' },
     ],
   },
   {
@@ -49,7 +49,7 @@ export const questions: Question[] = [
     options: [
       { text: 'It’s perpendicular to the contour, pointing towards higher values.', correct: true, why: 'Moving *along* a contour doesn’t change the value at all — that’s what a contour is. The direction of fastest change must therefore be at right angles to it.' },
       { text: 'It runs along the contour.', why: 'Along a contour the value is constant, so that’s the direction of *zero* change — the opposite of steepest.' },
-      { text: 'It always points towards the origin.', why: 'Only for special functions like the round bowl. In the “two hills” landscape, gradients point towards whichever peak is uphill from you.' },
+      { text: 'It always points towards the origin.', why: 'Only for special surfaces centred on $(0, 0)$ — move the hill somewhere else and the gradient moves with the surface rather than pointing at the origin.' },
     ],
   },
   {

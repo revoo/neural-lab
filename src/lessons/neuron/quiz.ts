@@ -27,7 +27,7 @@ export const questions: Question[] = [
     options: [
       { text: 'It slides parallel to itself, without rotating.', correct: true, why: 'The weights set the boundary’s *direction* (it’s always perpendicular to $\\mathbf{w}$). The bias only changes the threshold, i.e. *how far* along $\\mathbf{w}$ the line sits. Raising $b$ makes it easier to reach $z > 0$, so the line moves back against $\\mathbf{w}$ and the class-1 region grows.' },
       { text: 'It rotates around the origin.', why: 'Rotation comes from changing the *direction* of $\\mathbf{w}$. The bias never changes the boundary’s orientation.' },
-      { text: 'It gets sharper (more confident).', why: 'Sharpness comes from scaling the weights (and bias) up together. Changing $b$ alone just moves the line.' },
+      { text: 'It gets sharper (more confident).', why: 'Sharpness comes from scaling the weights (and bias) up together, not from changing $b$ on its own.' },
       { text: 'Nothing — the bias only affects the output value, not the boundary.', why: 'The boundary is defined as where $z = 0$, and $b$ is part of $z$. Try the bias slider in the boundary lab.' },
     ],
   },
@@ -39,7 +39,7 @@ export const questions: Question[] = [
     options: [
       { text: 'The boundary stays exactly where it is, but the output switches from 0 to 1 much more abruptly across it.', correct: true, why: 'The boundary is where $\\mathbf{w}\\cdot\\mathbf{x} + b = 0$, and multiplying an equation that equals zero by 10 still gives zero. But away from the line, $z$ is now 10× larger, so the sigmoid saturates almost immediately: the neuron becomes far more confident. This is also why training keeps growing the weights on separable data.' },
       { text: 'The boundary moves 10× further from the origin.', why: 'Check a point on the old boundary: $1\\cdot1 + 2\\cdot1 - 3 = 0$. With everything ×10: $10 + 20 - 30 = 0$. Still on the boundary.' },
-      { text: 'Nothing at all changes.', why: 'The *line* doesn’t change, but the outputs do: $\\sigma(10z)$ is much steeper than $\\sigma(z)$.' },
+      { text: 'Nothing at all changes.', why: 'Pick a point off the boundary where $z = 1$: after scaling, $z$ becomes $10$, and $\\sigma(10) \\neq \\sigma(1)$, so the neuron’s outputs definitely change.' },
     ],
   },
   {

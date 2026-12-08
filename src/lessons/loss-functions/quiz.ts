@@ -8,7 +8,7 @@ export const questions: Question[] = [
     prompt: 'A model must predict the same number for every example. Which number minimises the **mean absolute error**?',
     options: [
       { text: 'The median of the targets.', correct: true, why: 'Each point pulls with the same strength (the slope of |error| is ±1), so the balance point has as many targets above as below: the median.' },
-      { text: 'The mean of the targets.', why: 'That’s the answer for *squared* error, whose pulls grow with distance. With absolute error, distance doesn’t matter — only which side each point is on.' },
+      { text: 'The mean of the targets.', why: 'That’s the answer for *squared* error, where extreme targets pull disproportionately harder than nearby ones.' },
       { text: 'The most common target.', why: 'That would minimise the *number* of wrong predictions, a different loss again.' },
       { text: 'Halfway between the smallest and largest target.', why: 'That minimises the *worst* error, not the average one.' },
     ],
@@ -46,7 +46,7 @@ export const questions: Question[] = [
     prompt: 'A sigmoid classifier is confidently wrong (it gives the true class 0.2%). Why does training with squared error on the probability barely fix it?',
     options: [
       { text: 'The sigmoid is almost flat there, and by the chain rule that flatness multiplies squared error’s slope, so the push is tiny.', correct: true, why: 'The push on the score is (loss slope w.r.t. p) × (sigmoid slope). Far from zero, the sigmoid slope is nearly 0. Cross-entropy’s slope w.r.t. p is −1/p, which cancels that flatness exactly, leaving p − y.' },
-      { text: 'Squared error doesn’t notice the mistake: its value is small.', why: 'Its value is close to 1, its maximum — it certainly “notices”. The problem is its *slope*, which is what gradient descent follows.' },
+      { text: 'Squared error doesn’t notice the mistake: its value is small.', why: 'When the true class gets 0.2%, squared error is (1 − 0.002)² ≈ 0.996 — nearly its maximum of 1, so the loss value is definitely not small.' },
       { text: 'The learning rate is too small.', why: 'A bigger step helps both losses equally in proportion; cross-entropy’s push is still hundreds of times larger in this region.' },
     ],
   },
@@ -74,7 +74,7 @@ export const questions: Question[] = [
     options: [
       { text: 'Combining softmax and the logarithm in one step can be computed stably; taking the log of an already-rounded probability can give −∞.', correct: true, why: 'For a very wrong model, the probability of the truth can round to exactly 0 in floating point, and ln 0 is −∞. Working from the scores avoids ever forming that tiny number.' },
       { text: 'Because probabilities aren’t needed for cross-entropy.', why: 'Cross-entropy is all about the probability of the truth — the library just computes it internally, from the scores.' },
-      { text: 'It’s faster, but the results are identical.', why: 'Mathematically identical, yes — numerically, no. The fused version avoids overflow and underflow.' },
+      { text: 'It’s faster, but the results are identical.', why: 'Mathematically the two expressions are identical, but in floating-point arithmetic they do not always give the same results.' },
     ],
   },
   {
@@ -84,8 +84,8 @@ export const questions: Question[] = [
     prompt: 'Why don’t we train classifiers by directly maximising accuracy?',
     options: [
       { text: 'Accuracy only changes when a prediction crosses the threshold, so small weight changes almost never change it: its slope is zero almost everywhere.', correct: true, why: 'Gradient descent needs a slope to follow. Accuracy is a staircase; cross-entropy is a smooth ramp that keeps improving as the model becomes more confidently right.' },
-      { text: 'Accuracy is too expensive to compute.', why: 'It’s cheap — it’s counting. The problem is that it gives no gradient.' },
-      { text: 'High accuracy causes overfitting.', why: 'That’s a separate issue. The reason here is that accuracy has no useful slope.' },
+      { text: 'Accuracy is too expensive to compute.', why: 'Accuracy is cheap to compute — it’s just counting how many predictions are right — so computational cost isn’t the obstacle.' },
+      { text: 'High accuracy causes overfitting.', why: 'Overfitting is a separate issue — we do want classifiers to reach high accuracy, so wanting high accuracy isn’t the reason we avoid using it as the training loss.' },
     ],
   },
 ];

@@ -15,7 +15,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Because transformers always have 6 layers.',
-        why: 'The factor of 6 comes from forward + backward matrix multiplication cost per parameter, regardless of how many layers the model has.',
+        why: 'Dense transformers can have any number of layers — 2, 12, 80 or more — and the 6 N D rule holds across all of them.',
       },
       {
         text: 'Because Adam stores 6 bytes per parameter.',
@@ -36,11 +36,11 @@ export const questions: Question[] = [
       },
       {
         text: 'Smaller models always beat larger models regardless of how much data you have.',
-        why: 'A 70B model beats a 280B model only when the 280B model is starved of training tokens. Give both 20 tokens/param (requiring 16× more compute for 280B) and the larger model wins.',
+        why: 'Larger models still beat smaller ones when given enough data and compute — Chinchilla’s comparison held training compute fixed rather than claiming small models always win.',
       },
       {
         text: 'DeepMind used a completely different architecture than the transformer.',
-        why: 'Chinchilla was a standard dense transformer — almost identical in architecture to Gopher. The entire gain came from reallocating compute from parameters to tokens.',
+        why: 'Chinchilla was a standard dense transformer, almost identical in architecture to Gopher.',
       },
     ],
   },
@@ -57,11 +57,11 @@ export const questions: Question[] = [
       },
       {
         text: 'Because Chinchilla scaling laws stop working below 10B parameters.',
-        why: 'Chinchilla was fitted across models from 70M to 16B parameters (down to 44M on its IsoFLOP curves); the shift is about minimising inference cost, not a failure of the loss law.',
+        why: 'Chinchilla was fitted across models from 70M to 16B parameters (and down to 44M on its IsoFLOP curves), so 8B sits squarely inside its range.',
       },
       {
         text: 'Because training on more tokens costs zero extra FLOPs.',
-        why: 'Training 8B on 15T tokens still costs 6 × 8B × 15T = 7.2 × 10²³ FLOPs — more training compute than Chinchilla 70B! You pay up front to save far more at serving time.',
+        why: 'Training 8B on 15T tokens still costs 6 × 8B × 15T = 7.2 × 10²³ FLOPs — more training compute than Chinchilla 70B.',
       },
     ],
   },
@@ -94,7 +94,7 @@ export const questions: Question[] = [
       },
       {
         text: 'The minimum loss caused by floating-point rounding errors.',
-        why: 'Floating-point noise is tiny compared to the inherent entropy of human language (~1.7–1.8 nats per token).',
+        why: 'Floating-point rounding error is orders of magnitude smaller than E (~1.7–1.8 nats per token), so numerical precision isn’t what sets that floor.',
       },
       {
         text: 'The learning rate used during training.',

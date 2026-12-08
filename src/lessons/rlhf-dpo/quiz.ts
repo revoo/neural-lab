@@ -19,7 +19,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Both proxy reward and true human helpfulness monotonically improve together.',
-        why: 'Goodhart’s Law: any imperfect learned proxy reward eventually diverges from true human quality under extreme optimisation.',
+        why: 'The learned reward model is only an imperfect approximation of human preference, so maximising it without restraint does not guarantee that true helpfulness keeps climbing.',
       },
     ],
   },
@@ -40,7 +40,7 @@ export const questions: Question[] = [
       },
       {
         text: 'By removing the reference policy π_ref altogether.',
-        why: 'DPO still keeps the frozen reference policy π_ref inside the log-ratio ln(π_θ / π_ref) to enforce the implicit KL leash.',
+        why: 'DPO does not drop π_ref — it still relies on the frozen reference policy to keep the updated model from drifting too far.',
       },
     ],
   },
@@ -74,7 +74,7 @@ export const questions: Question[] = [
       },
       {
         text: 'DPO always forces the chosen reply’s probability to exactly 1.0.',
-        why: 'The KL term β keeps π_θ anchored to π_ref, and the objective depends only on the relative margin between winner and loser.',
+        why: 'The KL regularisation keeps π_θ anchored near π_ref, and nothing in the DPO loss requires pushing π(y_w) all the way to 1.0.',
       },
       {
         text: 'DPO ignores the β parameter whenever the margin is negative.',

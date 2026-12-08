@@ -19,7 +19,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Because cosine similarity is undefined for one-hot vectors.',
-        why: 'Every one-hot vector has length 1, so cosine similarity is well-defined and equals exactly 0 for every distinct pair.',
+        why: 'Cosine similarity is only undefined for the all-zero vector; every one-hot vector has length 1, so its cosine similarity with any other vector is well-defined.',
       },
     ],
   },
@@ -36,11 +36,11 @@ export const questions: Question[] = [
       },
       {
         text: 'It uses 50,000× more RAM than one-hot encoding.',
-        why: 'Scalar IDs use almost zero memory; the problem is geometric nonsense, not memory.',
+        why: 'A single integer uses far less memory than a 50,000-element vector — memory isn’t the drawback here.',
       },
       {
         text: 'It makes all words orthogonal to each other.',
-        why: 'Scalar IDs live on a single 1D number line — the exact opposite of orthogonality.',
+        why: 'Orthogonality requires at least two dimensions and a zero dot product; representing each token by a single scalar doesn’t make distinct tokens perpendicular.',
       },
     ],
   },
@@ -57,11 +57,11 @@ export const questions: Question[] = [
       },
       {
         text: 'It hashes the string with SHA-256 on every forward pass.',
-        why: 'nn.Embedding is literally a learnable V×d floating-point table indexed by integer token ID.',
+        why: 'nn.Embedding never sees raw strings or runs cryptographic hashes — it takes integer token IDs and uses a learnable V×d weight matrix.',
       },
       {
         text: 'It performs a full dense matrix multiply on GPU because lookup is non-differentiable.',
-        why: 'Table lookup IS differentiable: the backward pass simply routes the gradient straight back to row E[i] (sparse gradient update)!',
+        why: 'The premise is false: reading a subset of entries from a weight matrix IS differentiable, so PyTorch doesn’t need a full dense matrix multiply to backpropagate.',
       },
     ],
   },

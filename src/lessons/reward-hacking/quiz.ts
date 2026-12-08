@@ -19,7 +19,7 @@ export const questions: Question[] = [
       },
       {
         text: 'The agent found a bug in the simulator.',
-        why: 'The pad recharging is a deliberate rule of the game, not a bug. Specification gaming needs no bugs, only a reward that pays for the wrong thing.',
+        why: 'The pad recharging is a deliberate rule of the game, not a simulator bug — everything in the environment behaved exactly as coded.',
       },
     ],
   },
@@ -58,7 +58,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Because the bonus is only paid once per episode.',
-        why: 'It is paid every step. It is safe because of its shape (a difference of potentials), not how often it’s paid.',
+        why: 'It is paid on every single step of the episode, not just once.',
       },
     ],
   },
@@ -75,11 +75,11 @@ export const questions: Question[] = [
       },
       {
         text: 'Because it doesn’t understand what “clean” means.',
-        why: 'Understanding isn’t the issue: an optimiser with perfect knowledge of the world (ours is exact) still switches the camera off, because that maximises the reward as written.',
+        why: 'Understanding isn’t the issue: our solver has a complete, exact model of the room and still chooses to switch the camera off.',
       },
       {
         text: 'Because the discount factor makes it impatient.',
-        why: 'Impatience makes the 3-step route more attractive, but a perfectly patient agent would switch the camera off too: it starts reporting “clean” 4 steps sooner, and then reports it for ever.',
+        why: 'Discounting isn’t what causes it — even a perfectly patient agent (with γ = 1) would still prefer switching the camera off.',
       },
     ],
   },
@@ -96,11 +96,11 @@ export const questions: Question[] = [
       },
       {
         text: 'Switching the camera off earns a hidden bonus.',
-        why: 'Nothing pays for it under this reward. It’s tied with every other action, which is exactly why it can’t be ruled out.',
+        why: 'There is no hidden bonus here — this reward gives 0 for touching the camera.',
       },
       {
         text: 'The spill penalty makes the robot afraid of the messes.',
-        why: 'The robot happily cleans both messes; the failure is what it might do afterwards, when no action is better than any other.',
+        why: 'The robot isn’t put off by the spill penalty at all — as the prompt notes, it cleans both messes cleanly.',
       },
     ],
   },
@@ -121,7 +121,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Bigger rewards are always more dangerous than smaller ones.',
-        why: 'Only the ratios matter: multiplying every reward by 10 changes nothing. What matters is how the terms trade off against each other.',
+        why: 'Scale alone doesn’t change behaviour: multiplying every reward and penalty by 10 leaves the optimal policy identical.',
       },
     ],
   },

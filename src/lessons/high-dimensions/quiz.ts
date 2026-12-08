@@ -35,7 +35,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Because most of their entries are zero.',
-        why: 'Every entry here is a non-zero random number. The near-perpendicularity comes from cancellation, not emptiness.',
+        why: 'Every entry here is a non-zero random number — random high-dimensional vectors aren’t sparse, yet they are still nearly perpendicular.',
       },
     ],
   },
@@ -56,7 +56,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Cosine similarity is meaningless in high dimensions.',
-        why: 'It stays very meaningful; it just has a different scale. What breaks down is the gap between nearest and farthest for *uniformly random* data.',
+        why: 'Cosine similarity still measures alignment accurately in high dimensions; what breaks down is the distance gap for *uniformly random* data, not cosine similarity itself.',
       },
     ],
   },
@@ -73,11 +73,11 @@ export const questions: Question[] = [
       },
       {
         text: 'Because vector databases use cosine similarity instead of distance, which doesn’t concentrate.',
-        why: 'For random directions cosine concentrates too (around 0). The rescue comes from structure in the data, not from the choice of measure.',
+        why: 'For uniformly random directions, cosine similarity concentrates just as tightly (around 0), so switching from Euclidean distance to cosine does not remove the concentration effect.',
       },
       {
         text: 'It doesn’t; nearest-neighbour search on embeddings is essentially random.',
-        why: 'Retrieval with embeddings works very well in practice, because the data has structure.',
+        why: 'Nearest-neighbour retrieval on real embeddings works reliably in practice — the 12% gap only applies to uniformly random points.',
       },
     ],
   },
@@ -94,7 +94,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Nothing: 16 vectors in 6 dimensions must be linearly dependent, so they carry no more information than 6.',
-        why: 'They are linearly dependent, but if features are rarely active at the same time, nearly perpendicular directions can still be told apart with little interference.',
+        why: 'Linear dependence only stops all 16 directions from being active and decoded independently at the exact same time; it doesn’t mean those extra directions carry no extra information.',
       },
       {
         text: 'That ±1 vectors are special; real vectors can’t do this.',
@@ -115,11 +115,11 @@ export const questions: Question[] = [
       },
       {
         text: 'Because most of the volume lies near the surface.',
-        why: 'True, but unrelated: the √d scaling is about the spread of a sum of d independent terms.',
+        why: 'That’s a real fact about high-dimensional balls, but volume near the surface doesn’t explain how dot products of random vectors scale with d.',
       },
       {
         text: 'To make the vectors unit length.',
-        why: 'Unit length would mean dividing each vector by its own norm. Dividing by √d rescales the score’s typical size without normalising anything.',
+        why: 'Making the vectors unit length would mean dividing each vector by its own norm, not dividing their dot product by a fixed √d.',
       },
     ],
   },

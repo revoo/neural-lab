@@ -15,11 +15,11 @@ export const questions: Question[] = [
       },
       {
         text: 'The transformer architecture was invented specifically in November 2022.',
-        why: 'The transformer was introduced five years earlier, in 2017 (“Attention Is All You Need”).',
+        why: 'The transformer architecture was already years old by November 2022 — it wasn’t invented for ChatGPT.',
       },
       {
         text: 'Predicting the next symbol of English text was tried for the first time in 2020.',
-        why: 'Claude Shannon analysed prediction and entropy of printed English back in 1951.',
+        why: 'Statistical next-symbol prediction of English text goes back decades before 2020 — it was already studied in early information theory.',
       },
     ],
   },
@@ -36,11 +36,11 @@ export const questions: Question[] = [
       },
       {
         text: 'Physics (for the invention of CUDA) and Literature (for ChatGPT).',
-        why: 'The 2024 Nobel Prize in Physics honoured Hopfield and Hinton for artificial neural networks, and the Chemistry prize honoured Baker, Hassabis and Jumper for protein design and structure prediction.',
+        why: 'Neither CUDA nor ChatGPT won a 2024 Nobel Prize — and Literature wasn’t one of the two prizes recognising neural-network research.',
       },
       {
         text: 'Economics (for ImageNet) and Medicine (for backpropagation).',
-        why: 'The two 2024 AI-linked Nobel Prizes were in Physics and Chemistry.',
+        why: 'Neither the Economics prize nor the Medicine prize went to ImageNet or backpropagation in 2024.',
       },
     ],
   },

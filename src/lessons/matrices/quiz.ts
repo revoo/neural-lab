@@ -10,8 +10,8 @@ export const questions: Question[] = [
     prompt: 'For the matrix $M = \\begin{bmatrix} 3 & -1 \\\\ 2 & 4 \\end{bmatrix}$, where does the basis vector $\\hat{\\imath} = [1, 0]$ land?',
     options: [
       { text: '$[3, 2]$', correct: true, why: 'The first column of a matrix is exactly where $\\hat{\\imath}$ lands. Check: $M[1,0] = [3\\times1 + (-1)\\times0,\\; 2\\times1 + 4\\times0] = [3, 2]$.' },
-      { text: '$[3, -1]$', why: 'That’s the first **row**. A common slip! Rows are the “judges” (each output is a row dotted with the input); **columns** record where the basis vectors land.' },
-      { text: '$[-1, 4]$', why: 'That’s the second column — where $\\hat{\\jmath} = [0, 1]$ lands.' },
+      { text: '$[3, -1]$', why: 'That’s the first **row** of $M$ — try multiplying $M$ by $[1, 0]$ to see what actually comes out.' },
+      { text: '$[-1, 4]$', why: 'That’s where $\\hat{\\jmath} = [0, 1]$ lands, not $\\hat{\\imath} = [1, 0]$.' },
       { text: '$[1, 0]$ — basis vectors never move', why: 'Basis vectors move just like every other vector. In fact, the whole point is that tracking where *they* move tells you where *everything* moves.' },
     ],
   },

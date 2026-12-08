@@ -19,7 +19,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Replacing backpropagation with random search over weights.',
-        why: 'AlexNet was trained with backpropagation and gradient descent across 60 million parameters over five to six days on two GTX 580 GPUs.',
+        why: 'AlexNet did not abandon backpropagation — it was trained end-to-end with backpropagation and gradient descent across all 60 million parameters.',
       },
     ],
   },
@@ -40,7 +40,7 @@ export const questions: Question[] = [
       },
       {
         text: 'It solved ImageNet with 0% error on the first try.',
-        why: 'AlexNet reached 15.3% top-5 error — dramatic for 2012, though later deeper networks such as ResNets pushed that much lower (3.57% by 2015).',
+        why: 'It was far from 0% error — it still made plenty of mistakes on the 1,000-class benchmark, and later deeper networks such as ResNets pushed the error much lower.',
       },
     ],
   },

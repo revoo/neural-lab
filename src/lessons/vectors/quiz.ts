@@ -42,9 +42,9 @@ export const questions: Question[] = [
     prompt: 'You multiply a vector by $-0.5$. What happens to its arrow?',
     options: [
       { text: 'It points the opposite way and becomes half as long.', correct: true, why: 'Every entry is multiplied by −0.5. The negative sign flips the direction; the 0.5 halves the length.' },
-      { text: 'It points the same way and becomes half as long.', why: 'That would be multiplying by +0.5. The minus sign flips every entry’s sign, which reverses the arrow.' },
+      { text: 'It points the same way and becomes half as long.', why: 'That would be multiplying by +0.5 — it ignores the minus sign.' },
       { text: 'It rotates by 90 degrees.', why: 'Scaling never moves a vector off its line through the origin. To rotate, you need a matrix — that’s two lessons from now.' },
-      { text: 'It becomes shorter by 0.5 units.', why: 'Scaling multiplies the length; it doesn’t subtract from it. A vector of length 10 becomes length 5, not 9.5.' },
+      { text: 'It becomes shorter by 0.5 units.', why: 'Scaling multiplies a vector’s length rather than subtracting from it — a vector of length 10 doesn’t shrink to 9.5.' },
     ],
   },
   {
@@ -74,7 +74,7 @@ export const questions: Question[] = [
     prompt: 'Which loop computes $\\sum_{i=1}^{n} v_i^2$ for a Python list `v` of length n?',
     options: [
       { text: '`s = 0; for x in v: s += x * x`', correct: true, why: 'Σ means “add up a term for every value of the index”. Here the term is $v_i^2$, so the loop squares each entry and accumulates.' },
-      { text: '`s = 0; for x in v: s += x; s = s * s`', why: 'That computes $(\\sum v_i)^2$ — the square of the sum, not the sum of the squares. The square sits *inside* the Σ, so it applies to each term before adding.' },
+      { text: '`s = 0; for x in v: s += x; s = s * s`', why: 'That computes $(\\sum v_i)^2$ — the square of the sum, because the squaring happens once after the loop finishes.' },
       { text: '`s = 1; for x in v: s *= x * x`', why: 'That’s a product of squares. The capital-pi symbol Π means product; capital-sigma Σ means sum.' },
     ],
   },

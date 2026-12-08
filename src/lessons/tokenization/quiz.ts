@@ -15,7 +15,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Neural networks cannot embed single characters into vectors.',
-        why: 'Character-level transformers work fine mathematically — a 256-row embedding table is tiny. The trouble is sequence length: four times as many tokens means sixteen times as many attention pairs.',
+        why: 'Character-level transformers work fine mathematically — a 256-row embedding table is tiny and straightforward to train.',
       },
       {
         text: 'Subword tokens guarantee that every English word maps to its exact dictionary root.',
@@ -36,7 +36,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Attention layers cannot compare tokens that contain the same letter.',
-        why: 'Attention compares any two token vectors; the bottleneck happens earlier, when text is chopped into integer IDs before the transformer ever sees it.',
+        why: 'Attention has no restriction against comparing similar tokens — it scores every pair of token vectors in the context.',
       },
       {
         text: 'The causal mask prevents the model from seeing the end of the word.',
@@ -97,7 +97,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Because corpus-only bits (tokens × log₂ V) started rising after 28 merges.',
-        why: 'Corpus-only bits fell monotonically all the way from 2,368 at 0 merges to 1,143 at 66. The sweet spot appears only when you also pay for the vocabulary / merge table.',
+        why: 'Corpus-only bits fell steadily all the way from 2,368 at 0 merges to 1,143 at 66 — they never turned upward.',
       },
     ],
   },

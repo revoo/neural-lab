@@ -15,11 +15,11 @@ export const questions: Question[] = [
       },
       {
         text: 'Because running both on the same questions doubles the sample size to 200.',
-        why: 'The sample size is still 100 questions; the gain comes from cancelling question-difficulty variance, not from having more items.',
+        why: 'Evaluating two models on the same 100 questions doesn’t create 200 independent items — the sample size is still 100.',
       },
       {
         text: 'Because McNemar’s test ignores false positives.',
-        why: 'McNemar’s exact test controls the false-positive rate rigorously under the fair-coin null on disagreements.',
+        why: 'McNemar’s exact test doesn’t ignore false positives — it strictly controls the false-positive rate under the null hypothesis that neither model is better.',
       },
     ],
   },
@@ -40,7 +40,7 @@ export const questions: Question[] = [
       },
       {
         text: 'It will drop to 50%, because overfitting reverses every answer.',
-        why: 'Selection bias reverts the score toward its true accuracy (80%), not to chance.',
+        why: 'Selecting the luckiest prompt doesn’t break the model or reverse its answers — on fresh questions it won’t suddenly collapse to random guessing.',
       },
     ],
   },
@@ -74,7 +74,7 @@ export const questions: Question[] = [
       },
       {
         text: 'It forces the judge to become 100% accurate on every example.',
-        why: 'Swapping cancels systematic position bias, not genuine judge errors — a judge that misunderstands the question can still be consistently wrong in both orders.',
+        why: 'Showing both orderings doesn’t make the judge smarter or fix misunderstandings — a judge that gets a question wrong can still get it wrong in both orders.',
       },
       {
         text: 'It halves the number of API calls needed.',
@@ -95,7 +95,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Because LLM judges cannot be used in paired evaluations.',
-        why: 'You can pair items with an LLM judge, and Brief 1’s optimum actually used Paired + Fast LLM judge — noisy grading just weakens the pairing benefit by adding fake disagreements.',
+        why: 'You can pair items with an LLM judge just fine — in fact, Brief 1’s winning configuration used a paired LLM judge.',
       },
       {
         text: 'Because α = 0.02 is impossible to satisfy with an LLM judge.',

@@ -19,7 +19,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Euclidean distance reverses the ranking of Cosine similarity.',
-        why: 'Larger cosine gives *smaller* L2 distance — so maximising cosine and minimising L2 pick the exact same nearest neighbours.',
+        why: 'Distance and similarity point in opposite numerical directions (closer means *smaller* L2 distance and *larger* cosine), which is not a reversed ranking.',
       },
     ],
   },
@@ -36,7 +36,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Because k-Means deleted those 4 vectors during indexing.',
-        why: 'Every vector is stored intact in one bucket; `nprobe = 1` simply chose not to open the neighbouring bucket.',
+        why: 'k-Means never deletes vectors — every database vector is assigned to a bucket and stays stored in the index.',
       },
       {
         text: 'Because IVF uses random hyperplanes instead of centroids.',

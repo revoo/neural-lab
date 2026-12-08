@@ -15,11 +15,11 @@ export const questions: Question[] = [
       },
       {
         text: 'Using ReLU instead of tanh inside every gate.',
-        why: 'LSTM gates use sigmoid (to output numbers in [0, 1]) and tanh for the candidate cell; the breakthrough is the additive cell-state update, not ReLU.',
+        why: 'LSTMs don’t use ReLU inside their gates — the gates use sigmoid (to output values in [0, 1]) and the candidate update still uses tanh.',
       },
       {
         text: 'Having 4× as many parameters makes every gradient 4× larger.',
-        why: 'Extra weights alone do not prevent exponential decay; in fact an LSTM initialised with b_f = 0 (f_t = 0.5) STILL vanishes to 0.5²⁴ ≈ 6×10⁻⁸!',
+        why: 'More parameters don’t automatically scale gradients up or prevent exponential decay — an LSTM with poorly initialised gates can still suffer vanishing gradients despite having 4× the weights.',
       },
     ],
   },
@@ -36,7 +36,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Because sigmoid(0) is undefined and produces NaNs.',
-        why: 'sigmoid(0) = 0.5 is completely well-defined; the issue is exponential decay 0.5^T across T steps.',
+        why: 'sigmoid(0) is completely well-defined (it equals 0.5) and never produces NaNs.',
       },
       {
         text: 'It cuts the LSTM parameter count by 25%.',
@@ -78,7 +78,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Forget gate f_t ≈ 0, Input gate i_t ≈ 1, Output gate o_t ≈ 1.',
-        why: 'f_t ≈ 0 immediately wipes out c_{t−1} and i_t ≈ 1 overwrites the cell with the distractors!',
+        why: 'f_t ≈ 0 immediately wipes out the stored memory c_{t−1}, and o_t ≈ 1 exposes the cell state to downstream layers instead of hiding it.',
       },
       {
         text: 'Forget gate f_t ≈ 1, Input gate i_t ≈ 1, Output gate o_t ≈ 0.',

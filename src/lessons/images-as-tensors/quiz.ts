@@ -19,7 +19,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Because camera sensors only record green light.',
-        why: 'Cameras do often use twice as many green photosites in a Bayer filter *because* of human vision, but they still record red and blue.',
+        why: 'Camera sensors record red, green and blue light — even though Bayer filters often pack twice as many green photosites, they still capture all three channels.',
       },
     ],
   },
@@ -36,11 +36,11 @@ export const questions: Question[] = [
       },
       {
         text: 'Both RGB distance and Hue change by 50%.',
-        why: 'Only the V (value/brightness) coordinate in HSV drops by 50%; H (hue) and S (saturation) stay unchanged.',
+        why: 'Dimming every channel by half scales brightness (the V coordinate in HSV) rather than shifting Hue by 50%, and Euclidean distance in RGB is measured in raw channel units, not percentages.',
       },
       {
         text: 'RGB distance stays 0 because the pixel is still red.',
-        why: 'Euclidean distance in RGB treats [235, 38, 38] and [118, 19, 19] as 120 units apart — closer to dark grey than to daylight red!',
+        why: 'Euclidean distance in RGB compares the raw channel numbers directly, so halving every channel moves the point a long way through the colour cube — far from zero distance.',
       },
     ],
   },
@@ -57,7 +57,7 @@ export const questions: Question[] = [
       },
       {
         text: 'An 8×8 checkerboard with half as many squares.',
-        why: 'Since every even row + even column has (r + c) even, img[::2, ::2] hits exclusively white cells!',
+        why: 'Slicing every second row and every second column lands in lockstep with a 1-pixel checkerboard’s period, so the output stops alternating between black and white.',
       },
       {
         text: 'Uniform 50% grey (127.5).',

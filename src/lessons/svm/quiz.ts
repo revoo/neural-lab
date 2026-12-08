@@ -15,11 +15,11 @@ export const questions: Question[] = [
       },
       {
         text: 'The line shifts slightly toward the moved point because the class centroid moved.',
-        why: 'Methods like linear discriminant analysis or least squares depend on every point’s average position, but a hard-margin SVM ignores every non-support point.',
+        why: 'A hard-margin SVM doesn’t compute or use class centroids — unlike linear discriminant analysis or least squares, it doesn’t average over all points.',
       },
       {
         text: 'The margin doubles because the class is now wider.',
-        why: 'Moving an already-safe interior point changes neither gutter, so the street width 2/‖w‖ stays identical.',
+        why: 'The margin isn’t measured from the outer edges of a class, so stretching a class further away from the boundary doesn’t double its width.',
       },
     ],
   },
@@ -40,7 +40,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Set w = 0 so 2/‖w‖ is infinite.',
-        why: 'If w = 0 then w·x + b is constant and cannot satisfy yᵢ(w·xᵢ + b) ≥ 1 for both +1 and −1 points at once.',
+        why: 'If w = 0 then w·x + b is constant everywhere, so it can’t place one class past +1 and the other past −1 — it stops being a valid separator.',
       },
     ],
   },
@@ -82,7 +82,7 @@ export const questions: Question[] = [
       },
       {
         text: 'It averages many random straight lines together like a random forest.',
-        why: 'A kernel SVM fits one maximum-margin hyperplane in the lifted feature space, not an ensemble of lines.',
+        why: 'A kernel SVM solves for a single decision boundary rather than averaging an ensemble of random lines.',
       },
     ],
   },

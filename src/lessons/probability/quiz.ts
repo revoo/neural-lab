@@ -36,9 +36,9 @@ export const questions: Question[] = [
     prompt: 'You add 100 to every logit before applying softmax. What happens to the probabilities?',
     options: [
       { text: 'Nothing — they are identical.', correct: true, why: 'Adding $c$ to every logit multiplies every $e^{z_i}$ by the same factor $e^{c}$, which cancels between the top and bottom of the fraction. Softmax only sees differences between logits. (This is also why implementations can safely subtract the maximum logit for numerical stability.)' },
-      { text: 'They all increase.', why: 'They can’t all increase — they must still sum to 1. And in fact none change at all.' },
-      { text: 'The largest one approaches 1.', why: 'That’s what lowering the *temperature* does, by scaling differences up. Shifting leaves differences untouched.' },
-      { text: 'The computation overflows and returns infinity.', why: 'A naive implementation might overflow ($e^{100}$ is large but fine; $e^{1000}$ overflows). Good implementations subtract the max first — which is allowed precisely because shifting doesn’t change the result.' },
+      { text: 'They all increase.', why: 'Probabilities have to sum to 1, so they can’t all go up at the same time.' },
+      { text: 'The largest one approaches 1.', why: 'That happens when you scale the logits up (for example by lowering temperature), which widens the gaps between them — adding 100 to every logit doesn’t stretch those gaps.' },
+      { text: 'The computation overflows and returns infinity.', why: 'In standard 64-bit floating point, $e^{100} \\approx 2.7 \\times 10^{43}$ is nowhere near the overflow limit ($\\approx 10^{308}$), so adding 100 doesn’t overflow.' },
     ],
   },
   {
@@ -49,7 +49,7 @@ export const questions: Question[] = [
     options: [
       { text: 'Less likely tokens get a bigger share of probability, so output becomes more varied and less predictable.', correct: true, why: 'Higher temperature divides the logits by a larger number, shrinking the gaps between them. The distribution flattens, so sampling picks unusual tokens more often.' },
       { text: 'The model becomes more accurate.', why: 'Temperature doesn’t change what the model knows — only how its scores are turned into a distribution for sampling.' },
-      { text: 'The most likely token becomes even more likely.', why: 'That’s the effect of *lowering* temperature. Dividing by a larger $T$ compresses the score differences.' },
+      { text: 'The most likely token becomes even more likely.', why: 'That’s the effect of *lowering* temperature, not raising it.' },
       { text: 'Nothing — temperature only affects training.', why: 'Temperature is applied at generation time, after the model has computed its logits. It’s a knob on the sampling, not on the weights.' },
     ],
   },

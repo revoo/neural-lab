@@ -26,8 +26,8 @@ export const questions: Question[] = [
     options: [
       { text: 'The learning rate is too large: each step overshoots, and the overshoots grow.', correct: true, why: 'Gradient descent still knows the right *direction*, but the steps are so big that it lands further up the opposite slope each time. Lowering the learning rate is the first thing to try.' },
       { text: 'The learning rate is too small.', why: 'A too-small learning rate makes training slow and smooth, not explosive.' },
-      { text: 'The model has found the minimum.', why: 'At a minimum the loss stops changing. Growing, oscillating loss means the steps are overshooting.' },
-      { text: 'The gradient is pointing the wrong way.', why: 'The gradient (from backpropagation) is exact. The issue is the size of the step taken along it.' },
+      { text: 'The model has found the minimum.', why: 'At a minimum the loss levels off and stops changing — a loss that swings wildly and shoots off to NaN is the opposite of convergence.' },
+      { text: 'The gradient is pointing the wrong way.', why: 'The gradient from backpropagation gives the exact local uphill direction, so the downhill direction itself isn’t backwards.' },
     ],
   },
   {
@@ -38,7 +38,7 @@ export const questions: Question[] = [
     options: [
       { text: 'Because the step is proportional to the slope, and the ground flattens out near the bottom.', correct: true, why: 'Step = −learning rate × slope. As the slope approaches zero, so does the step — no schedule needed for that part.' },
       { text: 'Because the learning rate automatically decreases.', why: 'In plain gradient descent the learning rate is constant. (Schedules that decrease it exist, but they’re an extra.)' },
-      { text: 'Because the loss is smaller.', why: 'The step depends on the *slope* of the loss, not its value. A loss could be large but locally flat (tiny steps), or small but steep (big steps).' },
+      { text: 'Because the loss is smaller.', why: 'Adding a constant (say +1,000) to the loss makes its value much bigger everywhere without changing gradient descent’s steps at all — so the height of the loss itself isn’t what makes steps shrink.' },
     ],
   },
   {
@@ -48,8 +48,8 @@ export const questions: Question[] = [
     prompt: 'On the bumpy landscape, gradient descent settles in a dip that isn’t the lowest point. Why can’t it tell?',
     options: [
       { text: 'It only ever measures the slope where it’s standing; at the bottom of any dip, that slope is zero.', correct: true, why: 'Gradient descent is a purely local method — walking downhill in fog. Every dip looks like a destination from the inside.' },
-      { text: 'The learning rate was too large.', why: 'A larger step can sometimes hop *out* of a small dip, but that’s luck, not knowledge. The fundamental issue is that it only sees locally.' },
-      { text: 'Gradient descent always finds the lowest point if you run it long enough.', why: 'Once the slope is zero the steps are zero; it will sit in that dip forever.' },
+      { text: 'The learning rate was too large.', why: 'A too-large learning rate causes overshooting rather than getting stuck — if anything, bigger steps are more likely to hop out of a small dip than settle inside it.' },
+      { text: 'Gradient descent always finds the lowest point if you run it long enough.', why: 'Once gradient descent settles at the bottom of a dip, every further update has length zero — running more steps simply leaves it parked in the same place.' },
     ],
   },
   {
@@ -59,7 +59,7 @@ export const questions: Question[] = [
     prompt: 'In a long, narrow valley, why does plain gradient descent struggle?',
     options: [
       { text: 'The steep sides cap the step size (or it bounces out), and with that small step, progress along the gentle floor is slow.', correct: true, why: 'One learning rate has to serve every direction. It must be small enough not to explode across the steep direction, which makes it far too small for the shallow one. Optimizers like momentum and Adam exist largely to fix this.' },
-      { text: 'The gradient doesn’t exist in a valley.', why: 'The gradient exists everywhere here; the problem is that it points mostly across the valley rather than along it.' },
+      { text: 'The gradient doesn’t exist in a valley.', why: 'The valley surface is completely smooth, so the gradient is well-defined at every point.' },
       { text: 'It doesn’t struggle — valleys are the easy case.', why: 'Try descent golf with plain gradient descent: the best possible run still takes more than 20 steps, while momentum can do it in a handful.' },
     ],
   },

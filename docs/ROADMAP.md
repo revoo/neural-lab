@@ -1,8 +1,13 @@
 # Roadmap & Progress
 
-_Last updated after **Audit V4 `AP-16` (Full V4 Audit Remediation Plan complete: `AP-1`–`AP-16`)**. The site has **21 modules (0–20), 84 lessons**, 72 sourced history cards, 12 timeline milestones, and **198 passing test files (874 tests)**._
+_Last updated after **Quiz wrong-answer feedback & spoiler audit** (building on Audit V4 `AP-1`–`AP-16`). The site has **21 modules (0–20), 84 lessons**, 72 sourced history cards, 12 timeline milestones, and **200 passing test files (881 tests)**._
 
 ## Current state (read this first if you're picking up mid-session)
+
+- **Done [Gemini Antigravity]:** **Quiz wrong-answer feedback & 84-lesson spoiler audit** — fixed quiz behaviour so getting a question wrong never reveals the correct answer, its explanation, or a `"Try again"` gate, and scrubbed spoiler hints from every wrong option's feedback:
+  - `src/components/quizLogic.ts`, `src/components/quizTypes.ts`, `src/components/Quiz.tsx`: extracted the `Choice` and `Numeric` state machines (`initialChoiceState`, `pickChoiceOption`, `choiceOptionVisual`, `choiceFeedback`, `initialNumericState`, `submitNumericGuess`, `diagnoseNumericGuess`, `fmtNum`). On a wrong `Choice` pick, only the chosen wrong option is marked red (`✕`, disabled), the correct option stays unhighlighted and its `why` / `q.explain` stay hidden, and untried options remain immediately clickable with no `"Try again"` button. On a wrong `Numeric` guess, the input stays editable with `Check` still active, `"Not quite."` shows a non-spoiling `diagnoseNumericGuess` diagnostic (or optional `inst.hint`), and `Show answer` + `New numbers` remain optional.
+  - Audited all 84 `src/lessons/*/quiz.ts` files (`318` choice questions, `987` options) and rewrote `343` spoiler wrong-option `why` strings across `83` lessons (`sampling/quiz.ts` already clean) so every wrong-option feedback explains only why that option doesn’t work without giving away the correct option.
+  - Added `src/components/quiz.test.ts` (4 tests covering `Choice` state/visuals, `Numeric` validation/diagnostics across all 86 real `NumericQuestion`s, and neutral SSR markup), added test 8 in `src/mdxHygiene.test.ts` (enforcing single correct option, non-empty `why` on all options, no `"Not quite"` prefix, and no control characters), updated `docs/STYLE_GUIDE.md` (§3) and `docs/VISION.md` (clarification #12), and verified across `light`, `dark`, `matrix`, and `390px` in Playwright.
 
 **Completed plan (owner-approved):** [`docs/ATTACK_PLAN_V4.md`](ATTACK_PLAN_V4.md) (**Waves 1–5, `AP-1`–`AP-16` complete**) — full audit remediation & polish.
 

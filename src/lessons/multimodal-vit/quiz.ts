@@ -9,7 +9,7 @@ export const questions: Question[] = [
     prompt: 'A 224 × 224 image is cut into 16 × 16 patches. How many tokens does the transformer see, and what happens to attention’s cost if you use 8 × 8 patches instead?',
     options: [
       { text: '196 tokens; with 8 × 8 patches, 784 tokens and about 16 times the attention cost.', correct: true, why: '(224/16)² = 14² = 196. Halving the patch side quadruples the tokens (28² = 784), and attention compares every pair, so its cost grows 4² = 16 times.' },
-      { text: '196 tokens; with 8 × 8 patches, 392 tokens and twice the cost.', why: 'Halving the patch side halves it in both directions: 4 times the tokens, not 2.' },
+      { text: '196 tokens; with 8 × 8 patches, 392 tokens and twice the cost.', why: 'A patch shrinks along both width and height, not just one axis, so 392 undercounts the patches — and self-attention cost grows faster than linearly with sequence length.' },
       { text: '50,176 tokens: one per pixel.', why: 'That would be 1 × 1 patches. Patches exist precisely to avoid sequences that long.' },
     ],
   },
@@ -43,7 +43,7 @@ export const questions: Question[] = [
     options: [
       { text: 'Write a caption for each class, encode them, and give each image the class whose caption is most similar to it.', correct: true, why: 'No classifier is trained on labels: the classes are sentences. That’s how CLIP matched a fully trained ResNet-50 on ImageNet without using its training images.' },
       { text: 'Train a new output layer for each new set of classes.', why: 'That’s ordinary fine-tuning. Zero-shot means no training on the new classes at all.' },
-      { text: 'Generate a caption for the image and compare the words.', why: 'CLIP doesn’t generate text; it compares an image vector with caption vectors.' },
+      { text: 'Generate a caption for the image and compare the words.', why: 'CLIP is a pair of encoders, not a text generator — it has no decoder to write captions for an image.' },
     ],
   },
 ];

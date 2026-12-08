@@ -9,7 +9,7 @@ export const questions: Question[] = [
     options: [
       { text: 'Its tally when every input is off — its default mood before any evidence arrives.', correct: true, why: 'With all inputs at 0, every weight × input term is 0, so the tally is just the bias. A positive bias means “fire unless something stops me”; a negative bias means “stay quiet unless convinced”.' },
       { text: 'An extra input that is always 0.', why: 'If it were always multiplied by 0 it would never matter. It’s more like an input that is always **1**, multiplied by its own weight.' },
-      { text: 'A measure of how unfair the neuron is.', why: 'The name is unfortunate. In this context “bias” just means an offset added to the tally — nothing to do with fairness.' },
+      { text: 'A measure of how unfair the neuron is.', why: 'The name is unfortunate: in neural networks, “bias” is a mathematical parameter and has nothing to do with fairness.' },
     ],
   },
   {
@@ -31,7 +31,7 @@ export const questions: Question[] = [
     prompt: 'Why does XOR need a hidden layer when AND and OR don’t?',
     options: [
       { text: 'XOR’s “on” cases sit in opposite corners, so no single line separates them; hidden neurons build simpler features that the output can then combine.', correct: true, why: 'AND and OR can each be split by one line through the four corners. XOR can’t. Hidden neurons each draw a line — e.g. “A but not B” and “B but not A” — and the output neuron ORs them together.' },
-      { text: 'XOR involves more arithmetic.', why: 'The arithmetic per neuron is identical. The difference is geometric: whether one straight line can separate the cases.' },
+      { text: 'XOR involves more arithmetic.', why: 'Every neuron computes the exact same kind of weighted sum and threshold — XOR doesn’t ask any single neuron for fancier arithmetic.' },
       { text: 'Because XOR needs negative weights.', why: 'NAND also needs negative weights, and a single neuron handles it fine.' },
     ],
   },

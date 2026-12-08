@@ -36,11 +36,11 @@ export const questions: Question[] = [
       },
       {
         text: 'It can’t: an autoencoder just learns the identity function.',
-        why: 'It would, if the code were as big as the input. The narrow code makes the identity impossible, so it has to compress.',
+        why: 'An unconstrained network would indeed just copy its input straight through, but an autoencoder’s architecture deliberately prevents a trivial pixel-for-pixel copy — and in practice it learns reusable structure.',
       },
       {
         text: 'It memorises every training example in the code.',
-        why: 'Two numbers can’t store 400 pictures verbatim. It stores a description from which the decoder can redraw each one, which is why it works on faces it has never seen.',
+        why: 'If it had only memorised the training pictures, it would fail on anything new — yet a trained autoencoder can reconstruct faces it has never seen before.',
       },
     ],
   },
@@ -57,11 +57,11 @@ export const questions: Question[] = [
       },
       {
         text: 'Its decoder is too small; a bigger decoder would turn any code into a face.',
-        why: 'A bigger decoder can draw more detail, but it is still only trained on the codes it was shown. Size doesn’t tell it what to do elsewhere.',
+        why: 'The decoder is already capable enough to reconstruct training faces sharply — making it bigger only adds capacity for detail, not valid outputs from arbitrary random codes.',
       },
       {
         text: 'It needs more training steps.',
-        why: 'More training sharpens reconstructions of training faces; it doesn’t add a rule about where codes go.',
+        why: 'Extra training steps only push reconstruction error lower on the training faces — they don’t fix what happens when you feed in a random code.',
       },
     ],
   },
@@ -94,11 +94,11 @@ export const questions: Question[] = [
       },
       {
         text: 'It makes the codes less random.',
-        why: 'The codes are exactly as random either way. The rewrite changes where the randomness sits, not how much there is.',
+        why: 'Both expressions produce the exact same bell-shaped distribution of codes, so the output is just as random either way.',
       },
       {
         text: 'It is faster to compute.',
-        why: 'Speed isn’t the point. A random draw has no derivative with respect to its parameters, so without the rewrite the encoder couldn’t be trained by backpropagation.',
+        why: 'Both forms still sample a random number and perform nearly identical arithmetic, so there’s no meaningful speed gain.',
       },
     ],
   },
@@ -115,11 +115,11 @@ export const questions: Question[] = [
       },
       {
         text: 'The decoder overfitted to one training face.',
-        why: 'The decoder is doing the best it can with codes that tell it nothing. The face it draws is the least-wrong average, not any one training face.',
+        why: 'Raising β puts heavier pressure on the encoder’s penalty rather than causing the decoder to memorise one example — and the face it keeps printing doesn’t match any individual training face.',
       },
       {
         text: 'The printer’s random numbers were too small.',
-        why: 'The printer draws from the same standard bell as before. With collapsed codes, every input to the decoder means the same thing, whatever its size.',
+        why: 'Changing β doesn’t shrink the sampler’s random draws — the printer still samples from the exact same standard bell distribution as before.',
       },
     ],
   },

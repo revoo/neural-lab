@@ -8,7 +8,7 @@ export const questions: Question[] = [
     prompt: 'A single neuron fails on the circle with inputs x and y, but succeeds with inputs x² and y². Why?',
     options: [
       { text: 'It still draws a straight line, but in the space of x² and y², where “inside the circle” (x² + y² small) is a straight-line cut.', correct: true, why: 'The neuron didn’t get smarter; its inputs did. Choosing inputs that make the problem linearly separable is feature engineering — and hidden layers learn such features automatically.' },
-      { text: 'Squared inputs make the neuron non-linear, so it can draw curves.', why: 'The neuron is exactly as linear as before in its inputs. The curve you see on the map is a straight line in (x², y²) space.' },
+      { text: 'Squared inputs make the neuron non-linear, so it can draw curves.', why: 'The neuron itself hasn’t become non-linear — it still takes a weighted sum of whatever inputs it is given and applies the same threshold.' },
       { text: 'Squaring removes the noise from the data.', why: 'The noise is still there; the inputs just describe each point in a more useful way.' },
     ],
   },
@@ -19,7 +19,7 @@ export const questions: Question[] = [
     prompt: 'Why does the lab keep some points aside as a test set that the network never trains on?',
     options: [
       { text: 'Because what matters is performance on new data, and the training points can’t tell you that: a big network can fit them, noise and all.', correct: true, why: 'Training accuracy measures fit; test accuracy measures whether the model learned the pattern. Experiment 4 showed them diverging.' },
-      { text: 'To make training faster.', why: 'Holding data back makes training slightly *less* informed, not faster. Its purpose is honest evaluation.' },
+      { text: 'To make training faster.', why: 'Holding data back gives the network fewer examples to learn from — it isn’t a trick to speed up training.' },
       { text: 'Because the test points are harder.', why: 'They come from exactly the same source as the training points, chosen at random.' },
     ],
   },
@@ -52,8 +52,8 @@ export const questions: Question[] = [
     prompt: 'Two hidden neurons can represent XOR exactly, yet the search found that networks with three trained to 95% far more reliably. What’s the lesson?',
     options: [
       { text: 'Being able to represent a solution isn’t the same as training finding it; spare capacity makes the search easier.', correct: true, why: 'With no slack, gradient descent often gets stuck with neurons in the wrong roles. This is a big reason real networks are made larger than strictly necessary.' },
-      { text: 'The logic lab was wrong: XOR needs three neurons.', why: 'Two neurons really do suffice — you can set them by hand. The difficulty is in *learning* them.' },
-      { text: 'Bigger networks always generalise better.', why: 'Not always — experiment 4 showed a big network memorising. The point here is about ease of training.' },
+      { text: 'The logic lab was wrong: XOR needs three neurons.', why: 'Two hidden neurons really can represent XOR exactly — you can set their weights by hand to get 100%.' },
+      { text: 'Bigger networks always generalise better.', why: 'Not always — as experiment 4 showed, bigger networks can overfit and generalise *worse*, not better.' },
     ],
   },
   {

@@ -14,7 +14,7 @@ export const questions: Question[] = [
         why: 'A single forward pass spends the same arithmetic on “2 + 2” and on a proof. Thinking tokens let the model spend more where it needs more.',
       },
       { text: 'Longer answers are graded more generously.', why: 'In this lesson every answer is graded only on whether its final result is right.' },
-      { text: 'The model gets bigger while it writes.', why: 'The weights are fixed at answer time. What grows is the number of forward passes spent on the problem.' },
+      { text: 'The model gets bigger while it writes.', why: 'The weights are fixed at answer time; writing more tokens doesn’t add parameters or enlarge the network.' },
     ],
   },
   {
@@ -24,8 +24,8 @@ export const questions: Question[] = [
     prompt: 'Majority voting over many samples helps on some problems and hurts on others. When does adding votes make things worse?',
     options: [
       { text: 'When one wrong answer is more common than the right one: more votes make that wrong answer win more reliably.', correct: true, why: 'Voting amplifies whatever is most likely. With a 30% chance of being right and a trap that catches 60% of the misses (42% overall), 31 votes are right only 21.4% of the time.' },
-      { text: 'Never: more samples always give more information.', why: 'More samples give a better estimate of the most common answer. That’s only useful if the most common answer is the right one.' },
-      { text: 'Whenever the model is wrong more than half the time.', why: 'Not quite: if the wrong answers are scattered, the right one can still be the most common, and voting helps. What matters is whether one wrong answer beats it.' },
+      { text: 'Never: more samples always give more information.', why: 'More samples make the vote converge more reliably, which is no guarantee it converges to the right answer — on some problems, extra votes actively lower accuracy.' },
+      { text: 'Whenever the model is wrong more than half the time.', why: 'Being wrong more than half the time isn’t enough to make voting hurt: if the misses are scattered across many different answers, majority voting can still come out ahead.' },
     ],
   },
   {
@@ -36,7 +36,7 @@ export const questions: Question[] = [
     options: [
       { text: 'The more samples, the more likely at least one is a wrong answer the judge scores above everything, and best-of-N picks exactly that one.', correct: true, why: 'Optimising hard against an imperfect proxy finds its flaws: Goodhart’s law, at answer time. On a 30% problem the stand-in peaks at 62.1% with 8 samples and drops to 11.7% at 128.' },
       { text: 'The model gets tired after many samples.', why: 'Each sample is independent; the 100th is as good as the first.' },
-      { text: 'The reward model runs out of compute.', why: 'The judge scores every sample the same way. The problem is which sample its scores single out.' },
+      { text: 'The reward model runs out of compute.', why: 'Scoring each sample takes the same fixed pass through the reward model — it doesn’t degrade or run out of capacity as N grows.' },
     ],
   },
   {
@@ -46,8 +46,8 @@ export const questions: Question[] = [
     prompt: 'In GRPO, a group of 8 answers to one problem all get reward 0. What does the update do for that problem?',
     options: [
       { text: 'Nothing: every advantage is zero, because each reward equals the group mean, so there is no better answer to push towards.', correct: true, why: 'That’s why the hardest problems learn last in the live demo: until some attempt succeeds, the group carries no signal.' },
-      { text: 'It pushes every answer’s probability down equally.', why: 'Advantages are rewards relative to the group. With no differences, there is nothing relative to push on.' },
-      { text: 'It asks a value network how good the problem is.', why: 'GRPO has no value network: the group’s own mean is the baseline.' },
+      { text: 'It pushes every answer’s probability down equally.', why: 'GRPO scores each answer relative to the rest of its group rather than penalising a raw reward of 0 on its own.' },
+      { text: 'It asks a value network how good the problem is.', why: 'GRPO has no value network — dropping the separate critic is one of its defining simplifications.' },
     ],
   },
 ];

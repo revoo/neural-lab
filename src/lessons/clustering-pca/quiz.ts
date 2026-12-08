@@ -19,7 +19,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Because inertia can increase on some steps, pushing the centroids away from the blobs.',
-        why: 'Both steps of Lloyd’s algorithm strictly decrease (or preserve) inertia — it never climbs uphill, which is precisely why it cannot escape a bad local valley.',
+        why: 'Both steps of Lloyd’s algorithm strictly decrease (or preserve) inertia — it never climbs uphill or pushes centroids into a worse score.',
       },
       {
         text: 'Because Euclidean distance is undefined without labels.',
@@ -40,7 +40,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Because k-Means++ picked bad starting points on the rings.',
-        why: 'Even the global minimum of k-Means inertia on concentric rings splits them like pie slices — the issue is the convex Voronoi assumption of the objective itself.',
+        why: 'Even if you tried every possible initialisation and hit the exact global minimum of k-Means inertia, it would still cut straight across both rings — this isn’t a bad-seed problem.',
       },
       {
         text: 'Because the rings have too few points for Euclidean distance to work.',
@@ -85,7 +85,7 @@ export const questions: Question[] = [
       },
       {
         text: 'PCA automatically ignores columns with large variance.',
-        why: 'The exact opposite: PCA chases maximum variance, so a high-scale column hijacks the top component.',
+        why: 'The exact opposite is true: PCA actively seeks out directions of maximum variance, rather than ignoring high-variance columns.',
       },
       {
         text: 'The covariance matrix became non-symmetric.',

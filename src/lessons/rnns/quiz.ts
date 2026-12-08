@@ -10,7 +10,7 @@ export const questions: Question[] = [
     options: [
       {
         text: 'It has 50 separate weight matrices W₁ … W₅₀, one per time step.',
-        why: 'If every step had its own weights, the model could not generalise to unseen sequence lengths. An RNN reuses the exact same weights at every step.',
+        why: 'Unrolling is just a way of drawing the computation over time; if every step had its own separate weights, the model could not handle arbitrary sequence lengths.',
       },
       {
         text: 'It is a 50-layer deep network whose weights (W_x, W_h, b_h) are tied to the exact same values at every step, so BPTT sums their gradients across all 50 steps.',
@@ -57,11 +57,11 @@ export const questions: Question[] = [
       },
       {
         text: 'It cures both vanishing and exploding gradients by normalising every gradient to norm 1.',
-        why: 'Standard gradient-norm clipping never amplifies tiny gradients; even if you did amplify a 10⁻⁸ gradient drowned in late-step noise, you would only amplify the noise.',
+        why: 'The rule only triggers when ‖g‖₂ > c, so it does not normalise every gradient to norm 1 and never boosts small gradients.',
       },
       {
         text: 'It clips each weight inside W_h to [−c, +c] after every update.',
-        why: 'Weight clipping changes the parameters directly; gradient-norm clipping rescales the gradient vector while keeping its exact direction.',
+        why: 'That describes weight clipping, which modifies the parameters directly rather than scaling the gradient vector g.',
       },
     ],
   },
@@ -73,7 +73,7 @@ export const questions: Question[] = [
     options: [
       {
         text: 'It is reduced by 5×, so training just takes 5× longer.',
-        why: 'Truncation does not merely attenuate earlier gradients — it cuts the computational graph cleanly at step t = 12 − 5 = 7.',
+        why: 'Truncation does not divide or attenuate the gradient by K — K is a step horizon, not a scaling factor.',
       },
       {
         text: 'It is identically zero: Truncated BPTT cuts the backward graph after K = 5 steps, so dependencies longer than K cannot send direct learning signal back to t = 0.',
@@ -82,7 +82,7 @@ export const questions: Question[] = [
       },
       {
         text: 'The forward pass also resets h_t = 0 every 5 steps, so information cannot travel past 5 steps.',
-        why: 'In standard TBPTT, the forward hidden state h_t carries across chunks; only the backward gradient graph is detached after K steps.',
+        why: 'In standard TBPTT, the forward hidden state h_t is carried across chunk boundaries rather than reset to zero.',
       },
     ],
   },

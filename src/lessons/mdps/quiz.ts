@@ -15,7 +15,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Because γ < 0.6 prevents Value Iteration from ever reaching the far side of the grid.',
-        why: 'Value Iteration still propagates values across the entire grid — the distant +10 simply arrives discounted so heavily that it loses to the nearby +2.',
+        why: 'Value Iteration still propagates values across the entire grid for any γ > 0 — a smaller discount factor never blocks states from being reached.',
       },
       {
         text: 'Because a smaller γ increases the probability of slipping into a pit.',
@@ -54,11 +54,11 @@ export const questions: Question[] = [
       },
       {
         text: 'It equals the single highest reward anywhere on the map, divided by the number of steps to get there.',
-        why: 'Bellman values discount exponentially by γ per step and average over stochastic outcomes (including hazards), rather than dividing by distance.',
+        why: 'Taking only the single highest reward and dividing by step count ignores intermediate rewards, hazards and transition randomness — and discounting doesn’t work by dividing by distance.',
       },
       {
         text: 'It requires summing over every possible trajectory of length ∞ by brute force before taking a single action.',
-        why: 'The magic of Bellman’s equation is dynamic programming: V*(s′) summarises all future trajectories from s′ in a single cached number.',
+        why: 'You never have to enumerate infinitely many trajectories — the whole point of the Bellman equation is to avoid that brute-force sum.',
       },
     ],
   },
@@ -75,11 +75,11 @@ export const questions: Question[] = [
       },
       {
         text: 'Because Value Iteration has a bug when slip exceeds 25%.',
-        why: 'Value Iteration is exact for any slip in [0, 1]; aiming into the wall genuinely raises expected return from 2.279 to 2.352 and cuts pit falls from 18.5% to 1.9%.',
+        why: 'Value Iteration is exact for any slip probability in [0, 1] — aiming ↑ isn’t a bug, it genuinely achieves a higher expected return than aiming →.',
       },
       {
         text: 'Because bouncing off a wall gives a positive bonus reward.',
-        why: 'Bouncing off a wall still costs −0.08 per turn — it wins purely because it eliminates the 15% downward slip into the −12 pit.',
+        why: 'Bouncing off a wall gives no bonus at all — in fact it still incurs the usual −0.08 step cost.',
       },
     ],
   },

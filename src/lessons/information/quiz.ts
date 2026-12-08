@@ -50,8 +50,8 @@ export const questions: Question[] = [
     options: [
       { text: 'Cross-entropy punishes confident wrong answers without limit, giving strong gradients exactly when the model is badly wrong.', correct: true, why: 'As $p \\to 0$, $-\\ln p \\to \\infty$, whereas $(1-p)^2$ never exceeds 1. Combined with softmax, cross-entropy’s gradient with respect to the logits is simply $p - y$: large when the model is confidently wrong, small when it’s right. Squared error through a softmax or sigmoid can produce tiny gradients when the model is confidently wrong — the worst time to learn slowly.' },
       { text: 'Squared error can’t be computed for probabilities.', why: 'It certainly can be computed — the widget does exactly that. The problem is how it *behaves*, not whether it exists.' },
-      { text: 'Cross-entropy is always smaller, so training is faster.', why: 'Its value isn’t the point; its *shape* is. And for confident wrong answers it’s far larger, not smaller.' },
-      { text: 'It doesn’t matter; they lead to identical training.', why: 'They lead to quite different gradients. Confidently wrong examples are where the difference is most dramatic.' },
+      { text: 'Cross-entropy is always smaller, so training is faster.', why: 'Smaller loss values don’t make training faster, and cross-entropy isn’t even consistently smaller than squared error — for poor predictions it is much larger.' },
+      { text: 'It doesn’t matter; they lead to identical training.', why: 'The two losses do not produce identical updates: they yield noticeably different slopes over the same probabilities, so training follows a different path.' },
     ],
   },
   {
@@ -63,7 +63,7 @@ export const questions: Question[] = [
       { text: '$[0.25, 0.25, 0.25, 0.25]$', correct: true, why: 'Entropy is highest when you can predict nothing — all outcomes equally likely. For 4 outcomes that’s $\\log_2 4 = 2$ bits.' },
       { text: '$[1, 0, 0, 0]$', why: 'This has *zero* entropy: the outcome is certain, so learning it tells you nothing.' },
       { text: '$[0.7, 0.1, 0.1, 0.1]$', why: 'This is fairly predictable (you’d bet on the first outcome), so its entropy is lower — about 1.36 bits.' },
-      { text: '$[0.5, 0.5, 0, 0]$', why: 'This is exactly as uncertain as one fair coin flip: 1 bit. The uniform distribution over all four does better.' },
+      { text: '$[0.5, 0.5, 0, 0]$', why: 'This rules out two of the four outcomes completely, leaving only the uncertainty of a single fair coin flip: 1 bit.' },
     ],
   },
   {

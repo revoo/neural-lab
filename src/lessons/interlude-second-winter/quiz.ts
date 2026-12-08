@@ -15,7 +15,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Backpropagation was later proved to be mathematically incorrect.',
-        why: 'Backpropagation is exact reverse-mode differentiation; it still trains modern deep networks. What was missing in the 1990s was large data, fast parallel hardware and architectural fixes for deep stacks.',
+        why: 'Backpropagation was never disproved — it is exact reverse-mode differentiation, and it is still how modern deep networks are trained.',
       },
       {
         text: 'Nobody published any neural-network papers between 1987 and 2012.',
@@ -40,7 +40,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Because neural networks cannot run on CPUs.',
-        why: 'Small neural networks run easily on CPUs; classical models earn their place through performance, interpretability and low data requirements on tabular problems.',
+        why: 'Neural networks — especially small and medium ones — run easily on CPUs, so hardware compatibility isn’t the reason classical methods are taught.',
       },
     ],
   },

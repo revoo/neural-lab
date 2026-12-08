@@ -43,7 +43,7 @@ export const questions: Question[] = [
     options: [
       { text: 'About 2.42: variances add (2.92 + 2.92 = 5.83), and √5.83 ≈ 2.42', correct: true, why: 'For independent things, variances add. SDs grow only with the square root, because highs on one die partly cancel lows on the other.' },
       { text: 'About 3.42: SDs add', why: 'That would only be true if the two dice always rolled high together and low together. Independent dice partly cancel.' },
-      { text: 'About 1.71: rolling more dice doesn’t change the spread', why: 'The total does spread out (2 to 12 instead of 1 to 6), just less than twice as much.' },
+      { text: 'About 1.71: rolling more dice doesn’t change the spread', why: 'Adding a second die widens the range from 1–6 to 2–12, so the spread of the total genuinely increases.' },
     ],
   },
   {
@@ -53,7 +53,7 @@ export const questions: Question[] = [
     prompt: 'Why does the total of many dice look like a bell curve, when a single die is flat?',
     options: [
       { text: 'Extreme totals need every die to go the same way at once, which is rare; middling totals can happen in many different ways. Adding independent pieces piles probability into the middle.', correct: true, why: 'That’s the central limit theorem in one sentence. A 2 with two dice can happen one way; a 7 can happen six ways.' },
-      { text: 'Because each die secretly favours its middle values.', why: 'A fair die is perfectly flat: every face 1/6. The bell comes from adding, not from the dice.' },
+      { text: 'Because each die secretly favours its middle values.', why: 'A fair die is completely flat — every face from 1 to 6 has the exact same 1/6 probability.' },
       { text: 'It only happens with dice; other random things stay the same shape when added.', why: 'Coins, dice and even lopsided long shots all head towards a bell when added, though lopsided sources take much longer.' },
     ],
   },
@@ -91,7 +91,7 @@ export const questions: Question[] = [
     prompt: 'Why do networks usually standardise their inputs (subtract the mean, divide by the SD) before training?',
     options: [
       { text: 'So every feature arrives on a comparable scale around 0; otherwise a feature measured in thousands dominates the weighted sums and the gradients, and one step size can’t suit every weight.', correct: true, why: 'Standardising puts “typical” at 0 and “unusual” at ±1 or ±2 for every feature. Layer normalisation does the same thing inside the network.' },
-      { text: 'Because neural networks only accept numbers between −1 and 1.', why: 'They accept any numbers; it’s the training that suffers when scales differ wildly (see the model clinic’s “unscaled inputs” case).' },
+      { text: 'Because neural networks only accept numbers between −1 and 1.', why: 'Neural networks accept inputs of any size — and standardised values aren’t even bounded to [−1, 1] anyway.' },
       { text: 'To make the data bell-shaped.', why: 'Shifting and rescaling changes position and width, never shape. A lopsided feature stays lopsided after standardising.' },
     ],
   },

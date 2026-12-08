@@ -8,8 +8,8 @@ const conceptQuestions: Question[] = [
     prompt: 'A network has ten layers but no activation functions between them. Compared with a single layer, what can it do?',
     options: [
       { text: 'Exactly the same things — the ten layers collapse into one equivalent layer.', correct: true, why: 'Each layer is a linear transformation (plus a shift), and doing several of those in a row is still just one linear transformation (plus a shift). The extra layers add computation but no new ability.' },
-      { text: 'Ten times as much.', why: 'It’s tempting to think more machinery means more capability. But stretching-and-rotating, done ten times, is still just one stretch-and-rotate — like the factory of multiplying machines that could be replaced by one machine.' },
-      { text: 'It can learn curves, but only gentle ones.', why: 'Without activations, every layer keeps straight lines straight, so the whole network does too. Its decision boundary is always a single straight line (or flat plane).' },
+      { text: 'Ten times as much.', why: 'It’s tempting to think ten layers automatically mean ten times the expressive power, but without activations, stacking linear layers doesn’t multiply what the network can compute.' },
+      { text: 'It can learn curves, but only gentle ones.', why: 'Without activations, every layer maps straight lines to straight lines, so chaining them never produces curves — not even gentle ones.' },
     ],
   },
   {
@@ -31,8 +31,8 @@ const conceptQuestions: Question[] = [
     prompt: 'In the hinge builder, why does adding more ReLU neurons let the network follow the target curve more closely?',
     options: [
       { text: 'Each ReLU neuron adds one bend; with enough bends, a chain of straight pieces can follow any smooth curve as closely as you like.', correct: true, why: 'ReLU is “flat, then a straight slope”. Adding up many of them, each with its kink in a different place, gives a line that can change direction at each kink.' },
-      { text: 'Each neuron memorises one point on the curve.', why: 'The neurons don’t store points. Each contributes a whole hinge shape across the entire input range; the curve emerges from adding them up.' },
-      { text: 'ReLU is curved, so more of them makes a curvier result.', why: 'ReLU is made of two perfectly straight pieces. The curviness comes from adding many hinges together, not from any single one.' },
+      { text: 'Each neuron memorises one point on the curve.', why: 'ReLU neurons don’t store individual data points like a lookup table — each neuron defines a continuous function across the entire input range, not a single point.' },
+      { text: 'ReLU is curved, so more of them makes a curvier result.', why: 'A single ReLU isn’t curved at all — its graph is made of two completely straight half-lines meeting at a sharp corner.' },
     ],
   },
   {
@@ -43,7 +43,7 @@ const conceptQuestions: Question[] = [
     options: [
       { text: 'Sigmoid goes almost flat for large inputs, so very little learning signal passes back through it; ReLU keeps a steady slope for all positive inputs.', correct: true, why: 'Remember the chain rule lesson: learning signal is multiplied by each layer’s slope on the way back. Sigmoid’s slope is at most 0.25 and nearly zero at the ends, so in a deep stack the signal fades away. ReLU passes it through unchanged wherever the neuron is active.' },
       { text: 'ReLU is more accurate.', why: 'Neither is “more accurate” in itself. The difference is in how well networks using them can be *trained*, especially when deep.' },
-      { text: 'Sigmoid can’t produce negative numbers, and networks need negative numbers.', why: 'Tanh produces negatives and has the same problem as sigmoid. And ReLU itself never outputs negatives. The real issue is flatness.' },
+      { text: 'Sigmoid can’t produce negative numbers, and networks need negative numbers.', why: 'Tanh produces negative numbers and runs into the same training trouble as sigmoid — and ReLU itself never outputs negatives either.' },
     ],
   },
 ];

@@ -8,9 +8,9 @@ export const questions: Question[] = [
     prompt: 'A model has training error 0.02 and test error 0.85. Which diagnosis fits best?',
     options: [
       { text: 'Overfitting: it has learned quirks of the training examples that don’t carry over to new data.', correct: true, why: 'A large gap between a tiny training error and a big test error is the signature of fitting noise: high variance.' },
-      { text: 'Underfitting: it needs more capacity.', why: 'An underfitting model is wrong on the training data too. Here training error is tiny, so capacity isn’t the problem; if anything there’s too much of it.' },
+      { text: 'Underfitting: it needs more capacity.', why: 'An underfitting model performs poorly on the training data too, whereas here the training error is tiny (0.02).' },
       { text: 'The test set must be broken, because the model clearly works.', why: 'Training error alone says nothing about new data. When the two disagree, believe the test error (unless you have evidence the test set itself is flawed).' },
-      { text: 'Nothing is wrong: test error is always higher.', why: 'It is usually somewhat higher, but a gap this large means most of what the model learned doesn’t generalise.' },
+      { text: 'Nothing is wrong: test error is always higher.', why: 'Test error is usually slightly higher than training error, but a jump from 0.02 to 0.85 is far too large to wave away as normal.' },
     ],
   },
   {
@@ -20,7 +20,7 @@ export const questions: Question[] = [
     prompt: 'A straight line is fitted to clearly curved data. Training error 0.40, test error 0.42. Will collecting ten times more data help much?',
     options: [
       { text: 'No: the problem is bias. A straight line can’t follow the curve however many points it gets.', correct: true, why: 'More data shrinks variance, but this model’s error is almost all bias: training and test errors are both high and nearly equal. It needs more capacity (or better features).' },
-      { text: 'Yes: more data always reduces test error a lot.', why: 'More data mainly reduces variance. When a model underfits, its error comes from bias, which more data doesn’t touch.' },
+      { text: 'Yes: more data always reduces test error a lot.', why: 'More data doesn’t always bring a large drop in test error, especially when the model’s training error is already high (0.40).' },
       { text: 'Yes, because the gap of 0.02 will close.', why: 'Even if the gap closes completely, test error only drops to about 0.40. The big problem is the shared error, not the gap.' },
     ],
   },
@@ -31,7 +31,7 @@ export const questions: Question[] = [
     prompt: 'A degree-11 polynomial overfits badly on 12 points. What happens if you fit the same degree to 100 points from the same source?',
     options: [
       { text: 'It generalises about as well as the best degree, because the extra data pins the curve down.', correct: true, why: 'Overfitting is a mismatch between capacity and data. With 100 points there is nowhere for the curve to wiggle without missing many of them; in the lesson its test error fell from about 1,500 to 0.099.' },
-      { text: 'It still overfits just as badly: high degree is always bad.', why: 'Capacity is only too much relative to the data. The same model can be reckless on a small dataset and sensible on a large one.' },
+      { text: 'It still overfits just as badly: high degree is always bad.', why: 'High degree isn’t inherently bad — whether a model has too much capacity depends on how much data it has to fit.' },
       { text: 'It underfits, because 100 points are too many for it.', why: 'More data can’t make a model too stiff; underfitting is about the model being unable to represent the pattern.' },
     ],
   },
@@ -59,7 +59,7 @@ export const questions: Question[] = [
     prompt: 'In the bias–variance picture, what does a model’s **variance** measure?',
     options: [
       { text: 'How much its predictions would change if it were trained on a different random sample of data.', correct: true, why: 'Variance is sensitivity to the accidents of one particular training set: the spread of the fits from the “parallel universes”.' },
-      { text: 'How spread out its training data is.', why: 'That’s the variance of the data. The model’s variance is about how much the *fitted model* changes from one training set to another.' },
+      { text: 'How spread out its training data is.', why: 'That’s the variance of the dataset itself, not the variance of the model.' },
       { text: 'How much noise there is in the labels.', why: 'That’s the noise term, σ², which no model can remove. Variance is about the model’s reaction to that noise.' },
       { text: 'How far the average prediction is from the truth.', why: 'That’s bias. A model can be right on average (low bias) and still have high variance.' },
     ],

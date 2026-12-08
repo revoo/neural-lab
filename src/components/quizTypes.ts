@@ -13,7 +13,7 @@ type Base = {
 export type ChoiceQuestion = Base & {
   kind: 'choice';
   prompt: string;
-  options: { text: string; correct?: boolean; /** Why this option is right, or which misconception it reflects. */ why?: string }[];
+  options: { text: string; correct?: boolean; /** Why this option is right (shown once solved), or why this wrong option doesn't work (never give away the answer). */ why?: string }[];
   explain?: string;
   shuffle?: boolean;
 };
@@ -21,7 +21,7 @@ export type ChoiceQuestion = Base & {
 export type NumericQuestion = Base & {
   kind: 'numeric';
   /** Generates a (possibly randomised) instance. Use the rng for parameterised questions. */
-  make: (rng: Rng) => { prompt: string; answer: number; explain: string };
+  make: (rng: Rng) => { prompt: string; answer: number; explain: string; hint?: string };
   /** Absolute tolerance (default 0.01). */
   tolerance?: number;
 };

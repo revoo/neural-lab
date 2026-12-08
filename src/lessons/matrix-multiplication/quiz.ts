@@ -10,8 +10,8 @@ export const questions: Question[] = [
     prompt: 'A batch of 64 inputs has shape (64, 300). It passes through a weight matrix of shape (300, 50). What is the output shape?',
     options: [
       { text: '(64, 50)', correct: true, why: 'The shared inner dimension (300) is consumed by the dot products; the outer dimensions survive. Each of the 64 rows becomes a 50-dimensional output.' },
-      { text: '(300, 300)', why: 'The *inner* dimensions are the ones that disappear. What remains is (rows of the left) × (columns of the right).' },
-      { text: '(50, 64)', why: 'Close, but flipped. The left operand’s rows come first: (64 × 300) @ (300 × 50) → (64 × 50).' },
+      { text: '(300, 300)', why: 'The shared *inner* dimension (300) is the one that gets summed over and disappears — it doesn’t appear in the output shape.' },
+      { text: '(50, 64)', why: 'The dimensions are in the wrong order: a batch of 64 inputs keeps 64 as its number of rows, not 50.' },
       { text: 'It’s an error: 64 ≠ 50', why: 'Only the inner pair (300 and 300) has to match. The outer dimensions can be anything.' },
     ],
   },
@@ -39,7 +39,7 @@ export const questions: Question[] = [
     options: [
       { text: 'B first; the single matrix is `A @ B`.', correct: true, why: 'Parentheses make B act first, then A. Because matrix multiplication is associative, $A(B\\mathbf{x}) = (AB)\\mathbf{x}$: the product $AB$ is one matrix that performs “B then A”. Read matrix products right to left.' },
       { text: 'A first; the single matrix is `A @ B`.', why: 'The innermost operation runs first: `B @ x` is computed before A ever sees anything.' },
-      { text: 'B first; the single matrix is `B @ A`.', why: '`B @ A` would mean “A first, then B”. Products read right to left, so “B then A” is `A @ B`.' },
+      { text: 'B first; the single matrix is `B @ A`.', why: '`B @ A` applied to `x` gives `B @ (A @ x)` — that would apply `A` to `x` first, not `B`.' },
       { text: 'Order doesn’t matter for matrices.', why: 'Order usually matters: $AB \\ne BA$ in general. Try rotate-then-shear versus shear-then-rotate in the demo.' },
     ],
   },

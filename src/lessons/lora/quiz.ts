@@ -15,11 +15,11 @@ export const questions: Question[] = [
       },
       {
         text: 'Because A is frozen and only B is trained.',
-        why: 'Both A and B are trained! On step 1, B receives a non-zero gradient and moves away from zero; from step 2 onward, A also receives non-zero gradients.',
+        why: 'Neither A nor B is frozen — both adapter matrices are updated during fine-tuning.',
       },
       {
         text: 'Because setting B = 0 cuts the number of trainable parameters in half.',
-        why: 'Every entry of B is still a trainable parameter; zeroing B only controls the starting point at step 0.',
+        why: 'Initialising B to zero doesn’t freeze or remove any weights — every entry of B is still a trainable parameter.',
       },
     ],
   },
@@ -52,11 +52,11 @@ export const questions: Question[] = [
       },
       {
         text: 'Because LoRA discards the base model weights during training.',
-        why: 'The frozen base weights must stay in VRAM for every forward pass (and backward input-gradient pass); LoRA eliminates their optimizer states and weight gradients.',
+        why: 'The frozen base weights must stay in VRAM throughout training because every forward and backward pass still flows through them.',
       },
       {
         text: 'Because LoRA skips backpropagation altogether.',
-        why: 'LoRA runs full backpropagation through the frozen base weights so gradients reach A and B — it simply skips storing weight gradients and Adam moments for W_0.',
+        why: 'LoRA still runs full backpropagation through the frozen base weights so gradients can flow back to the adapter matrices A and B.',
       },
     ],
   },
@@ -73,7 +73,7 @@ export const questions: Question[] = [
       },
       {
         text: 'It doubles inference latency because every token runs through both W_0 and BA.',
-        why: 'You only pay a small separate BA pass if you choose NOT to merge (for multi-tenant adapter serving). For a single deployment, merging is exact and free.',
+        why: 'The low-rank BA branch has far fewer multiply-adds than W_0, so it wouldn’t double latency even if run separately — and single-model deployments don’t have to run W_0 and BA as two separate passes.',
       },
       {
         text: 'It cuts inference latency in half because W_0 becomes low-rank.',

@@ -19,7 +19,7 @@ export const questions: Question[] = [
       },
       {
         text: 'BF16 has more decimal precision than FP16.',
-        why: 'The opposite: FP16 has 10 mantissa bits (~3.3 digits), while BF16 has 7 mantissa bits (~2.4 digits). BF16 wins on range, not precision.',
+        why: 'It is the other way round: BF16 gives up mantissa bits compared with FP16, so it has *less* decimal precision, not more.',
       },
     ],
   },
@@ -36,11 +36,11 @@ export const questions: Question[] = [
       },
       {
         text: 'Because INT4 cannot represent negative numbers.',
-        why: 'Signed INT4 covers −7..+7 (or −8..+7 in two’s complement). The problem is that only 15 discrete steps have to span the entire range up to the outlier.',
+        why: 'Signed INT4 represents negative numbers just fine — it covers integers from −7 to +7 (or −8 to +7 in two’s complement).',
       },
       {
         text: 'Because 6.5 causes integer overflow in 32-bit accumulators.',
-        why: '6.5 simply sets the quantisation scale; the damage is loss of resolution on all the smaller weights sharing that scale.',
+        why: 'A weight of 6.5 is tiny compared with what a 32-bit accumulator can hold (over 2 billion) — integer overflow isn’t what goes wrong here.',
       },
     ],
   },
@@ -72,11 +72,11 @@ export const questions: Question[] = [
       },
       {
         text: 'Because GPUs cannot run INT4 on attention layers.',
-        why: 'GPUs can dequantise any layer from INT4; the choice is driven by accuracy sensitivity, not hardware inability.',
+        why: 'GPUs can store and dequantise attention weights from INT4 just like any other layer — there’s no hardware ban on 4-bit attention.',
       },
       {
         text: 'Because mixed precision uses strictly fewer bits than uniform INT4.',
-        why: 'Keeping a few blocks in INT8/INT6 raises average bits slightly (e.g. from 4.25 to ~4.8–5.6), buying a huge accuracy jump for that modest memory increase.',
+        why: 'Upgrading some tensors from 4-bit to 6-bit or 8-bit increases the average bits per weight rather than reducing it.',
       },
     ],
   },

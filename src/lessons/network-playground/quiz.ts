@@ -46,8 +46,8 @@ export const questions: Question[] = [
     prompt: 'A ReLU neuron outputs 0 for every input in the training set. Why can’t training fix it?',
     options: [
       { text: 'Its tally is negative everywhere, where ReLU is flat, so the slope that training follows is zero and its weights never change.', correct: true, why: 'Learning needs a slope. ReLU’s slope is 0 for negative tallies, so no learning signal reaches this neuron’s weights: it stays dead. Leaky ReLU keeps a small slope there to avoid exactly this.' },
-      { text: 'Training deliberately freezes unimportant neurons.', why: 'Plain training has no notion of importance. The neuron is stuck because of the shape of ReLU, not because anything decided to freeze it.' },
-      { text: 'It can — given enough steps it will come back.', why: 'More steps don’t help: with zero slope, every step changes its weights by zero.' },
+      { text: 'Training deliberately freezes unimportant neurons.', why: 'Standard training has no mechanism that judges a neuron unimportant and chooses to freeze it.' },
+      { text: 'It can — given enough steps it will come back.', why: 'Running more training steps won’t revive a neuron whose weights receive zero update on every training example.' },
     ],
   },
   {
@@ -73,7 +73,7 @@ export const questions: Question[] = [
     prompt: 'You find a connection with the largest weight in the whole network. What can you conclude?',
     options: [
       { text: 'Not much on its own: its effect depends on how active its source neuron is, and on whether later layers use its target.', correct: true, why: 'Contribution is weight × incoming value. A huge weight out of a neuron that’s almost always zero barely matters. To know whether it matters, measure: look at its contributions across inputs, or set it to zero and see what breaks.' },
-      { text: 'It’s the most important connection in the network.', why: 'That’s the tempting conclusion, but weight size ignores what flows through the connection and what happens downstream.' },
+      { text: 'It’s the most important connection in the network.', why: 'A large weight doesn’t guarantee a large effect on the network’s output — weight magnitude alone can’t tell you how much a connection actually matters.' },
       { text: 'The network is broken.', why: 'Large weights are normal, especially for neurons that need a sharp boundary.' },
     ],
   },

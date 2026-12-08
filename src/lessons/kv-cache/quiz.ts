@@ -19,7 +19,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Because model weights are updated only once per conversation.',
-        why: 'Weights stay fixed during inference either way. What makes past K and V invariant is the causal mask preventing future tokens from altering past activations.',
+        why: 'Model weights stay fixed throughout inference whether you cache or not, so fixed weights alone don’t explain why past K and V vectors never change as new tokens are appended.',
       },
     ],
   },
@@ -36,7 +36,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Because INT4 multiplication uses 4× fewer FLOPs than FP16 multiplication.',
-        why: 'The number of multiply-adds (2N FLOPs per token) is unchanged; in fact weights are often dequantised right before multiplying. The win comes from moving fewer bytes from VRAM.',
+        why: 'The number of multiply-adds (2N FLOPs per token) doesn’t change at all — weights are typically dequantised back to FP16 right before multiplying.',
       },
       {
         text: 'Because INT4 automatically enables KV caching.',
@@ -77,11 +77,11 @@ export const questions: Question[] = [
       },
       {
         text: 'Because the GPU never reads weights during batched decoding.',
-        why: 'Weights are still read once per step — it is just that reading them once is amortised across all 32 users, whereas each user has their own separate KV cache.',
+        why: 'The GPU still reads every weight matrix once per decode step — batched decoding doesn’t skip weight reads.',
       },
       {
         text: 'Because quantising the KV cache turns decoding into a single prefill pass.',
-        why: 'Decoding still produces one token per user per step; KV quantisation shrinks both memory footprint and per-step HBM traffic.',
+        why: 'Decoding remains autoregressive — one token per user per step — regardless of how the KV cache is quantised.',
       },
     ],
   },

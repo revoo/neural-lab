@@ -15,7 +15,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Because LSTMs cannot process sequences longer than 16 tokens.',
-        why: 'An LSTM can step through any number of tokens; the failure is an information-compression bottleneck at the hand-off between encoder and decoder.',
+        why: 'An LSTM can step through sequences of any length — there is no hard cap at 16 tokens.',
       },
       {
         text: 'Because softmax outputs cannot sum to 1 when L > 16.',
@@ -40,7 +40,7 @@ export const questions: Question[] = [
       },
       {
         text: 'It runs the encoder again from scratch for every output token.',
-        why: 'The encoder runs only once to produce h_1…h_S; each decoder step simply queries that cached sequence of encoder vectors.',
+        why: 'The encoder runs only once on the source sentence, saving its hidden states rather than recomputing them for each output word.',
       },
     ],
   },
@@ -73,11 +73,11 @@ export const questions: Question[] = [
       },
       {
         text: 'Cross-attention could only translate between English and French.',
-        why: 'Cross-attention works on any sequence pair; the bottleneck was hardware sequentiality, not language.',
+        why: 'Cross-attention is completely language-agnostic — it works on any pair of sequences, not just English and French.',
       },
       {
         text: 'Transformers have O(L) attention memory instead of O(L²).',
-        why: 'Standard self-attention actually pays O(L²) memory/compute — trading quadratic attention cost for O(1) GPU parallelism!',
+        why: 'Standard self-attention actually uses O(L²) memory and compute, not O(L) — memory savings weren’t the reason.',
       },
     ],
   },

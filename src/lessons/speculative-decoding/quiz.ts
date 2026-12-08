@@ -15,11 +15,11 @@ export const questions: Question[] = [
       },
       {
         text: 'Because p(x) is unavailable after a rejection.',
-        why: 'The target forward pass just computed the full vector p for that position — subtracting q is deliberate so the final distribution stays unbiased.',
+        why: 'The target forward pass already computed the full vector p for that position, so p is completely available.',
       },
       {
         text: 'It is only a heuristic to make the text slightly more diverse.',
-        why: 'It is an exact mathematical identity: speculative sampling is lossless and preserves p to machine precision.',
+        why: 'It isn’t a diversity heuristic — that exact adjustment is required for the rejection step to be mathematically sound, not to make outputs more varied.',
       },
     ],
   },
@@ -52,11 +52,11 @@ export const questions: Question[] = [
       },
       {
         text: 'Because bigram tables have a larger context window than transformers.',
-        why: 'A bigram table only sees the single preceding character (context 1); its sole advantage is near-zero draft cost c.',
+        why: 'A bigram table only looks at the single preceding character (context length 1), far smaller than a transformer’s context window.',
       },
       {
         text: 'Because greedy decoding always rejects neural draft tokens.',
-        why: 'The neural draft actually got 80.5% acceptance at greedy (E = 3.82 chars/pass) — it lost only after paying its own draft step cost.',
+        why: 'The neural draft actually achieved 80.5% acceptance at greedy (E = 3.82 characters per pass), higher than the bigram table’s acceptance.',
       },
     ],
   },
@@ -77,7 +77,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Because acceptance rate on Grimm’s Fairy Tales was below 10%.',
-        why: 'Acceptance was 55–80% — plenty high for >2× modelled GPU gains. The bottleneck was hardware compute-boundedness, not acceptance.',
+        why: 'Acceptance was 55–80% — high enough to yield over 2× modelled GPU speed-up, so low acceptance wasn’t the culprit.',
       },
     ],
   },

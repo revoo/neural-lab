@@ -19,7 +19,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Because Euclidean distance is always zero on training data.',
-        why: 'Only the distance from a point to *itself* is zero; distances to other training points are positive.',
+        why: 'Two distinct training points have a positive Euclidean distance between them — distance isn’t zero across the training set.',
       },
     ],
   },
@@ -36,11 +36,11 @@ export const questions: Question[] = [
       },
       {
         text: 'Because kNN cannot handle numbers larger than 1,000.',
-        why: 'Floating-point arithmetic handles large numbers easily; the problem is the *mismatch* in scale between features.',
+        why: 'Floating-point arithmetic handles numbers far larger than 1,000 without any trouble — if every feature were measured in the tens of thousands, kNN would work fine.',
       },
       {
         text: 'Because income is correlated with age.',
-        why: 'Even if Age and Income are completely independent, a 2,000× scale difference lets the larger-unit feature monopolise distance.',
+        why: 'Correlation isn’t the culprit here — standardising doesn’t remove correlation between Age and Income, yet it restores accuracy from 62.0% to 93.0%.',
       },
     ],
   },
@@ -86,7 +86,7 @@ export const questions: Question[] = [
       },
       {
         text: 'kNN overfitted the noise columns by giving them huge weights.',
-        why: 'kNN doesn’t learn feature weights at all! Its problem is the opposite: it treats signal and noise columns with identical weight 1.',
+        why: 'kNN doesn’t learn or assign feature weights at all, so it cannot overfit by giving noise columns huge weights.',
       },
       {
         text: 'The dataset became linearly inseparable.',

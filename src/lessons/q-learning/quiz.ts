@@ -19,7 +19,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Because Q(s, a) requires fewer entries in memory than V(s).',
-        why: 'Q(s, a) actually stores |A| times MORE numbers than V(s) — paying extra memory to eliminate the need for a transition model.',
+        why: 'It is the other way round: Q(s, a) stores |A| times more entries than V(s), one per action in every state.',
       },
     ],
   },
@@ -56,11 +56,11 @@ export const questions: Question[] = [
       },
       {
         text: 'SARSA always finds a strictly better greedy policy than Q-learning once exploration is turned off.',
-        why: 'Once ε is turned off at test time, Q-learning’s shorter cliff-edge path (−8.0) beats SARSA’s cautious detour (−10.4).',
+        why: 'Once exploration is switched off, SARSA’s longer inland detour takes more steps than the cliff-edge path, so it doesn’t win greedy evaluation.',
       },
       {
         text: 'Q-learning and SARSA converge to the exact same policy for any fixed ε > 0.',
-        why: 'Only when ε decays to 0 do their policies coincide; for any fixed ε > 0 on a risky map, on-policy SARSA stays cautious while off-policy Q-learning targets the greedy optimum.',
+        why: 'Their policies coincide only if ε decays to 0 — with a fixed ε > 0 on a risky map, they converge to two genuinely different paths (as the cliff-edge vs inland split shows).',
       },
     ],
   },
@@ -77,7 +77,7 @@ export const questions: Question[] = [
       },
       {
         text: 'UCB1 peeks at the true hidden arm means on step 1.',
-        why: 'UCB1 only uses the observed sample mean Q(a) and pull count N(a) — no hidden information.',
+        why: 'UCB1 has no access to the hidden arm means — it relies solely on the rewards observed from arms it has actually pulled.',
       },
       {
         text: 'UCB1 pulls every arm an equal number of times regardless of their rewards.',

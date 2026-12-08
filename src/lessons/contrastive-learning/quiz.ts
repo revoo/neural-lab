@@ -15,11 +15,11 @@ export const questions: Question[] = [
       },
       {
         text: 'Because ‖a_i − b_i‖² is non-differentiable on unit vectors.',
-        why: 'Squared L2 distance is smooth and differentiable everywhere; the failure is a trivial global minimum (constant output).',
+        why: 'Squared L2 distance is smooth and differentiable everywhere, including on unit vectors, so gradients flow cleanly.',
       },
       {
         text: 'Because temperature τ must equal 1.0.',
-        why: 'Even without τ at all, positive-only MSE collapses straight to a constant.',
+        why: 'Temperature τ doesn’t even appear in the positive-only distance loss ‖a_i − b_i‖², so its value can’t be the cause.',
       },
     ],
   },
@@ -72,7 +72,7 @@ export const questions: Question[] = [
       },
       {
         text: 'MoCo drops all negative samples from the loss.',
-        why: 'MoCo uses *thousands* of negative samples from its momentum queue.',
+        why: 'MoCo still trains with a contrastive loss that relies on large numbers of negative samples — it doesn’t remove them.',
       },
       {
         text: 'MoCo trains exclusively in 1D embeddings.',

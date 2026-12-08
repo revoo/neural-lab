@@ -8,7 +8,7 @@ export const questions: Question[] = [
     prompt: 'Why does training with mini-batches benefit from lowering the step size over time?',
     options: [
       { text: 'Near the minimum, each step is mostly noise, and the size of the leftover jitter is proportional to the step size.', correct: true, why: 'Far away, big steps make fast progress despite the noise. Close to the minimum, the true gradient is tiny but the noise isn’t, so only smaller steps (or bigger batches) let the model settle.' },
-      { text: 'Because the gradient gets bigger as training goes on.', why: 'It generally gets smaller. The issue is the noise in the gradient estimates, not their size.' },
+      { text: 'Because the gradient gets bigger as training goes on.', why: 'The true gradient generally gets smaller as training approaches a minimum, not bigger.' },
       { text: 'To save computation at the end of training.', why: 'Every step costs the same whatever its size. The point is precision, not cost.' },
     ],
   },
@@ -50,7 +50,7 @@ export const questions: Question[] = [
     prompt: 'In the schedule race, the decaying schedules’ best peak step sizes were higher than the best constant step size. Why?',
     options: [
       { text: 'A constant step size must also suit the end of training, which forces it down; a decaying schedule only uses its peak early, when big steps help.', correct: true, why: 'The constant runner compromises between “fast” and “precise”. A schedule doesn’t have to — so it can afford to be bolder at the start.' },
-      { text: 'Decaying schedules are more numerically stable.', why: 'At the same step size they’re exactly as stable. They simply don’t stay at the peak.' },
+      { text: 'Decaying schedules are more numerically stable.', why: 'At the same step size, a decaying schedule and a constant schedule are equally stable — decay doesn’t change the numerical stability of a step.' },
       { text: 'It was a coincidence of the random seeds.', why: 'The results are averaged over 20 runs with different random batches; the effect is systematic.' },
     ],
   },
@@ -61,7 +61,7 @@ export const questions: Question[] = [
     prompt: 'What is learning-rate warmup for?',
     options: [
       { text: 'Protecting the fragile start of training in large models, when gradients are erratic and Adam’s running averages are based on very few steps.', correct: true, why: 'Big steps from random weights with unreliable statistics can knock a large model into a region it never recovers from. In this lesson’s deep spiral network it calmed the start (about half the early loss spike) but didn’t change how many runs succeeded.' },
-      { text: 'It makes every model train faster.', why: 'In our tests it changed nothing, and on the delivery problem it was very slightly worse. Its benefit is stability at scale.' },
+      { text: 'It makes every model train faster.', why: 'In our tests on small models it didn’t speed up training at all — on the delivery problem it was even slightly worse.' },
       { text: 'It’s how momentum builds up velocity.', why: 'Momentum builds velocity on its own; warmup is a schedule for the step size.' },
     ],
   },
@@ -73,7 +73,7 @@ export const questions: Question[] = [
     options: [
       { text: 'Raising the last knot, so training ends with a big step size.', correct: true, why: 'The final position is whatever the last few hundred noisy steps left behind. End with big steps and the model is left rattling around the minimum, wasting everything the earlier phases achieved.' },
       { text: 'Raising the first knot moderately.', why: 'A bigger start is usually fine — early on, big steps make fast progress, and the later decay cleans up.' },
-      { text: 'Making the middle slightly flatter.', why: 'The middle shape matters much less than the start and especially the end.' },
+      { text: 'Making the middle slightly flatter.', why: 'Changing the middle shape slightly makes very little difference to the final loss compared with altering the other knots.' },
     ],
   },
 ];

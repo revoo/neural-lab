@@ -15,7 +15,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Because 5×5 kernels cannot compute edge detection.',
-        why: '5×5 kernels are strictly more general linearly, just far heavier in parameters and with only one ReLU.',
+        why: 'A 5×5 kernel can easily compute any 3×3 edge detector (for instance, by putting zeros around its outer rim), so edge detection isn’t beyond its reach.',
       },
       {
         text: 'Because two 3×3 layers double the spatial resolution of the feature map.',
@@ -59,7 +59,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Because GlobalMaxPool randomly shifts training images.',
-        why: 'GlobalMaxPool doesn’t augment data; it takes the maximum response over the whole spatial map regardless of (r, c).',
+        why: 'GlobalMaxPool doesn’t alter, shift or augment the training images at all — it’s a fixed layer applied during the forward pass.',
       },
     ],
   },
@@ -76,7 +76,7 @@ export const questions: Question[] = [
       },
       {
         text: 'The average across the 512 channels at each pixel, turning (7, 7, 512) into a 7×7 greyscale image.',
-        why: 'Averaging across channels would throw away all 512 learned semantic detectors (eyes, wheels, fur); GAP averages across *space* (H, W) per channel.',
+        why: 'Averaging across channels would collapse all 512 learned feature detectors (eyes, wheels, fur) into a single greyscale map, erasing which features were present.',
       },
       {
         text: 'It drops 49 of every 50 filters before classification.',

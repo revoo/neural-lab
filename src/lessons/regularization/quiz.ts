@@ -8,7 +8,7 @@ export const questions: Question[] = [
     prompt: 'You’re choosing the weight-decay strength λ. Which data should decide it?',
     options: [
       { text: 'The validation set: data the model didn’t train on, kept separate from the final test set.', correct: true, why: 'The validation set is for choices like this. The test set must stay untouched so its score is an honest estimate of performance on new data.' },
-      { text: 'The training set: pick the λ with the lowest training error.', why: 'That always picks λ = 0. Any penalty makes the training error worse; that’s the point of it. You need data the model didn’t fit.' },
+      { text: 'The training set: pick the λ with the lowest training error.', why: 'That always picks λ = 0. Any penalty makes the training error worse; that’s the point of regularisation.' },
       { text: 'The test set: it’s the most reliable measure of new-data performance.', why: 'It is — until you use it to make choices. Then it’s been fitted to, a little, and its score becomes optimistic.' },
     ],
   },
@@ -52,7 +52,7 @@ export const questions: Question[] = [
     options: [
       { text: 'Dropout is still switched on at prediction time (in PyTorch: `model.eval()` was never called).', correct: true, why: 'Dropout is only for training. At test time every neuron is used and there is no randomness; leaving it on makes predictions noisy and worse.' },
       { text: 'Dropout always makes predictions random; that’s the price of using it.', why: 'In training, yes. At test time the full network is used, deterministically.' },
-      { text: 'The weights are still being updated during prediction.', why: 'Prediction doesn’t change the weights. The randomness comes from neurons being switched off at random.' },
+      { text: 'The weights are still being updated during prediction.', why: 'Standard inference runs a forward pass only and leaves the weights frozen, so weight updates aren’t what’s making predictions vary.' },
     ],
   },
   {
@@ -62,8 +62,8 @@ export const questions: Question[] = [
     prompt: 'Why does early stopping wait for a “patience” of several checks, instead of stopping the first time the validation error goes up?',
     options: [
       { text: 'The validation error jitters from step to step, so a single rise is often just noise rather than the start of overfitting.', correct: true, why: 'With a small validation set especially, the error wobbles. Stopping at the first rise can end training before the model has learned the pattern — in the lesson, patience 50 stopped at step 110 with a much worse model.' },
-      { text: 'To make training take longer, which always helps.', why: 'Training longer is exactly what leads to overfitting. Patience is about not being fooled by noise, and the best weights are restored at the end anyway.' },
-      { text: 'Because the validation error always rises before it falls.', why: 'It usually falls first, while the model learns the pattern. Patience guards against random wobbles.' },
+      { text: 'To make training take longer, which always helps.', why: 'Training longer doesn’t always help — past the sweet spot it leads to overfitting, and early stopping restores the earlier best weights anyway.' },
+      { text: 'Because the validation error always rises before it falls.', why: 'Validation error usually falls first while the model learns the pattern; an initial rise isn’t something you can count on.' },
     ],
   },
   {
@@ -84,7 +84,7 @@ export const questions: Question[] = [
     prompt: 'You add weight decay to a model that was overfitting. What should happen to the training error?',
     options: [
       { text: 'It goes up a little, while the test error (ideally) goes down.', correct: true, why: 'Regularisation trades fit on the training data for better generalisation. If the training error improves, something else changed.' },
-      { text: 'It goes down, because the model is better.', why: 'The model now pays for large weights, so it can’t fit the training points as closely. It gets better on new data, not on the training data.' },
+      { text: 'It goes down, because the model is better.', why: 'Adding a weight penalty restricts what the model can fit — constraining an objective can’t improve its training score.' },
       { text: 'It stays exactly the same; only the test error changes.', why: 'The training objective has changed, so the fitted model, and its training error, change too.' },
     ],
   },

@@ -75,7 +75,7 @@ export const questions: Question[] = [
       },
       {
         text: 'It stays 12×12 because stride is 1.',
-        why: 'Without padding, a 3×3 kernel cannot centre on the outermost 1-pixel rim, losing 2 pixels per dimension on every layer.',
+        why: 'Stride 1 only preserves the spatial size when padding is added — with P = 0, a 3×3 kernel can’t centre on the outer border pixels, so the feature map shrinks at every layer.',
       },
       {
         text: 'It halves at each layer (12 → 6 → 3 → 1).',

@@ -65,7 +65,7 @@ export const questions: Question[] = [
     options: [
       { text: '(32, 128) — one row of 128 neuron outputs per input', correct: true, why: '`(32, 784) @ (784, 128)` gives `(32, 128)`. The batch dimension rides along untouched; each row is one input’s trip through the layer.' },
       { text: '(128,) — the batch is averaged into one answer', why: 'The forward pass keeps every input separate. Averaging over the batch happens later, when the loss is computed.' },
-      { text: '(32, 784) — the shape doesn’t change', why: 'The layer turns 784 numbers per input into 128 (one per neuron).' },
+      { text: '(32, 784) — the shape doesn’t change', why: 'Each input enters with 784 numbers, but a layer’s output width is determined by its number of neurons rather than leaving the input size unchanged.' },
       { text: '(128, 784)', why: 'That’s the weight matrix’s shape, not the output’s.' },
     ],
   },
@@ -101,8 +101,8 @@ export const questions: Question[] = [
     prompt: 'In the rubber-sheet picture of a `2 → 2 → 2 → 1` classifier on concentric rings, what does the final output neuron actually draw in its own input space?',
     options: [
       { text: 'A single straight line — the curved ring boundary only appears when you trace that straight cut back through the folded hidden layers.', correct: true, why: 'Every single neuron only ever draws a flat cut in the coordinates it receives. Depth works by warping and folding the space until a straight cut is enough.' },
-      { text: 'A closed circle, because the activation function turns its weights into a radius.', why: 'The output neuron computes a plain weighted sum w·h + b; its threshold w·h + b = 0 is always a straight line in h-space.' },
-      { text: 'Two separate straight lines, one for each hidden layer.', why: 'One output neuron has one weight vector and one bias, so it defines only one linear boundary in the final hidden plane.' },
+      { text: 'A closed circle, because the activation function turns its weights into a radius.', why: 'The activation function only acts on the weighted sum w·h + b; it doesn’t turn the weights into a circle’s radius.' },
+      { text: 'Two separate straight lines, one for each hidden layer.', why: 'Earlier hidden layers don’t each add a separate cut to the final neuron — a single output neuron only has one weight vector and one bias, not two.' },
     ],
   },
 ];

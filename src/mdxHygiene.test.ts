@@ -131,4 +131,25 @@ describe('MDX, quiz and glossary hygiene guardrails', () => {
       }
     }
   });
+
+  it('8. every ChoiceQuestion has 1 correct option, non-empty why on every option, no redundant "Not quite" prefix, and no control characters', () => {
+    const bad: string[] = [];
+    for (const [path, mod] of Object.entries(quizModules)) {
+      const lessonId = path.split('/').at(-2)!;
+      for (const q of mod.questions) {
+        if (q.kind !== 'choice') continue;
+        if (q.options.length < 2) bad.push(`${lessonId}/${q.id}: fewer than 2 options`);
+        const correctCount = q.options.filter((o) => o.correct).length;
+        if (correctCount !== 1) bad.push(`${lessonId}/${q.id}: expected 1 correct option, got ${correctCount}`);
+        for (const o of q.options) {
+          if (!o.why || !o.why.trim()) bad.push(`${lessonId}/${q.id}: empty why on "${o.text.slice(0, 30)}"`);
+          else {
+            if (/[\x00-\x1f]/.test(o.why)) bad.push(`${lessonId}/${q.id}: control char in why "${o.why.slice(0, 40)}"`);
+            if (!o.correct && /^Not quite\b/i.test(o.why)) bad.push(`${lessonId}/${q.id}: redundant "Not quite" prefix in why`);
+          }
+        }
+      }
+    }
+    expect(bad).toEqual([]);
+  });
 });

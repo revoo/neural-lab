@@ -19,8 +19,8 @@ export const questions: Question[] = [
     prompt: 'Why not simply add the position number (0, 1, 2, …) to every component of each word’s vector?',
     options: [
       { text: 'Far into a long text, the position would be thousands of times bigger than the word’s own numbers and drown out its meaning.', correct: true, why: 'Word vectors have components around 1. Sinusoidal positions stay between −1 and 1 however long the text, while still giving every position a different pattern.' },
-      { text: 'Because neural networks can’t represent integers.', why: 'They can multiply and add any numbers; the problem is the scale.' },
-      { text: 'It would work perfectly; it’s just not traditional.', why: 'The scale problem is real: by position 2,000, the word’s own information would be swamped.' },
+      { text: 'Because neural networks can’t represent integers.', why: 'Neural networks handle integers as ordinary floating-point numbers with no trouble at all.' },
+      { text: 'It would work perfectly; it’s just not traditional.', why: 'It isn’t merely a matter of tradition — adding raw position integers genuinely fails in practice.' },
     ],
   },
   {
@@ -30,7 +30,7 @@ export const questions: Question[] = [
     prompt: 'With RoPE, a query at position 10 and a key at position 13 give score S. What is the score for the same two words at positions 110 and 113?',
     options: [
       { text: 'Exactly S: rotating both vectors changes the angle between them only by θ × (13 − 10), the offset.', correct: true, why: 'The score depends on contents and offset only. That’s RoPE’s defining property.' },
-      { text: 'Smaller, because positions further along are rotated more.', why: 'Both are rotated more, by the same extra amount, so the angle between them is unchanged.' },
+      { text: 'Smaller, because positions further along are rotated more.', why: 'Moving further down the sequence rotates *both* the query and the key together rather than pulling them further apart, so the score doesn’t shrink with position.' },
       { text: 'It depends on the length of the text.', why: 'Nothing in the rotation depends on the length of the text, only on each word’s own position.' },
     ],
   },
@@ -41,8 +41,8 @@ export const questions: Question[] = [
     prompt: 'Why do position schemes use many rotation speeds rather than one?',
     options: [
       { text: 'A fast hand tells neighbours apart but repeats every 360/θ positions; a slow one never repeats but can’t tell neighbours apart. Together they do both.', correct: true, why: 'In the lab, no single speed could make a previous-word head work on 64 words; two speeds could.' },
-      { text: 'To make the position vectors longer, which always helps.', why: 'Length alone doesn’t help; what matters is covering both short and long distances without ambiguity.' },
-      { text: 'Because each layer needs its own speed.', why: 'All layers typically use the same set of speeds; the reason for many speeds is resolution versus ambiguity.' },
+      { text: 'To make the position vectors longer, which always helps.', why: 'Adding extra dimensions that all turn at the same speed wouldn’t help — vector length by itself isn’t the point.' },
+      { text: 'Because each layer needs its own speed.', why: 'All layers typically use the same full set of rotation speeds — the speeds aren’t assigned one per layer.' },
     ],
   },
   {

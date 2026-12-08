@@ -19,7 +19,7 @@ export const questions: Question[] = [
       },
       {
         text: 'The JSON schema executes the function automatically inside the tokeniser.',
-        why: 'The schema only describes (or constrains) the format of the emitted tokens; your code still has to run the function.',
+        why: 'The tokeniser only maps between text and token IDs, and a JSON schema only describes or constrains output format — neither can execute functions.',
       },
     ],
   },
@@ -74,7 +74,7 @@ export const questions: Question[] = [
       },
       {
         text: 'It climbs smoothly to 99.99%, because 50 retries eventually overcome any failure rate.',
-        why: 'That only holds when d = 100% (every failure is caught). Silent failures never trigger a retry at all.',
+        why: 'That only holds if every failure is caught (d = 100%) — with a verifier that only catches half of errors, extra retries cannot push reliability arbitrarily close to 100%.',
       },
       {
         text: 'It drops below 90%, because retrying introduces new errors.',
@@ -95,7 +95,7 @@ export const questions: Question[] = [
       },
       {
         text: 'The Fast model has higher single-step accuracy than the Strong model.',
-        why: 'The Fast model is less accurate at every single stage; it wins on verifiable stages only because cheap exact checks let it retry.',
+        why: 'The Fast model has lower single-step accuracy than the Strong model at every stage of the pipeline.',
       },
       {
         text: 'Retries eliminate all errors even without a verifier.',
@@ -120,7 +120,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Using temperature 0 so the model emits the exact same JSON.',
-        why: 'Sending the exact same JSON twice without an idempotency guard still charges or refunds twice!',
+        why: 'Emitting identical JSON twice doesn’t stop the server from processing both requests — the backend can still execute the refund twice.',
       },
     ],
   },

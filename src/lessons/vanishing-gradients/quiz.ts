@@ -15,7 +15,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Because sigmoid outputs are always negative.',
-        why: 'Sigmoid outputs lie in (0, 1), never negative. The vanishing culprit is its derivative ceiling of 1/4.',
+        why: 'Sigmoid outputs always lie in (0, 1) — they are strictly positive, never negative.',
       },
       {
         text: 'Because sigmoid has too many parameters to train.',
@@ -36,11 +36,11 @@ export const questions: Question[] = [
       },
       {
         text: 'Because ReLU’s slope is 2 for positive inputs.',
-        why: 'ReLU’s slope is 1 for positive inputs and 0 for negative inputs — the √2 compensates for half the inputs being zeroed out.',
+        why: 'ReLU’s slope is 1 for positive inputs and 0 for negative inputs, never 2.',
       },
       {
         text: 'Because GPUs run faster when weights are multiplied by √2.',
-        why: 'Hardware speed does not depend on weight magnitude; the √2 is purely variance conservation.',
+        why: 'GPU arithmetic takes the same time regardless of whether weights are scaled by 1 or √2.',
       },
     ],
   },
@@ -75,7 +75,7 @@ export const questions: Question[] = [
       },
       {
         text: 'It removes all nonlinear activations from the network.',
-        why: 'The nonlinear activation still lives inside f(h_l); the skip simply adds an unobstructed linear bypass alongside it.',
+        why: 'All the non-linear activations remain inside f(h_l) — adding h_l doesn’t remove them.',
       },
       {
         text: 'It clips every weight gradient to 1.0 automatically.',

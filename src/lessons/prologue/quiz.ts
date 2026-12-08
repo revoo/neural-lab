@@ -9,7 +9,7 @@ export const questions: Question[] = [
     prompt: 'In 1955, the proposal for the Dartmouth summer project on artificial intelligence said what about how long progress would take?',
     options: [
       { text: 'That a significant advance could be made if a carefully selected group of scientists worked on it together for a summer.', correct: true, why: 'Those are the proposal’s own words. Learning machines that work as well as the ones in this course took about seventy years, and the people who wrote that sentence were some of the best minds of their time. Being wrong about how hard something is says nothing about how clever you are.' },
-      { text: 'That it would take about seventy years.', why: 'That is roughly how long it did take, but nobody predicted it. The proposal hoped for a significant advance in a single summer.' },
+      { text: 'That it would take about seventy years.', why: 'That is roughly how long it took in reality, not what the 1955 authors predicted — they were far more optimistic than that.' },
       { text: 'That machines could never learn, only follow instructions.', why: 'The proposal assumed the opposite: that every aspect of learning could in principle be described precisely enough for a machine to simulate it.' },
     ],
   },
@@ -31,8 +31,8 @@ export const questions: Question[] = [
     prompt: 'In this course, when you meet an idea with a famous history, which usually comes first?',
     options: [
       { text: 'The experiment: you rediscover the idea in a lab, then find out who found it first, and when.', correct: true, why: 'That is the point of the labs. Working out why something has to be the way it is teaches more than being told, and it puts you in the same position as the people who first faced the problem.' },
-      { text: 'The history: who invented it and when, then the idea.', why: 'The history is there, but mostly after the experiment, in the “You are standing where they stood” notes and the history cards below each lab.' },
-      { text: 'The equation, then a worked example.', why: 'This course puts the concept and the experiment before the equation, so that by the time the equation appears it looks obvious.' },
+      { text: 'The history: who invented it and when, then the idea.', why: 'The history usually arrives *after* you have already worked through the idea yourself, in the notes and history cards at the end.' },
+      { text: 'The equation, then a worked example.', why: 'This course avoids leading with equations — equations are introduced only after the idea itself feels obvious.' },
     ],
   },
 ];

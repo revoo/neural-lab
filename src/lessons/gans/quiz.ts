@@ -36,11 +36,11 @@ export const questions: Question[] = [
       },
       {
         text: 'The generator outputs the blurry average right in the empty gap between all three peaks.',
-        why: 'Blurry averaging is the failure mode of squared-error / VAE models; GANs fail in the opposite way by making crisp samples from too few modes.',
+        why: 'Blurry averaging in the empty gap between peaks is the typical failure mode of squared-error or VAE models — a GAN discriminator would immediately spot samples in the empty middle as fake.',
       },
       {
         text: 'The discriminator stops outputting probabilities between 0 and 1.',
-        why: 'The discriminator’s sigmoid output stays in (0, 1); mode collapse is a loss of variety in the generator’s output distribution.',
+        why: 'The discriminator’s sigmoid output is mathematically guaranteed to stay between 0 and 1 — mode collapse isn’t a numerical breakdown in D.',
       },
     ],
   },

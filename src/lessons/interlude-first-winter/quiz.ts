@@ -15,7 +15,7 @@ export const questions: Question[] = [
       },
       {
         text: 'It proved that no neural network of any depth could ever compute XOR.',
-        why: 'Even in the logic lab you built XOR with one hidden layer. The book’s famous theorem was about single-layer perceptrons, not deep networks.',
+        why: 'A single hidden layer is enough to compute XOR (as you built in the logic lab), so the book never ruled out networks of every depth.',
       },
       {
         text: 'It was the sole cause of the first AI winter on its own.',

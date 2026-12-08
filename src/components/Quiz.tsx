@@ -2,6 +2,16 @@ import { useMemo, useState } from 'react';
 import { createRng } from '../lib/rng';
 import { progressStore } from '../progress';
 import { RichText } from './RichText';
+import {
+  choiceFeedback,
+  choiceOptionVisual,
+  diagnoseNumericGuess,
+  fmtNum,
+  initialChoiceState,
+  initialNumericState,
+  pickChoiceOption,
+  submitNumericGuess,
+} from './quizLogic';
 import type { ChoiceQuestion, NumericQuestion, OrderQuestion, Question } from './quizTypes';
 
 export function Quiz({ questions, title = 'Check your understanding' }: { questions: Question[]; title?: string }) {
@@ -59,47 +69,38 @@ function shuffled<T>(xs: T[], seed: number): T[] {
 function Choice({ q, onAnswer }: { q: ChoiceQuestion; onAnswer: (c: boolean) => void }) {
   const [seed] = useState(() => Math.floor(Math.random() * 1e9));
   const opts = useMemo(() => (q.shuffle === false ? q.options : shuffled(q.options, seed)), [q, seed]);
-  const [picked, setPicked] = useState<number | null>(null);
-  const done = picked !== null;
-  const pickedOpt = done ? opts[picked] : null;
+  const [state, setState] = useState(initialChoiceState);
+  const fb = choiceFeedback(state, opts, q.explain);
   return (
     <>
       <div className="quiz-prompt"><RichText text={q.prompt} /></div>
       <div className="options">
         {opts.map((o, i) => {
-          const cls = !done ? '' : o.correct ? 'correct' : i === picked ? 'wrong' : '';
+          const { cls, marker, disabled } = choiceOptionVisual(state, i, !!o.correct);
           return (
             <button
               key={i}
               type="button"
               className={`option ${cls}`}
-              disabled={done}
+              disabled={disabled}
               onClick={() => {
-                setPicked(i);
+                const { next, accepted } = pickChoiceOption(state, i, !!o.correct);
+                if (!accepted) return;
+                setState(next);
                 onAnswer(!!o.correct);
               }}
             >
-              <span className="marker">{done && o.correct ? '✓' : done && i === picked ? '✕' : String.fromCharCode(65 + i)}</span>
+              <span className="marker">{marker}</span>
               <span><RichText text={o.text} /></span>
             </button>
           );
         })}
       </div>
-      {pickedOpt && (
-        <div className={`feedback ${pickedOpt.correct ? 'good' : 'bad'}`}>
-          <div className="feedback-title">{pickedOpt.correct ? 'Exactly right.' : 'Not quite.'}</div>
-          {pickedOpt.why && <RichText block text={pickedOpt.why} />}
-          {!pickedOpt.correct && opts.find((o) => o.correct)?.why && (
-            <div style={{ marginTop: 8 }}>
-              <RichText block text={opts.find((o) => o.correct)!.why!} />
-            </div>
-          )}
-          {q.explain && <div style={{ marginTop: 8 }}><RichText block text={q.explain} /></div>}
-          {!pickedOpt.correct && (
-            <button className="btn small" style={{ marginTop: 10 }} onClick={() => setPicked(null)}>
-              Try again
-            </button>
-          )}
+      {fb && (
+        <div className={`feedback ${fb.good ? 'good' : 'bad'}`}>
+          <div className="feedback-title">{fb.title}</div>
+          {fb.why ? <RichText block text={fb.why} /> : !fb.good ? <p>That option doesn’t fit — pick another.</p> : null}
+          {fb.explain && <div style={{ marginTop: 8 }}><RichText block text={fb.explain} /></div>}
         </div>
       )}
     </>
@@ -110,14 +111,19 @@ function Numeric({ q, onAnswer }: { q: NumericQuestion; onAnswer: (c: boolean) =
   const [seed, setSeed] = useState(() => Math.floor(Math.random() * 1e9));
   const inst = useMemo(() => q.make(createRng(seed)), [q, seed]);
   const [input, setInput] = useState('');
-  const [result, setResult] = useState<null | boolean>(null);
+  const [state, setState] = useState(initialNumericState);
   const tol = q.tolerance ?? 0.01;
+  const done = state.status === 'correct' || state.status === 'revealed';
+  const newNumbers = () => {
+    setSeed((s) => s + 1);
+    setState(initialNumericState());
+    setInput('');
+  };
   const submit = () => {
-    const v = Number(input.replace(',', '.').replace('−', '-'));
-    if (input.trim() === '' || Number.isNaN(v)) return;
-    const ok = Math.abs(v - inst.answer) <= tol + 1e-12;
-    setResult(ok);
-    onAnswer(ok);
+    const { next, accepted, correct } = submitNumericGuess(state, input, inst.answer, tol);
+    if (!accepted) return;
+    setState(next);
+    onAnswer(correct);
   };
   return (
     <>
@@ -129,26 +135,40 @@ function Numeric({ q, onAnswer }: { q: NumericQuestion; onAnswer: (c: boolean) =
           submit();
         }}
       >
-        <input value={input} onChange={(e) => setInput(e.target.value)} inputMode="decimal" placeholder="Your answer" disabled={result !== null} aria-label="Your answer" />
-        {result === null && <button className="btn primary small" type="submit">Check</button>}
+        <input value={input} onChange={(e) => setInput(e.target.value)} inputMode="decimal" placeholder="Your answer" disabled={done} aria-label="Your answer" />
+        {!done && <button className="btn primary small" type="submit">Check</button>}
       </form>
-      {result !== null && (
-        <div className={`feedback ${result ? 'good' : 'bad'}`}>
-          <div className="feedback-title">{result ? 'Correct.' : `Not quite — the answer is ${round(inst.answer)}.`}</div>
+      {state.status === 'wrong' && state.lastGuess !== null && (
+        <div className="feedback bad">
+          <div className="feedback-title">Not quite.</div>
+          <RichText block text={inst.hint ?? diagnoseNumericGuess(state.lastGuess, inst.answer, tol)} />
+          <div className="btn-row" style={{ marginTop: 10 }}>
+            <button type="button" className="btn small" onClick={() => { setState((s) => ({ ...s, status: 'revealed' })); onAnswer(false); }}>Show answer</button>
+            <button type="button" className="btn small" onClick={newNumbers}>New numbers</button>
+          </div>
+        </div>
+      )}
+      {state.status === 'correct' && (
+        <div className="feedback good">
+          <div className="feedback-title">Correct.</div>
           <RichText block text={inst.explain} />
           <div className="btn-row" style={{ marginTop: 10 }}>
-            {!result && (
-              <button className="btn small" onClick={() => { setResult(null); setInput(''); }}>Try again</button>
-            )}
-            <button className="btn small" onClick={() => { setSeed(seed + 1); setResult(null); setInput(''); }}>New numbers</button>
+            <button type="button" className="btn small" onClick={newNumbers}>New numbers</button>
+          </div>
+        </div>
+      )}
+      {state.status === 'revealed' && (
+        <div className="feedback">
+          <div className="feedback-title">The answer is {fmtNum(inst.answer)}.</div>
+          <RichText block text={inst.explain} />
+          <div className="btn-row" style={{ marginTop: 10 }}>
+            <button type="button" className="btn small" onClick={newNumbers}>New numbers</button>
           </div>
         </div>
       )}
     </>
   );
 }
-
-const round = (x: number) => String(Math.round(x * 1e4) / 1e4);
 
 function Order({ q, onAnswer }: { q: OrderQuestion; onAnswer: (c: boolean) => void }) {
   const [seed] = useState(() => Math.floor(Math.random() * 1e9));
@@ -183,6 +203,7 @@ function Order({ q, onAnswer }: { q: OrderQuestion; onAnswer: (c: boolean) => vo
       </ol>
       <div className="btn-row" style={{ marginTop: 10 }}>
         <button
+          type="button"
           className="btn primary small"
           onClick={() => {
             const ok = items.every((x, i) => x === q.items[i]);

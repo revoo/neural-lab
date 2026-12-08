@@ -15,7 +15,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Whole common words like “the”, because they are the most frequent units of meaning.',
-        why: 'Words only emerge after the model knows which letters are common and where words end; in the recorded run half the words were real only by step 1,668.',
+        why: 'Whole words take much longer to emerge — in the recorded run, half the words were real only by step 1,668, well after the biggest early drop in loss.',
       },
       {
         text: 'Grammar, because the transformer’s attention is designed for sentence structure.',
@@ -51,8 +51,8 @@ export const questions: Question[] = [
     prompt: 'You make the tiny GPT three times wider (same number of blocks). Roughly what happens to the parameters inside each block?',
     options: [
       { text: 'About 9 times as many.', correct: true, why: 'Attention holds about 4d² and the MLP about 8d²; tripling d multiplies d² by 9. (Here 4,224 + 8,352 + 128 = 12,704 per block becomes 111,840 at width 96.)' },
-      { text: 'About 3 times as many.', why: 'That is how the embedding tables grow (V × d and T × d are linear in d), but the blocks are made of d × d matrices.' },
-      { text: 'About 27 times as many.', why: 'A matrix has two dimensions, not three: the count grows with d², not d³.' },
+      { text: 'About 3 times as many.', why: 'That’s how the embedding tables grow (V × d and T × d are linear in width), not the weight matrices inside each transformer block.' },
+      { text: 'About 27 times as many.', why: 'A weight matrix is a two-dimensional table, not a three-dimensional cube, so tripling the width doesn’t multiply parameters by 3³.' },
     ],
   },
   {
@@ -68,11 +68,11 @@ export const questions: Question[] = [
       },
       {
         text: 'Because large models always overfit small datasets.',
-        why: 'Overfitting needs many passes over the data. In the lab the big designs see far less than one pass over the tales; they are under-trained, not over-fitted.',
+        why: 'Overfitting requires repeated passes over the training text, which isn’t what happens to the biggest designs under a fixed compute budget.',
       },
       {
         text: 'Because the budget counts parameters only, so bigger models are penalised directly.',
-        why: 'The budget counts operations: parameters × characters. A bigger model is allowed; it just has to train for fewer steps.',
+        why: 'The budget caps total operations (parameters × characters), not parameter count alone, so big designs aren’t penalised just for being big.',
       },
     ],
   },

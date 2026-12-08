@@ -15,15 +15,15 @@ export const questions: Question[] = [
       },
       {
         text: 'At p = 160, because more parameters always mean worse generalisation.',
-        why: 'That is the classical textbook curve, which stops before the interpolation threshold. Past p = 24, median test error falls more than a hundredfold — from 9.35 down to 0.070 at p = 160.',
+        why: 'In this experiment, test error at p = 160 isn’t the peak at all — it has already fallen back down to 0.070, contradicting the claim that more parameters always hurt.',
       },
       {
         text: 'At p = 24 even when label noise is zero, because exact interpolation always fails.',
-        why: 'Toggle label noise to σ = 0 in the widget: the spike vanishes completely. The explosion at p = n is driven by forcing the unique interpolator to absorb noise.',
+        why: 'Toggle label noise to σ = 0 in the widget: with clean labels, the error spike vanishes completely, so exact interpolation on its own isn’t what causes the blow-up.',
       },
       {
         text: 'At p = 16, where training error first drops below 0.05.',
-        why: 'p = 16 is the classical sweet spot (median test MSE 0.056), not the peak. The peak hits right at the interpolation threshold p = n = 24.',
+        why: 'At p = 16, test error is actually near its classical low (median MSE 0.056), not at a peak.',
       },
     ],
   },
@@ -44,11 +44,11 @@ export const questions: Question[] = [
       },
       {
         text: 'Networks never memorise algorithmic datasets; they always learn the rule on epoch 1.',
-        why: 'In grokking, the network memorises the training set first and sits at near-chance validation accuracy for a long time before suddenly generalising.',
+        why: 'In Power et al.’s experiments, the networks do memorise the training set first — they don’t immediately learn the rule on epoch 1.',
       },
       {
         text: 'Grokking happens only in trillion-parameter language models, never in small networks.',
-        why: 'Power et al. specifically studied small algorithmically generated datasets and small networks precisely so memorisation and generalisation could be inspected in detail.',
+        why: 'Power et al. demonstrated the phenomenon in tiny networks (small transformers) — you don’t need a trillion-parameter model to see it.',
       },
     ],
   },
@@ -65,11 +65,11 @@ export const questions: Question[] = [
       },
       {
         text: 'Larger models never outperform smaller models on reasoning benchmarks.',
-        why: 'Both sides agree that larger models get much better on hard tasks; the disagreement is whether the underlying capability jumps abruptly or improves smoothly beneath a sharp threshold metric.',
+        why: 'Larger models clearly do outperform smaller ones on these benchmarks — nobody in the debate disputes that capability grows with scale.',
       },
       {
         text: 'Emergent abilities are caused solely by data contamination in the training set.',
-        why: 'Contamination is a separate evaluation hazard (covered in the evaluation lesson). Schaeffer et al.’s central argument is about how discontinuous evaluation metrics create sharp apparent cliffs.',
+        why: 'Data contamination is a real evaluation hazard, but it isn’t the alternative explanation Schaeffer et al. proposed for apparent emergent jumps.',
       },
       {
         text: 'Scaling laws prove mathematically that every benchmark must have a sudden jump at 100 billion parameters.',

@@ -38,7 +38,7 @@ export const questions: Question[] = [
     options: [
       { text: 'It triples.', correct: true, why: 'Every product $a_i b_i$ becomes $a_i (3 b_i) = 3 a_i b_i$, so the sum triples too. Geometrically: the angle is unchanged, but $\\|\\mathbf{b}\\|$ is three times bigger.' },
       { text: 'It stays the same, because the direction didn’t change.', why: 'That’s true of **cosine similarity**, which divides out the lengths. The raw dot product grows with length.' },
-      { text: 'It increases by 3.', why: 'Scaling multiplies; every term in the sum is multiplied by 3, so the total is too.' },
+      { text: 'It increases by 3.', why: 'Scaling a vector multiplies its entries rather than adding 3 — for example, if $\\mathbf{a} \\cdot \\mathbf{b} = 0$, replacing $\\mathbf{b}$ with $3\\mathbf{b}$ won’t turn the result into $3$.' },
       { text: 'It becomes 9 times larger.', why: 'Only one of the two vectors was scaled. If you tripled both, *then* it would grow 9×.' },
     ],
   },
@@ -76,7 +76,7 @@ export const questions: Question[] = [
       { text: 'A wins on dot product; B wins on cosine similarity.', correct: true, why: '$\\mathbf{q}\\cdot A = 11$ and $\\mathbf{q}\\cdot B = 4$, so A wins on raw dot product purely because it’s long. But B points in *exactly* the same direction as the query (cosine 1.0), while A is mostly about the first feature (cosine ≈ 0.77). If length means “this document is just longer”, you want cosine similarity.' },
       { text: 'B wins on both.', why: 'Compute the raw dot products: $1\\times10 + 1\\times1 = 11$ for A versus $1\\times2 + 1\\times2 = 4$ for B. Length inflates A’s score.' },
       { text: 'A wins on both.', why: 'B is perfectly aligned with q, so its cosine similarity is exactly 1, the maximum possible.' },
-      { text: 'They tie on both.', why: 'They differ on both: dot products are 11 vs 4, cosine similarities ≈ 0.77 vs 1.0.' },
+      { text: 'They tie on both.', why: 'Compute either metric and you’ll see they don’t match — A and B have different lengths and point at different angles to $\\mathbf{q}$, so neither score is a tie.' },
     ],
   },
 ];

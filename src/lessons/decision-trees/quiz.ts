@@ -58,11 +58,11 @@ export const questions: Question[] = [
       },
       {
         text: 'Random Forests use gradient descent on every leaf while Gradient Boosting picks random splits.',
-        why: 'It is Gradient Boosting that uses functional gradient descent (residuals); Random Forests use bootstrap sampling + random feature subsets.',
+        why: 'That reverses the two methods: Random Forests don’t run gradient descent on leaves, and Gradient Boosting chooses splits to cut error rather than picking them at random.',
       },
       {
         text: 'Both train identical trees and only differ in whether they use Gini or cross-entropy.',
-        why: 'Parallel variance-averaging vs sequential residual-fitting are completely different ensemble mechanisms.',
+        why: 'Both ensembles can use the same split criteria — what distinguishes bagging from boosting is how the trees are trained and combined, not Gini versus cross-entropy.',
       },
     ],
   },
@@ -79,11 +79,11 @@ export const questions: Question[] = [
       },
       {
         text: 'Because trees cannot handle 6 noise columns.',
-        why: 'GBT handled the 6 noise columns brilliantly at round 5 (reaching 93.1% — and 98.8% with depth 3); the later drop came from fitting the 6% label flips.',
+        why: 'GBT already handled the 6 noise columns well at round 5 (hitting 93.1%, and 98.8% with depth 3), so those columns aren’t what caused test accuracy to fall afterwards.',
       },
       {
         text: 'Because averaging more trees always increases variance.',
-        why: 'Averaging independent trees (bagging) reduces variance; GBT doesn’t average independent trees, it *adds* residual corrections sequentially.',
+        why: 'Averaging independent trees actually *reduces* variance rather than increasing it — and gradient boosting isn’t a simple average of independent trees anyway.',
       },
     ],
   },
@@ -104,7 +104,7 @@ export const questions: Question[] = [
       },
       {
         text: 'Because Random Forest can only use depth 1.',
-        why: 'Random Forests usually use deep trees; the issue here was random feature subsampling hitting mostly noise columns.',
+        why: 'Random Forests aren’t limited to depth-1 stumps — in fact, they typically grow deep trees.',
       },
     ],
   },

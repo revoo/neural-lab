@@ -8,9 +8,9 @@ export const questions: Question[] = [
     prompt: 'A layer computes `Z = A @ W` with `A` of shape (32, 100) — a batch of 32 examples — and `W` of shape (100, 10). What is the shape of `dW`, and how is it computed?',
     options: [
       { text: '(100, 10), computed as `A.T @ dZ`.', correct: true, why: 'A gradient always has the shape of the thing it’s the gradient of. `A.T` is (100, 32) and `dZ` is (32, 10), so `A.T @ dZ` is (100, 10), summing input × blame over the 32 examples.' },
-      { text: '(32, 10), the same as `Z`.', why: 'That’s the shape of `dZ`, the blame on the outputs. The weights’ gradient must match the weights, (100, 10).' },
-      { text: '(32, 100, 10): one gradient per example.', why: 'Per-example gradients exist, but the matrix multiplication `A.T @ dZ` adds them up over the batch, which is what the update needs.' },
-      { text: '(100, 10), computed as `dZ @ A`.', why: 'Right shape idea, but `dZ @ A` is (32, 10) @ (32, 100), which doesn’t even fit. The inputs must be transposed: `A.T @ dZ`.' },
+      { text: '(32, 10), the same as `Z`.', why: 'That’s the shape of `dZ`, the blame on the layer’s outputs — not the shape of the weight matrix `W`.' },
+      { text: '(32, 100, 10): one gradient per example.', why: 'Per-example gradients exist, but the weight update needs one combined gradient summed across the batch rather than a separate copy per example.' },
+      { text: '(100, 10), computed as `dZ @ A`.', why: 'Check the inner dimensions: `dZ @ A` is (32, 10) @ (32, 100), so the two matrices can’t even be multiplied in that form.' },
     ],
   },
   {
@@ -31,7 +31,7 @@ export const questions: Question[] = [
     prompt: 'You hand-write a backward pass, train, and the loss goes down nicely. What does that prove about your gradients?',
     options: [
       { text: 'Not much: a wrong gradient often still points roughly downhill. Check it numerically against nudged-weight measurements.', correct: true, why: 'In the lab, a backward pass that forgot to divide by n, and one using the wrong loss’s slope, both still solved XOR. Only the gradient check tells right from almost-right.' },
-      { text: 'That they are correct: wrong gradients make training diverge.', why: 'Some do, many don’t. A gradient that’s scaled wrongly, or slightly off in direction, can still reduce the loss — just less well than it should.' },
+      { text: 'That they are correct: wrong gradients make training diverge.', why: 'Not every buggy gradient makes training blow up — plenty of wrong gradients still push the loss downwards, just less cleanly than the true ones.' },
       { text: 'That they are correct up to a constant factor.', why: 'They could be wrong in direction as well as size, and still reduce the loss for a while.' },
     ],
   },
@@ -42,7 +42,7 @@ export const questions: Question[] = [
     prompt: 'Why does training a network need much more memory than using it to make predictions?',
     options: [
       { text: 'The backward pass needs every layer’s forward outputs (like `h`), so they must all be kept until it runs.', correct: true, why: 'Lines like `dW2 = h.T @ dz2` and `dz1 = dh * (1 - h**2)` reuse the stored activations. For prediction you can throw each layer’s output away as soon as the next layer has used it.' },
-      { text: 'Training uses more parameters than prediction.', why: 'The parameters are the same. The extra memory is for activations (and gradients and optimizer state).' },
+      { text: 'Training uses more parameters than prediction.', why: 'The weights and biases are identical during training and prediction — training doesn’t add extra parameters to the model.' },
       { text: 'The loss function is very large.', why: 'The loss is a single number.' },
     ],
   },
@@ -68,8 +68,8 @@ export const questions: Question[] = [
     prompt: 'A 3-class classifier with softmax + cross-entropy outputs probabilities `p = [0.15, 0.65, 0.20]` when the true class is class 0 (`y = [1, 0, 0]`). What is the logit gradient `∂L/∂z`, and what do its three entries sum to?',
     options: [
       { text: '`[-0.85, +0.65, +0.20]`, summing to `0` — pushing the true logit up and both wrong logits down in proportion to their probabilities.', correct: true, why: 'For softmax + cross-entropy, $\\partial L / \\partial z = p - y$. Because $\\sum p_k = 1$ and $\\sum y_k = 1$, the entries always sum to $1 - 1 = 0$.' },
-      { text: '`[+0.85, -0.65, -0.20]`, summing to `0`.', why: 'That has the opposite sign: gradient descent *subtracts* $\\eta\\,\\partial L/\\partial z$, so the true class needs a negative gradient to move its logit up.' },
-      { text: '`[-6.67, 0, 0]`, because cross-entropy only depends on $p_0$.', why: 'Cross-entropy is $-\\ln p_0$, but $p_0$ depends on all three logits through the softmax denominator $\\sum_j e^{z_j}$. Pushing wrong logits down raises $p_0$.' },
+      { text: '`[+0.85, -0.65, -0.20]`, summing to `0`.', why: 'Gradient descent *subtracts* $\\eta\\,\\partial L/\\partial z$, so a positive gradient on class 0 would push the true class’s logit down instead of up.' },
+      { text: '`[-6.67, 0, 0]`, because cross-entropy only depends on $p_0$.', why: 'Cross-entropy is $-\\ln p_0$, but $p_0$ depends on all three logits through the softmax denominator $\\sum_j e^{z_j}$, so the gradients on the other two logits aren’t zero.' },
     ],
   },
 ];

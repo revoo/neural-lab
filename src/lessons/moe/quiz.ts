@@ -14,7 +14,7 @@ export const questions: Question[] = [
         why: 'Mixtral holds 46.7 billion weights but each token uses 12.9 billion. The arithmetic is that of a 13B model; the memory is that of a 47B one.',
       },
       { text: 'Arithmetic: every expert runs on every token, and the router just weights their outputs.', why: 'That would be a dense mixture. The point of sparse routing is that unchosen experts don’t run at all.' },
-      { text: 'Nothing: sparse models are strictly cheaper than dense ones of the same quality.', why: 'They trade memory (and communication between GPUs holding different experts) for arithmetic. Whether that’s a good deal depends on the hardware.' },
+      { text: 'Nothing: sparse models are strictly cheaper than dense ones of the same quality.', why: 'Sparse routing doesn’t come for free: an MoE model has far more total weights than active ones, creating a real hardware cost that a dense model of the same active size avoids.' },
     ],
   },
   {
@@ -39,7 +39,7 @@ export const questions: Question[] = [
     prompt: 'The Switch Transformer’s balance term is E · Σ fᵢ Pᵢ, where fᵢ is the share of tokens sent to expert i and Pᵢ its average router probability. With 4 experts, what is it when every token goes to one expert with probability 1, and when everything is perfectly even?',
     options: [
       { text: '4 when collapsed, 1 when even.', correct: true, why: 'Collapsed: 4 × (1 × 1) = 4. Even: 4 × 4 × (¼ × ¼) = 1, the smallest value it can take. Gradient descent pushes it towards 1.' },
-      { text: '1 when collapsed, 0 when even.', why: 'The term never reaches 0: with any routing at all, some fᵢ and Pᵢ are positive. Its minimum is 1, at perfect balance.' },
+      { text: '1 when collapsed, 0 when even.', why: 'The term can’t reach 0: with any routing at all, at least one expert has both positive share fᵢ and positive probability Pᵢ, so their product is strictly positive.' },
       { text: 'The same in both cases, because shares always add up to 1.', why: 'The shares add up to 1, but the sum of products fᵢ · Pᵢ is largest when both concentrate on the same expert.' },
     ],
   },

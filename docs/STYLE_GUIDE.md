@@ -51,6 +51,7 @@ Maths is part of the main reading path — it's how the learner will eventually 
 - Use small concrete numbers; show intermediate arithmetic in widgets.
 - `<MathExhibit>` (collapsed, "museum piece") is for **deeper** material only — derivations, proofs, historical theorems — never for the core equation a lesson depends on.
 - Quizzes may include calculations, but should mostly test what the maths *means*.
+- **Wrong-answer quiz feedback must never highlight the correct answer, show the answer or its explanation, or require clicking "Try again" — and a wrong option’s own explanation must never give away the right answer.** Simply explain why the chosen option (or submitted number) doesn’t work while leaving the remaining options (or numeric input) immediately usable.
 
 ## 4. Interactivity
 
