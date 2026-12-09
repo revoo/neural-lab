@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useBooting, useRain, useTheme, type Theme } from '../theme';
+import { useSidebarCollapsed } from '../sidebarState';
 import { DigitalRain } from './DigitalRain';
 
 const LABELS: Record<Theme, string> = { light: 'Light', dark: 'Dark', matrix: 'Matrix' };
@@ -64,10 +65,11 @@ export function MatrixEffects() {
   const { theme } = useTheme();
   const { rain } = useRain();
   const { booting, endBoot } = useBooting();
+  const { collapsed } = useSidebarCollapsed();
   if (theme !== 'matrix') return null;
   return (
     <>
-      <DigitalRain animate={rain} />
+      <DigitalRain animate={rain} sidebarCollapsed={collapsed} />
       {booting && <BootSequence onDone={endBoot} />}
     </>
   );

@@ -84,8 +84,33 @@ interface Drop {
   wait: number; // frames to wait before (re)starting
 }
 
-export function DigitalRain({ animate = true }: { animate?: boolean }) {
+export function computeVisibleRainCols(w: number, cols: number, sidebarCollapsed: boolean): number[] {
+  const hasSidebar = w > 900 && !sidebarCollapsed;
+  const mainLeft = hasSidebar ? SIDEBAR_W : 0;
+  const cx = mainLeft + (w - mainLeft) / 2;
+  const centerL = cx - CENTER_SAFE_HALF;
+  const centerR = cx + CENTER_SAFE_HALF;
+
+  const vis: number[] = [];
+  for (let c = 0; c < cols; c++) {
+    const colL = c * CELL;
+    const colR = colL + CELL;
+    const behindSidebar = hasSidebar && colR <= SIDEBAR_W;
+    const behindCenter = colL >= centerL && colR <= centerR;
+    if (!behindSidebar && !behindCenter) vis.push(c);
+  }
+  return vis;
+}
+
+export function DigitalRain({ animate = true, sidebarCollapsed = false }: { animate?: boolean; sidebarCollapsed?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const collapsedRef = useRef(sidebarCollapsed);
+  const recomputeRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    collapsedRef.current = sidebarCollapsed;
+    recomputeRef.current?.();
+  }, [sidebarCollapsed]);
 
   useEffect(() => {
     const canvas = ref.current;
@@ -128,20 +153,7 @@ export function DigitalRain({ animate = true }: { animate?: boolean }) {
 
       cols = Math.ceil(w / CELL);
       rows = Math.ceil(h / CELL) + 1;
-      const mainLeft = w > 900 ? SIDEBAR_W : 0;
-      const cx = mainLeft + (w - mainLeft) / 2;
-      const centerL = cx - CENTER_SAFE_HALF;
-      const centerR = cx + CENTER_SAFE_HALF;
-
-      const vis: number[] = [];
-      for (let c = 0; c < cols; c++) {
-        const colL = c * CELL;
-        const colR = colL + CELL;
-        const behindSidebar = w > 900 && colR <= SIDEBAR_W;
-        const behindCenter = colL >= centerL && colR <= centerR;
-        if (!behindSidebar && !behindCenter) vis.push(c);
-      }
-      visibleCols = vis;
+      visibleCols = computeVisibleRainCols(w, cols, collapsedRef.current);
       drops = Array.from({ length: cols }, () => newDrop(true));
       grid = new Uint16Array(cols * rows);
       const glyphCount = GLYPHS.length;
@@ -222,6 +234,12 @@ export function DigitalRain({ animate = true }: { animate?: boolean }) {
       draw();
     };
 
+    recomputeRef.current = () => {
+      if (!alive || cols === 0) return;
+      visibleCols = computeVisibleRainCols(w, cols, collapsedRef.current);
+      draw();
+    };
+
     const initRaf = requestAnimationFrame(() => {
       if (!alive) return;
       atlas = getGlyphAtlas();
@@ -243,6 +261,7 @@ export function DigitalRain({ animate = true }: { animate?: boolean }) {
 
     return () => {
       alive = false;
+      recomputeRef.current = null;
       cancelAnimationFrame(initRaf);
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', onResize);

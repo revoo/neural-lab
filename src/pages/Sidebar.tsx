@@ -13,7 +13,7 @@ export const Sidebar = memo(function Sidebar({ route, open }: { route: Route; op
     Object.fromEntries(MODULES.map((m) => [m.id, m.lessons.length > 0])),
   );
   return (
-    <nav className={`sidebar${open ? ' open' : ''}`} aria-label="Curriculum">
+    <nav id="curriculum-sidebar" className={`sidebar${open ? ' open' : ''}`} aria-label="Curriculum">
       <a className="brand" href="#/">
         <BrandMark />
         Neural Lab
